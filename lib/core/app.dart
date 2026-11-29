@@ -7,6 +7,10 @@ import 'router.dart';
 import 'settings.dart';
 import 'theme.dart';
 
+/// Lets code outside the widget tree (such as the launch-time bank update) show
+/// a snackbar.
+final appMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
 class LectricalApp extends ConsumerStatefulWidget {
   const LectricalApp({super.key});
 
@@ -29,6 +33,7 @@ class _LectricalAppState extends ConsumerState<LectricalApp> {
         darkTheme: darkTheme(appSeed),
         themeMode: settings.themeMode,
         routerConfig: _router,
+        scaffoldMessengerKey: appMessengerKey,
         // Some packages (charts, markdown, file picker) still use Flutter's
         // built-in material library; the bridge passes our theme to them.
         // It is deliberately temporary: remove it once those packages move to

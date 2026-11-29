@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/app.dart';
 import 'core/settings.dart';
 import 'modules/mcq/data/bank_store.dart';
+import 'modules/mcq/data/bank_updater.dart';
 import 'modules/mcq/data/session_repository.dart';
 import 'modules/mcq/mcq_module.dart';
 
@@ -40,4 +41,15 @@ Future<void> main() async {
   );
 
   runApp(UncontrolledProviderScope(container: container, child: const LectricalApp()));
+
+  // Once a day, check GitHub for updated banks after the first frame. Quiet
+  // unless something changed. (On Windows the author's local repo is used
+  // instead, so this has no visible effect there.)
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    final result = await container.read(bankUpdaterProvider).autoUpdateIfDue();
+    if (result?.status == UpdateStatus.updated) {
+      container.invalidate(bankLoadProvider);
+      appMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(result!.messages.join('\n'))));
+    }
+  });
 }
