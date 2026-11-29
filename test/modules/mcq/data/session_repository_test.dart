@@ -1,0 +1,211 @@
+import 'dart:math';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lectrical_learn/modules/mcq/data/progress_db.dart';
+import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
+import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
+
+import '../../../helpers/fixture_bank.dart';
+
+class FakeClock {
+  DateTime now = DateTime.utc(2026, 11, 29, 9);
+  void advance(Duration d) => now = now.add(d);
+}
+
+late ProgressDb db;
+late FakeClock clock;
+late SessionRepository repo;
+
+Future<String> startWith({
+  SessionMode mode = SessionMode.practice,
+  int? limitSeconds,
+  int? passMarkPercent,
+  List<String>? sections,
+}) async {
+  final bank = syntheticBank(perSection: 2);
+  final picked = pickQuestions(bank, [SectionRequest(sectionIds: (sections ?? ['b']).toSet())], random: false).picked;
+  return repo.start(
+    mode: mode,
+    bankId: 'synthetic',
+    title: 'Test',
+    picked: picked,
+    limitSeconds: limitSeconds,
+    passMarkPercent: passMarkPercent,
+  );
+}
+
+/// The display index of the correct answer for item [i].
+Future<int> correctIndex(String sessionId, int i) async => (await repo.load(sessionId)).snapshots[i].correctIndex;
+
+void main() {
+  setUp(() {
+    db = ProgressDb(NativeDatabase.memory());
+    clock = FakeClock();
+    repo = SessionRepository(db, () => clock.now, Random(1));
+  });
+  tearDown(() => db.close());
+
+  test('start stores snapshots in picked order', () async {
+    final id = await startWith();
+    final v = await repo.load(id);
+    expect(v.items.map((i) => i.position), [0, 1]);
+    expect(v.snapshots.map((s) => s.question), ['b question 0', 'b question 1']);
+    expect(v.session.status, 'active');
+    expect(v.clock.isRunning, isTrue);
+  });
+
+  test('start rejects second open session per mode', () async {
+    await startWith();
+    expect(() => startWith(), throwsA(isA<StateError>().having((e) => e.message, 'message', 'session-exists')));
+    await startWith(mode: SessionMode.mock, limitSeconds: 60);
+  });
+
+  test('practice answer locks', () async {
+    final id = await startWith();
+    final item = (await repo.load(id)).items.first;
+    final right = await correctIndex(id, 0);
+    await repo.answer(item.id, right, timeMs: 1000);
+    await repo.answer(item.id, 1 - right, timeMs: 2000);
+    final after = (await repo.load(id)).items.first;
+    expect(after.chosenIndex, right);
+    expect(after.isCorrect, isTrue);
+    expect(after.timeMs, 1000);
+  });
+
+  test('mock answer can change', () async {
+    final id = await startWith(mode: SessionMode.mock, limitSeconds: 600);
+    final item = (await repo.load(id)).items.first;
+    final right = await correctIndex(id, 0);
+    await repo.answer(item.id, right, timeMs: 1000);
+    await repo.answer(item.id, 1 - right, timeMs: 2000);
+    final after = (await repo.load(id)).items.first;
+    expect(after.chosenIndex, 1 - right);
+    expect(after.isCorrect, isFalse);
+  });
+
+  test('useHint throws in mock and records in practice', () async {
+    final mock = await startWith(mode: SessionMode.mock, limitSeconds: 600);
+    final mockItem = (await repo.load(mock)).items.first;
+    expect(() => repo.useHint(mockItem.id),
+        throwsA(isA<StateError>().having((e) => e.message, 'message', 'no-hints-in-mock')));
+    final practice = await startWith();
+    final item = (await repo.load(practice)).items.first;
+    await repo.useHint(item.id);
+    expect((await repo.load(practice)).items.first.hintUsed, isTrue);
+  });
+
+  test('pause and resume keep time only while running', () async {
+    final id = await startWith(mode: SessionMode.mock, limitSeconds: 600);
+    clock.advance(const Duration(seconds: 60));
+    await repo.pause(id);
+    clock.advance(const Duration(hours: 2));
+    var v = await repo.load(id);
+    expect(v.session.status, 'paused');
+    expect(v.clock.elapsed(clock.now), const Duration(seconds: 60));
+    await repo.resume(id);
+    clock.advance(const Duration(seconds: 30));
+    v = await repo.load(id);
+    expect(v.session.status, 'active');
+    expect(v.clock.elapsed(clock.now), const Duration(seconds: 90));
+  });
+
+  test('active session found on launch is paused', () async {
+    final id = await startWith();
+    clock.advance(const Duration(seconds: 45));
+    await repo.pauseAllActive();
+    clock.advance(const Duration(days: 1));
+    final v = await repo.load(id);
+    expect(v.session.status, 'paused');
+    expect(v.session.runningSince, isNull);
+    expect(v.session.elapsedMs, 45000);
+    expect((await repo.findOpen(SessionMode.practice))!.session.id, id);
+  });
+
+  test('expired mock is finished by pauseAllActive', () async {
+    final id = await startWith(mode: SessionMode.mock, limitSeconds: 60, passMarkPercent: 50);
+    final item = (await repo.load(id)).items.first;
+    await repo.answer(item.id, await correctIndex(id, 0), timeMs: 500);
+    clock.advance(const Duration(minutes: 5));
+    await repo.pauseAllActive();
+    final v = await repo.load(id);
+    expect(v.session.status, 'finished');
+    expect(v.session.scorePercent, 50.0);
+    expect(v.session.passed, isTrue);
+    expect(await repo.findOpen(SessionMode.mock), isNull);
+  });
+
+  test('finish scores unanswered as wrong and is idempotent', () async {
+    final id = await startWith(mode: SessionMode.mock, limitSeconds: 600, passMarkPercent: 60);
+    final item = (await repo.load(id)).items.first;
+    await repo.answer(item.id, await correctIndex(id, 0), timeMs: 500);
+    final s = await repo.finish(id);
+    expect(s.correct, 1);
+    expect(s.total, 2);
+    expect(s.percent, 50.0);
+    expect(s.passed, isFalse);
+    final finishedAt = (await repo.load(id)).session.finishedAt;
+    clock.advance(const Duration(minutes: 1));
+    final again = await repo.finish(id);
+    expect(again.percent, 50.0);
+    expect((await repo.load(id)).session.finishedAt, finishedAt);
+  });
+
+  test('history wrongLastTime uses latest finished answer', () async {
+    // First sitting: question 0 wrong, question 1 right.
+    var id = await startWith();
+    var v = await repo.load(id);
+    await repo.answer(v.items[0].id, 1 - v.snapshots[0].correctIndex, timeMs: 1);
+    await repo.answer(v.items[1].id, v.snapshots[1].correctIndex, timeMs: 1);
+    await repo.finish(id);
+    clock.advance(const Duration(minutes: 1));
+    // Second sitting: question 0 right, question 1 left unanswered.
+    id = await startWith();
+    v = await repo.load(id);
+    await repo.answer(v.items[0].id, v.snapshots[0].correctIndex, timeMs: 1);
+    await repo.finish(id);
+    final h = await repo.history('synthetic');
+    final q0 = v.snapshots[0].questionId;
+    final q1 = v.snapshots[1].questionId;
+    expect(h.answered, {q0, q1});
+    expect(h.wrongLastTime, {q1});
+  });
+
+  test('history ignores open sessions', () async {
+    final id = await startWith();
+    final v = await repo.load(id);
+    await repo.answer(v.items[0].id, 1 - v.snapshots[0].correctIndex, timeMs: 1);
+    final h = await repo.history('synthetic');
+    expect(h.answered, isEmpty);
+  });
+
+  test('bookmarks toggle and appear in history', () async {
+    await repo.toggleBookmark('synthetic', 'q-00000001');
+    expect(await repo.watchBookmarks('synthetic').first, {'q-00000001'});
+    expect((await repo.history('synthetic')).bookmarked, {'q-00000001'});
+    await repo.toggleBookmark('synthetic', 'q-00000001');
+    expect(await repo.watchBookmarks('synthetic').first, isEmpty);
+  });
+
+  test('reports are stored', () async {
+    await repo.addReport(bankId: 'synthetic', questionId: 'q-00000001', note: 'Typo in answer B');
+    final reports = await repo.watchReports().first;
+    expect(reports.single.note, 'Typo in answer B');
+  });
+
+  test('discard removes the session', () async {
+    final id = await startWith();
+    await repo.discard(id);
+    expect(await repo.findOpen(SessionMode.practice), isNull);
+    await startWith();
+  });
+
+  test('watchFinished lists newest first', () async {
+    final a = await startWith();
+    await repo.finish(a);
+    clock.advance(const Duration(minutes: 1));
+    final b = await startWith();
+    await repo.finish(b);
+    expect((await repo.watchFinished().first).map((s) => s.id), [b, a]);
+  });
+}

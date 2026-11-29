@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/app.dart';
 import 'core/settings.dart';
 import 'modules/mcq/data/bank_store.dart';
+import 'modules/mcq/data/session_repository.dart';
 import 'modules/mcq/mcq_module.dart';
 
 Future<void> main() async {
@@ -22,11 +23,21 @@ Future<void> main() async {
     authorRepoPath: McqModule.authorAvailable ? settings.localBanksPath : null,
   );
 
-  runApp(ProviderScope(
-    overrides: [
-      settingsProvider.overrideWithValue(settings),
-      bankStoreProvider.overrideWithValue(bankStore),
-    ],
-    child: const LectricalApp(),
-  ));
+  final container = ProviderContainer(overrides: [
+    settingsProvider.overrideWithValue(settings),
+    bankStoreProvider.overrideWithValue(bankStore),
+  ]);
+
+  // A test's timer never runs while the app is closed or in the background:
+  // anything left running is paused now, and again whenever the app is
+  // hidden. (An expired mock test is finished instead.)
+  final sessions = container.read(sessionRepositoryProvider);
+  await sessions.pauseAllActive();
+  AppLifecycleListener(
+    onHide: sessions.pauseAllActive,
+    onPause: sessions.pauseAllActive,
+    onDetach: sessions.pauseAllActive,
+  );
+
+  runApp(UncontrolledProviderScope(container: container, child: const LectricalApp()));
 }
