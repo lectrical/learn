@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../module.dart';
+import 'author/author_shell.dart';
+import 'author/bank_settings_screen.dart';
+import 'author/tests_editor.dart';
 import 'learn/bank_screen.dart';
 import 'learn/mcq_home_screen.dart';
 import 'learn/mcq_settings_screen.dart';
@@ -73,6 +76,17 @@ class McqModule extends LearningModule {
             wrongOnly: state.uri.queryParameters['wrong'] == '1',
           ),
         ),
+        if (authorAvailable) ...[
+          GoRoute(path: '/mcq/author', builder: (context, state) => const AuthorShell()),
+          GoRoute(
+            path: '/mcq/author/tests/:name',
+            builder: (context, state) => TestsEditor(folderName: state.pathParameters['name']!),
+          ),
+          GoRoute(
+            path: '/mcq/author/bank/:name',
+            builder: (context, state) => BankSettingsScreen(folderName: state.pathParameters['name']!),
+          ),
+        ],
       ];
 
   @override
@@ -83,7 +97,13 @@ class McqModule extends LearningModule {
         leading: CircleAvatar(backgroundColor: colour, foregroundColor: Colors.black, child: Icon(icon)),
         title: Text(title),
         subtitle: Text('Practice and mock tests', style: TextStyle(color: scheme.onSurfaceVariant)),
-        trailing: const Icon(Icons.chevron_right),
+        trailing: authorAvailable
+            ? TextButton.icon(
+                onPressed: () => context.go('/mcq/author'),
+                icon: const Icon(Icons.edit_note),
+                label: const Text('Author'),
+              )
+            : const Icon(Icons.chevron_right),
         onTap: () => context.go('/mcq'),
       ),
     );
