@@ -26,6 +26,9 @@ class _LectricalAppState extends State<LectricalApp> {
       routerConfig: _router,
       // Some packages (charts, markdown, file picker) still use Flutter's
       // built-in material library; the bridge passes our theme to them.
+      // It is deliberately temporary: remove it once those packages move to
+      // material_ui.
+      // ignore: deprecated_member_use
       builder: (context, child) => MaterialUiCompatibilityBridge(child: child!),
     );
   }
