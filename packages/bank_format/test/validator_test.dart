@@ -92,16 +92,16 @@ void main() {
   });
 
   test('difficulty out of range', () async {
-    expect(await messagesFor(withQuestion('${good}    difficulty: 4\n')), contains('Difficulty must be 1, 2 or 3'));
+    expect(await messagesFor(withQuestion('$good    difficulty: 4\n')), contains('Difficulty must be 1, 2 or 3'));
   });
 
   test('image not found', () async {
-    expect(await messagesFor(withQuestion('${good}    image: images/nope.png\n')),
+    expect(await messagesFor(withQuestion('$good    image: images/nope.png\n')),
         contains('Image not found: images/nope.png'));
   });
 
   test('image wrong type', () async {
-    expect(await messagesFor(withQuestion('${good}    image: images/x.gif\n')),
+    expect(await messagesFor(withQuestion('$good    image: images/x.gif\n')),
         contains('Image must be PNG, JPG or WebP: images/x.gif'));
   });
 
