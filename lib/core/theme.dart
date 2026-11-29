@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The app's default accent (amber, like a test lamp).
 const Color appSeed = Color(0xFFF5A623);

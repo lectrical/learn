@@ -45,6 +45,7 @@ Modules never import each other's internals. They may read the
 ## Rules
 
 - Keep code plain and readable; the owner maintains it. Drift is the only code generation.
+- Import Material widgets from `package:material_ui/material_ui.dart`, not `package:flutter/material.dart` (deprecated since Flutter 3.47).
 - Write a failing test first, then the code.
 - Use only plugins that support Android, iOS and Windows, or keep a Windows-only
   plugin inside `lib/modules/mcq/author/`.

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../modules/registry.dart';
@@ -24,6 +24,9 @@ class _LectricalAppState extends State<LectricalApp> {
       darkTheme: darkTheme(appSeed),
       themeMode: ThemeMode.system,
       routerConfig: _router,
+      // Some packages (charts, markdown, file picker) still use Flutter's
+      // built-in material library; the bridge passes our theme to them.
+      builder: (context, child) => MaterialUiCompatibilityBridge(child: child!),
     );
   }
 }
