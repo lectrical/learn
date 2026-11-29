@@ -1,0 +1,99 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
+import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../helpers/app_harness.dart';
+
+Future<String> startMock(Harness h, List<String> ids, {int limitSeconds = 600, int passMark = 50}) {
+  final bank = h.banks.first;
+  return h.sessions.start(
+    mode: SessionMode.mock,
+    bankId: bank.meta.id,
+    title: 'Mock',
+    picked: [for (final id in ids) Picked(bank.questionById(id)!, bank.questionById(id)!.sectionId)],
+    limitSeconds: limitSeconds,
+    passMarkPercent: passMark,
+  );
+}
+
+Future<Harness> setUpHarness(WidgetTester tester) async {
+  usePhoneScreen(tester);
+  return (await tester.runAsync(Harness.create))!;
+}
+
+void main() {
+  testWidgets('mock hides hints and feedback', (tester) async {
+    final h = await setUpHarness(tester);
+    final id = await tester.runAsync(() => startMock(h, ['q-7f3a2c9e', 'q-aa11bb22']));
+    await tester.pumpWidget(h.app('/mcq/session/$id'));
+    await settle(tester);
+    expect(find.text('Hint'), findsNothing);
+    await tapVisible(tester, find.text('0.4 s'));
+    await settle(tester);
+    expect(find.text('Selected'), findsOneWidget);
+    expect(find.text('Correct'), findsNothing);
+    expect(find.text('Your answer'), findsNothing);
+    expect(find.textContaining('Table 41.1 sets'), findsNothing);
+  });
+
+  testWidgets('grid jumps to question', (tester) async {
+    final h = await setUpHarness(tester);
+    final id = await tester.runAsync(() => startMock(h, ['q-7f3a2c9e', 'q-aa11bb22', 'q-cc33dd44']));
+    await tester.pumpWidget(h.app('/mcq/session/$id'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('All questions'));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('grid-3')));
+    await settle(tester);
+    expect(find.text('Question 3 of 3'), findsOneWidget);
+  });
+
+  testWidgets('submit dialog counts unanswered and flagged', (tester) async {
+    final h = await setUpHarness(tester);
+    final id = await tester.runAsync(() => startMock(h, ['q-7f3a2c9e', 'q-aa11bb22']));
+    await tester.pumpWidget(h.app('/mcq/session/$id'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Flag'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Submit test'));
+    await settle(tester);
+    expect(find.text('2 unanswered, 1 flagged.'), findsOneWidget);
+  });
+
+  testWidgets('time up auto-submits', (tester) async {
+    final h = await setUpHarness(tester);
+    final id = await tester.runAsync(() => startMock(h, ['q-7f3a2c9e', 'q-aa11bb22'], limitSeconds: 60));
+    await tester.pumpWidget(h.app('/mcq/session/$id'));
+    await settle(tester);
+    h.clock.advance(const Duration(minutes: 2));
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+    expect(find.text("Time's up"), findsOneWidget);
+    expect(find.text('0 / 2 (0.0%)'), findsOneWidget);
+  });
+
+  testWidgets('pass mark inclusive on results', (tester) async {
+    final h = await setUpHarness(tester);
+    final id = await tester.runAsync(() => startMock(h, ['q-7f3a2c9e', 'q-aa11bb22'], passMark: 50));
+    await tester.pumpWidget(h.app('/mcq/session/$id'));
+    await settle(tester);
+    await tapVisible(tester, find.text('0.4 s'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Submit test'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Submit'));
+    await settle(tester);
+    expect(find.text('1 / 2 (50.0%)'), findsOneWidget);
+    expect(find.text('Pass'), findsOneWidget);
+  });
+
+  testWidgets('mock setup lists templates with shortfall warning', (tester) async {
+    final h = await setUpHarness(tester);
+    await tester.pumpWidget(h.app('/mcq/bank/bs7671/mock'));
+    await settle(tester);
+    expect(find.text('Part 4 mock paper'), findsOneWidget);
+    expect(find.textContaining('Only 3 of 25 questions available'), findsOneWidget);
+    expect(find.text('Custom mock'), findsOneWidget);
+  });
+}

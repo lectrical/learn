@@ -16,6 +16,7 @@ import '../engine/snapshot.dart';
 import 'mcq_providers.dart';
 import 'widgets/answer_card.dart';
 import 'widgets/panels.dart';
+import 'widgets/question_grid.dart';
 import 'widgets/question_image.dart';
 
 /// Taking a practice session or mock test, one question at a time.
@@ -134,6 +135,40 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     context.go('/mcq/session/${widget.sessionId}/results${timeUp ? '?timeup=1' : ''}');
   }
 
+  Future<void> _toggleFlag(SessionItem item) async {
+    await _repo.setFlag(item.id, !item.flagged);
+    await _load();
+  }
+
+  Future<void> _openGrid() async {
+    final view = _view!;
+    final target = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => QuestionGrid(items: view.items, current: _index),
+    );
+    if (target != null) _pages?.jumpToPage(target);
+  }
+
+  /// Asks before submitting a mock test, saying what is left.
+  Future<void> _confirmSubmit() async {
+    final items = _view!.items;
+    final unanswered = items.where((i) => i.chosenIndex == null).length;
+    final flagged = items.where((i) => i.flagged).length;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Submit test?'),
+        content: Text('$unanswered unanswered, $flagged flagged.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep going')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Submit')),
+        ],
+      ),
+    );
+    if (ok == true) await _finish();
+  }
+
   Future<void> _toggleBookmark(String questionId) async {
     final bankId = _view!.session.bankId;
     await _repo.toggleBookmark(bankId, questionId);
@@ -192,41 +227,54 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final remaining = view.clock.remaining(now);
     final isLast = _index == n - 1;
 
+    final scheme = Theme.of(context).colorScheme;
+    final item = view.items[_index];
+    final lowTime = remaining != null && remaining < const Duration(minutes: 5);
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: colour,
         foregroundColor: onColour(colour),
         title: Text('Question ${_index + 1} of $n'),
         actions: [
-          if (remaining != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Center(
-                child: Chip(
-                  avatar: const Icon(Icons.timer_outlined, size: 18),
-                  label: Text(formatDuration(remaining)),
-                  backgroundColor: remaining < const Duration(minutes: 5) ? Theme.of(context).colorScheme.wrongContainer : null,
-                ),
-              ),
+          if (!_isMock)
+            IconButton(
+              tooltip: _bookmarks.contains(snapshot.questionId) ? 'Remove bookmark' : 'Bookmark',
+              icon: Icon(_bookmarks.contains(snapshot.questionId) ? Icons.star : Icons.star_border),
+              onPressed: () => _toggleBookmark(snapshot.questionId),
             ),
-          IconButton(
-            tooltip: _bookmarks.contains(snapshot.questionId) ? 'Remove bookmark' : 'Bookmark',
-            icon: Icon(_bookmarks.contains(snapshot.questionId) ? Icons.star : Icons.star_border),
-            onPressed: () => _toggleBookmark(snapshot.questionId),
-          ),
           IconButton(tooltip: 'Pause', icon: const Icon(Icons.pause), onPressed: _pause),
-          PopupMenuButton<String>(
-            onSelected: (_) => _report(snapshot),
-            itemBuilder: (_) => const [PopupMenuItem(value: 'report', child: Text('Report a problem'))],
-          ),
+          if (_isMock)
+            IconButton(tooltip: 'Submit test', icon: const Icon(Icons.send), onPressed: _confirmSubmit)
+          else
+            PopupMenuButton<String>(
+              onSelected: (_) => _report(snapshot),
+              itemBuilder: (_) => const [PopupMenuItem(value: 'report', child: Text('Report a problem'))],
+            ),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(4),
-          child: LinearProgressIndicator(
-            value: (_index + 1) / n,
-            color: onColour(colour),
-            backgroundColor: onColour(colour).withValues(alpha: 0.2),
-          ),
+          preferredSize: Size.fromHeight(remaining == null ? 4 : 30),
+          child: Column(children: [
+            if (remaining != null)
+              Container(
+                height: 26,
+                color: lowTime ? scheme.wrong : Colors.black.withValues(alpha: 0.15),
+                alignment: Alignment.center,
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(Icons.timer_outlined, size: 16, color: lowTime ? scheme.onWrong : onColour(colour)),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${formatDuration(remaining)} left',
+                    style: TextStyle(color: lowTime ? scheme.onWrong : onColour(colour), fontWeight: FontWeight.w600),
+                  ),
+                ]),
+              ),
+            LinearProgressIndicator(
+              value: (_index + 1) / n,
+              color: onColour(colour),
+              backgroundColor: onColour(colour).withValues(alpha: 0.2),
+            ),
+          ]),
         ),
       ),
       body: PageView.builder(
@@ -245,25 +293,31 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
           child: Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
+                child: OutlinedButton(
                   onPressed: _index == 0 ? null : () => _goTo(_index - 1),
-                  icon: const Icon(Icons.arrow_back),
-                  label: const Text('Previous'),
+                  child: const Text('Previous'),
                 ),
               ),
-              const SizedBox(width: 12),
+              if (_isMock) ...[
+                IconButton(
+                  tooltip: item.flagged ? 'Unflag' : 'Flag',
+                  icon: Icon(item.flagged ? Icons.flag : Icons.outlined_flag, color: item.flagged ? scheme.error : null),
+                  onPressed: () => _toggleFlag(item),
+                ),
+                IconButton(tooltip: 'All questions', icon: const Icon(Icons.grid_view), onPressed: _openGrid),
+              ] else
+                const SizedBox(width: 12),
               Expanded(
                 child: isLast
-                    ? FilledButton.icon(onPressed: _finish, icon: const Icon(Icons.flag), label: const Text('Finish'))
-                    : FilledButton.icon(
-                        onPressed: () => _goTo(_index + 1),
-                        icon: const Icon(Icons.arrow_forward),
-                        label: const Text('Next'),
-                      ),
+                    ? FilledButton(
+                        onPressed: _isMock ? _confirmSubmit : _finish,
+                        child: Text(_isMock ? 'Submit' : 'Finish'),
+                      )
+                    : FilledButton(onPressed: () => _goTo(_index + 1), child: const Text('Next')),
               ),
             ],
           ),

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../module.dart';
 import 'learn/bank_screen.dart';
 import 'learn/mcq_home_screen.dart';
+import 'learn/mock_setup_screen.dart';
 import 'learn/practice_setup_screen.dart';
 import 'learn/results_screen.dart';
 import 'learn/session_screen.dart';
@@ -44,6 +45,10 @@ class McqModule extends LearningModule {
             sectionIds: state.uri.queryParameters['sections']?.split(','),
             filter: state.uri.queryParameters['filter'],
           ),
+        ),
+        GoRoute(
+          path: '/mcq/bank/:bankId/mock',
+          builder: (context, state) => MockSetupScreen(bankId: state.pathParameters['bankId']!),
         ),
         GoRoute(
           path: '/mcq/session/:id',
