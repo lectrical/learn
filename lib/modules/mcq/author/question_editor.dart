@@ -234,9 +234,14 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                         icon: const Icon(Icons.copy, size: 18),
                         onPressed: () => Clipboard.setData(ClipboardData(text: _id)),
                       ),
-                    if (_status != null)
-                      Text(_status!, style: TextStyle(color: _status == 'Saved' ? scheme.primary : scheme.error)),
                   ]),
+                  // On its own line: messages such as "Fix the YAML error in …"
+                  // can be long.
+                  if (_status != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(_status!, style: TextStyle(color: _status == 'Saved' ? scheme.primary : scheme.error)),
+                    ),
                   if (problems.isNotEmpty)
                     Card(
                       color: scheme.errorContainer,

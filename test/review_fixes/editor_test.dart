@@ -51,7 +51,9 @@ void main() {
     final repo = await pumpAuthor(tester);
     await open(tester, part6, 'Which test comes first on a new installation?');
     await tester.enterText(find.byKey(const Key('q-text')), 'First version?');
-    await tester.tap(find.text('Save (Ctrl+S)'));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.enterText(find.byKey(const Key('q-text')), 'Second version?'); // typed while saving
     await settle(tester, rounds: 60);
     expect(tester.widget<TextField>(find.byKey(const Key('q-text'))).controller!.text, 'Second version?');
