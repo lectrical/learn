@@ -1,0 +1,18 @@
+id: bs7671
+title: BS 7671 Wiring Regulations
+description: 18th Edition — questions by Part.
+colour: "#F5A623"
+icon: menu_book
+authors: [lectrical]
+licence: CC-BY-4.0
+sections:
+  - id: part-4
+    title: Part 4 — Protection for safety
+    file: sections/part-4-protection.yaml
+    children:
+      - id: part-4-ads
+        title: Automatic disconnection
+        file: sections/part-4-ads.yaml
+  - id: part-6
+    title: Part 6 — Inspection and testing
+    file: sections/part-6-inspection-testing.yaml

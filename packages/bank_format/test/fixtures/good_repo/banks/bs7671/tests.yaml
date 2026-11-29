@@ -1,0 +1,10 @@
+tests:
+  - id: part-4-mock
+    title: Part 4 mock paper
+    time_limit_minutes: 45
+    pass_mark_percent: 60
+    sections:
+      - section: part-4-ads
+        count: 10
+      - section: part-4
+        count: 15
