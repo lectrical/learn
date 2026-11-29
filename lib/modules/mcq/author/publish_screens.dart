@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/layout.dart';
 import '../../../core/settings.dart';
 import 'author_controller.dart';
 import 'git_publisher.dart';
@@ -80,7 +81,7 @@ class _PublishingSettingsScreenState extends ConsumerState<PublishingSettingsScr
     return Scaffold(
       appBar: AppBar(title: const Text('Publishing settings')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pagePadding(context, maxWidth: formWidth),
         children: [
           field(_url, 'Banks repo URL', helper: 'e.g. https://github.com/lectrical/question-banks.git'),
           field(_branch, 'Branch'),
@@ -209,7 +210,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Publish')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pagePadding(context, maxWidth: formWidth),
         children: [
           if (issues.isNotEmpty)
             Card(

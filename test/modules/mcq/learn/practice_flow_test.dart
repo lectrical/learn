@@ -40,7 +40,7 @@ void main() {
     await tester.pumpWidget(h.app('/mcq/session/$id'));
     await settle(tester);
     expect(find.textContaining('Table 41.1 sets'), findsNothing);
-    await tapVisible(tester, find.text('0.4 s'));
+    await tapVisible(tester, find.text('0.4${nbsp}s'));
     await settle(tester);
     expect(find.text('Correct'), findsOneWidget);
     expect(find.textContaining('Table 41.1 sets'), findsOneWidget);
@@ -54,7 +54,7 @@ void main() {
     final id = await tester.runAsync(() => startPractice(h, ['q-7f3a2c9e']));
     await tester.pumpWidget(h.app('/mcq/session/$id'));
     await settle(tester);
-    await tapVisible(tester, find.text('5 s'));
+    await tapVisible(tester, find.text('5${nbsp}s'));
     await settle(tester);
     expect(find.text('Your answer'), findsOneWidget);
     expect(find.text('Correct answer'), findsOneWidget);
@@ -68,7 +68,7 @@ void main() {
     final id = await tester.runAsync(() => startPractice(h, ['q-7f3a2c9e']));
     await tester.pumpWidget(h.app('/mcq/session/$id'));
     await settle(tester);
-    await tapVisible(tester, find.text('0.4 s'));
+    await tapVisible(tester, find.text('0.4${nbsp}s'));
     await settle(tester);
     await tapVisible(tester, find.widgetWithText(FilledButton, 'Finish'));
     await settle(tester);

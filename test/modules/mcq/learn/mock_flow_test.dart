@@ -29,7 +29,7 @@ void main() {
     await tester.pumpWidget(h.app('/mcq/session/$id'));
     await settle(tester);
     expect(find.text('Hint'), findsNothing);
-    await tapVisible(tester, find.text('0.4 s'));
+    await tapVisible(tester, find.text('0.4${nbsp}s'));
     await settle(tester);
     expect(find.text('Selected'), findsOneWidget);
     expect(find.text('Correct'), findsNothing);
@@ -78,7 +78,7 @@ void main() {
     final id = await tester.runAsync(() => startMock(h, ['q-7f3a2c9e', 'q-aa11bb22'], passMark: 50));
     await tester.pumpWidget(h.app('/mcq/session/$id'));
     await settle(tester);
-    await tapVisible(tester, find.text('0.4 s'));
+    await tapVisible(tester, find.text('0.4${nbsp}s'));
     await settle(tester);
     await tester.tap(find.byTooltip('Submit test'));
     await settle(tester);

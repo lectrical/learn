@@ -69,7 +69,7 @@ class AnswerCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(icon, color: accent),
-                        Text(label!, style: TextStyle(color: accent, fontSize: 11, fontWeight: FontWeight.w600)),
+                        Text(label!, style: TextStyle(color: accent, fontSize: 12, fontWeight: FontWeight.w600)),
                       ],
                     ),
                   ],

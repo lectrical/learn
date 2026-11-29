@@ -106,7 +106,7 @@ class QuestionList extends ConsumerWidget {
                       leading: selected ? Icon(Icons.check_box, color: scheme.primary) : null,
                       title: Text(q.question.split('\n').first, maxLines: 2, overflow: TextOverflow.ellipsis),
                       subtitle: Row(children: [
-                        Text(q.id.isEmpty ? '(no id)' : q.id, style: const TextStyle(fontFamily: 'monospace', fontSize: 11)),
+                        Text(q.id.isEmpty ? '(no id)' : q.id, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
                         const SizedBox(width: 8),
                         if (hasErrors(q)) Tooltip(message: 'Has errors', child: Icon(Icons.error, size: 14, color: scheme.error)),
                         if (q.explanation == null) const Tooltip(message: 'No explanation', child: Icon(Icons.notes, size: 14)),

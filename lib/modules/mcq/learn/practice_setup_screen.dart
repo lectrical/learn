@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/session_repository.dart';
 import '../engine/selection.dart';
+import '../../../core/layout.dart';
 import 'mcq_providers.dart';
 import 'start_session.dart';
+import 'widgets/section_checklist.dart';
 
 /// Choosing what to practise: sections, how many, order, filters and timer.
 class PracticeSetupScreen extends ConsumerStatefulWidget {
@@ -99,35 +101,24 @@ class _PracticeSetupScreenState extends ConsumerState<PracticeSetupScreen> {
         .picked
         .length;
     final tags = {for (final q in bank.allQuestions) ...q.tags}.toList()..sort();
-    final text = Theme.of(context).textTheme;
 
-    String? warning;
+    String? note;
     if (available == 0) {
-      warning = 'No questions match these choices';
+      note = 'No questions match these choices';
     } else if (_count != null && available < _count!) {
-      warning = 'Only $available available — the session will have $available questions';
+      note = 'Only $available available — the session will have $available questions';
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Practice — ${bank.meta.title}'),
-      ),
+      appBar: AppBar(title: const Text('Practice')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pagePadding(context),
         children: [
-          Text('Sections', style: text.titleMedium),
-          for (final (s, depth) in sectionsWithDepth(bank))
-            CheckboxListTile(
-              dense: true,
-              contentPadding: EdgeInsets.only(left: depth * 20.0),
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _selected!.contains(s.id),
-              title: Text(s.title),
-              onChanged: (on) => _toggleSection(bank, s.id, on ?? false),
-            ),
-          const Divider(height: 24),
-          Text('How many questions', style: text.titleMedium),
-          Wrap(spacing: 8, children: [
+          Text(bank.meta.title, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          const SectionHeading('Sections'),
+          SectionChecklist(bank: bank, selected: _selected!, onChanged: (id, on) => _toggleSection(bank, id, on)),
+          const SectionHeading('How many questions'),
+          Wrap(spacing: 8, runSpacing: 8, children: [
             for (final c in counts)
               ChoiceChip(
                 label: Text(c == null ? 'All' : '$c'),
@@ -135,20 +126,18 @@ class _PracticeSetupScreenState extends ConsumerState<PracticeSetupScreen> {
                 onSelected: (_) => setState(() => _count = c),
               ),
           ]),
-          const SizedBox(height: 16),
-          Text('Order', style: text.titleMedium),
-          const SizedBox(height: 4),
+          const SectionHeading('Order'),
           SegmentedButton<bool>(
             segments: const [
               ButtonSegment(value: true, label: Text('Random'), icon: Icon(Icons.shuffle)),
               ButtonSegment(value: false, label: Text('In order'), icon: Icon(Icons.format_list_numbered)),
             ],
             selected: {_random},
+            showSelectedIcon: false,
             onSelectionChanged: (v) => setState(() => _random = v.first),
           ),
-          const SizedBox(height: 16),
-          Text('Only include', style: text.titleMedium),
-          Wrap(spacing: 8, runSpacing: 4, children: [
+          const SectionHeading('Only include'),
+          Wrap(spacing: 8, runSpacing: 8, children: [
             FilterChip(
               label: const Text('Unanswered'),
               selected: _onlyUnanswered,
@@ -164,6 +153,9 @@ class _PracticeSetupScreenState extends ConsumerState<PracticeSetupScreen> {
               selected: _onlyBookmarked,
               onSelected: (v) => setState(() => _onlyBookmarked = v),
             ),
+          ]),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
             for (final (d, label) in const [(1, 'Easy'), (2, 'Medium'), (3, 'Hard')])
               FilterChip(
                 label: Text(label),
@@ -173,7 +165,7 @@ class _PracticeSetupScreenState extends ConsumerState<PracticeSetupScreen> {
           ]),
           if (tags.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 4, children: [
+            Wrap(spacing: 8, runSpacing: 8, children: [
               for (final t in tags)
                 FilterChip(
                   label: Text('#$t'),
@@ -182,9 +174,8 @@ class _PracticeSetupScreenState extends ConsumerState<PracticeSetupScreen> {
                 ),
             ]),
           ],
-          const SizedBox(height: 16),
-          Text('Timer', style: text.titleMedium),
-          Wrap(spacing: 8, children: [
+          const SectionHeading('Timer'),
+          Wrap(spacing: 8, runSpacing: 8, children: [
             for (final m in timers)
               ChoiceChip(
                 label: Text(m == null ? 'Off' : '$m min'),
@@ -192,32 +183,28 @@ class _PracticeSetupScreenState extends ConsumerState<PracticeSetupScreen> {
                 onSelected: (_) => setState(() => _timerMinutes = m),
               ),
           ]),
-          const SizedBox(height: 24),
         ],
       ),
       bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('$available questions available', textAlign: TextAlign.center),
-              if (warning != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    warning,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
-                  ),
+        child: MaxWidth(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('$available questions available', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+                if (note != null) ...[
+                  const SizedBox(height: 4),
+                  AvailabilityNote(text: note, blocking: available == 0),
+                ],
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: available == 0 ? null : () => _start(bank, history),
+                  child: const Text('Start'),
                 ),
-              const SizedBox(height: 8),
-              FilledButton(
-                onPressed: available == 0 ? null : () => _start(bank, history),
-                child: const Text('Start'),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/layout.dart';
 import '../../../core/settings.dart';
 import '../data/bank_store.dart';
 import '../data/bank_updater.dart';
@@ -76,12 +77,11 @@ class _BankSourceSettingsState extends ConsumerState<BankSourceSettings> {
     final last = _settings.lastUpdateCheck?.toLocal();
     String two(int v) => v.toString().padLeft(2, '0');
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Question banks', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
+          const SectionHeading('Question banks'),
           TextField(
             controller: _repo,
             decoration: const InputDecoration(labelText: 'GitHub repo (owner/name)', border: OutlineInputBorder()),

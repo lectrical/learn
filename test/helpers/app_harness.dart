@@ -93,3 +93,6 @@ Future<void> unmount(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await settle(tester);
 }
+
+/// A non-breaking space, as used between numbers and units ("0.4 s").
+final nbsp = String.fromCharCode(0xA0);

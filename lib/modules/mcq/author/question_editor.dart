@@ -113,7 +113,9 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
     }
     _answers
       ..clear()
-      ..addAll([for (final a in q?.answers ?? List.filled(4, const Answer(text: ''))) TextEditingController(text: a.text)]);
+      ..addAll([
+        for (final a in q?.answers ?? List.filled(4, const Answer(text: ''))) TextEditingController(text: a.text),
+      ]);
     final ci = q?.answers.indexWhere((a) => a.correct) ?? -1;
     _correct = ci < 0 ? null : ci;
     _keepOrder = q?.keepOrder ?? false;
@@ -126,25 +128,30 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
   String? _opt(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
 
   Question _draft() => Question(
-        id: _id,
-        sectionId: _sectionId,
-        question: _text.text.trim(),
-        answers: [for (var i = 0; i < _answers.length; i++) Answer(text: _answers[i].text.trim(), correct: i == _correct)],
-        image: _image,
-        keepOrder: _keepOrder,
-        hint: _opt(_hint),
-        explanation: _explanation.text.trim().isEmpty ? null : _explanation.text.trimRight(),
-        reference: _opt(_reference),
-        difficulty: _difficulty,
-        tags: [for (final t in _tags.text.split(',')) if (t.trim().isNotEmpty) t.trim().toLowerCase().replaceAll(' ', '-')],
-      );
+    id: _id,
+    sectionId: _sectionId,
+    question: _text.text.trim(),
+    answers: [for (var i = 0; i < _answers.length; i++) Answer(text: _answers[i].text.trim(), correct: i == _correct)],
+    image: _image,
+    keepOrder: _keepOrder,
+    hint: _opt(_hint),
+    explanation: _explanation.text.trim().isEmpty ? null : _explanation.text.trimRight(),
+    reference: _opt(_reference),
+    difficulty: _difficulty,
+    tags: [
+      for (final t in _tags.text.split(','))
+        if (t.trim().isNotEmpty) t.trim().toLowerCase().replaceAll(' ', '-'),
+    ],
+  );
 
-  String get _bankFolderPath => p.joinAll([ref.read(authorControllerProvider.notifier).repoPath, ...widget.bank.folder.split('/')]);
+  String get _bankFolderPath =>
+      p.joinAll([ref.read(authorControllerProvider.notifier).repoPath, ...widget.bank.folder.split('/')]);
 
   List<String> _problems(Question q) => [
-        ...questionProblems(q),
-        if (q.image != null && !File(p.joinAll([_bankFolderPath, ...q.image!.split('/')])).existsSync()) 'Image not found: ${q.image}',
-      ];
+    ...questionProblems(q),
+    if (q.image != null && !File(p.joinAll([_bankFolderPath, ...q.image!.split('/')])).existsSync())
+      'Image not found: ${q.image}',
+  ];
 
   void _changed() {
     setState(() {
@@ -214,202 +221,275 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
       },
       child: Focus(
         autofocus: true,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(12),
-                children: [
-                  Row(children: [
-                    Expanded(
-                      child: Text(
-                        _id.isEmpty ? 'New question in $sectionTitle' : 'Question $_id',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                    if (_id.isNotEmpty)
-                      IconButton(
-                        tooltip: 'Copy id',
-                        icon: const Icon(Icons.copy, size: 18),
-                        onPressed: () => Clipboard.setData(ClipboardData(text: _id)),
-                      ),
-                  ]),
-                  // On its own line: messages such as "Fix the YAML error in …"
-                  // can be long.
-                  if (_status != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(_status!, style: TextStyle(color: _status == 'Saved' ? scheme.primary : scheme.error)),
-                    ),
-                  if (problems.isNotEmpty)
-                    Card(
-                      color: scheme.errorContainer,
-                      child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          for (final m in problems) Text(m, style: TextStyle(color: scheme.onErrorContainer)),
-                        ]),
-                      ),
-                    ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    key: const Key('q-text'),
-                    controller: _text,
-                    focusNode: _questionFocus,
-                    autofocus: _id.isEmpty,
-                    maxLines: null,
-                    decoration: const InputDecoration(labelText: 'Question', border: OutlineInputBorder()),
-                    onChanged: (_) => _changed(),
-                  ),
-                  const SizedBox(height: 12),
-                  _imageField(scheme),
-                  const SizedBox(height: 12),
-                  Text('Answers (choose the correct one)', style: Theme.of(context).textTheme.labelLarge),
-                  RadioGroup<int>(
-                    groupValue: _correct,
-                    onChanged: (v) {
-                      setState(() => _correct = v);
-                      _changed();
-                    },
-                    child: Column(children: [
-                      for (var i = 0; i < _answers.length; i++)
-                        Row(children: [
-                          Radio<int>(key: Key('correct-$i'), value: i),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            // The phone preview sits beside the editor when there is room;
+            // otherwise it opens from a button so the fields stay wide enough.
+            final showPreview = box.maxWidth >= 760;
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      Row(
+                        children: [
                           Expanded(
-                            child: TextField(
-                              key: Key('answer-$i'),
-                              controller: _answers[i],
-                              decoration: InputDecoration(labelText: 'Answer ${String.fromCharCode(65 + i)}', isDense: true),
-                              onChanged: (_) => _changed(),
+                            child: Text(
+                              _id.isEmpty ? 'New question in $sectionTitle' : 'Question $_id',
+                              style: Theme.of(context).textTheme.titleMedium,
                             ),
                           ),
-                          IconButton(
-                            tooltip: 'Move up',
-                            icon: const Icon(Icons.arrow_upward, size: 18),
-                            onPressed: i == 0 ? null : () => _swap(i, i - 1),
-                          ),
-                          IconButton(
-                            key: Key('remove-answer-$i'),
-                            tooltip: 'Remove answer',
-                            icon: const Icon(Icons.close, size: 18),
-                            onPressed: _answers.length <= 2 ? null : () => _removeAnswer(i),
-                          ),
-                        ]),
-                    ]),
-                  ),
-                  if (_answers.length < 6)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: () {
-                          setState(() => _answers.add(TextEditingController()));
-                          _changed();
-                        },
-                        icon: const Icon(Icons.add),
-                        label: const Text('Add answer'),
-                      ),
-                    ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Keep answer order'),
-                    subtitle: const Text('For answers like "All of the above"'),
-                    value: _keepOrder,
-                    onChanged: (v) {
-                      setState(() => _keepOrder = v);
-                      _changed();
-                    },
-                  ),
-                  TextField(
-                    controller: _hint,
-                    decoration: const InputDecoration(labelText: 'Hint (practice only)', border: OutlineInputBorder()),
-                    onChanged: (_) => _changed(),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    Text('Explanation', style: Theme.of(context).textTheme.labelLarge),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: () => setState(() => _previewExplanation = !_previewExplanation),
-                      child: Text(_previewExplanation ? 'Edit' : 'Preview'),
-                    ),
-                  ]),
-                  if (_previewExplanation)
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(border: Border.all(color: scheme.outlineVariant), borderRadius: BorderRadius.circular(4)),
-                      child: MarkdownBody(data: _explanation.text.isEmpty ? '_(no explanation)_' : _explanation.text),
-                    )
-                  else
-                    TextField(
-                      controller: _explanation,
-                      maxLines: null,
-                      minLines: 3,
-                      decoration: const InputDecoration(
-                        hintText: 'Why the answer is right. Markdown: **bold**, _italic_, lists.',
-                        border: OutlineInputBorder(),
-                      ),
-                      onChanged: (_) => _changed(),
-                    ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _reference,
-                    decoration: const InputDecoration(labelText: 'Reference (e.g. Reg 411.3.2)', border: OutlineInputBorder()),
-                    onChanged: (_) => _changed(),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    Expanded(
-                      child: DropdownButtonFormField<int?>(
-                        initialValue: _difficulty,
-                        decoration: const InputDecoration(labelText: 'Difficulty', border: OutlineInputBorder()),
-                        items: const [
-                          DropdownMenuItem(value: null, child: Text('Not set')),
-                          DropdownMenuItem(value: 1, child: Text('1 — Easy')),
-                          DropdownMenuItem(value: 2, child: Text('2 — Medium')),
-                          DropdownMenuItem(value: 3, child: Text('3 — Hard')),
+                          if (!showPreview)
+                            IconButton(
+                              tooltip: 'Phone preview',
+                              icon: const Icon(Icons.smartphone),
+                              onPressed: () => showDialog<void>(
+                                context: context,
+                                builder: (_) => Dialog(
+                                  child: SizedBox(
+                                    width: 340,
+                                    height: 680,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(12),
+                                      child: PhonePreview(question: draft, bankFolderPath: _bankFolderPath),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          if (_id.isNotEmpty)
+                            IconButton(
+                              tooltip: 'Copy id',
+                              icon: const Icon(Icons.copy, size: 18),
+                              onPressed: () => Clipboard.setData(ClipboardData(text: _id)),
+                            ),
                         ],
+                      ),
+                      // On its own line: messages such as "Fix the YAML error in …"
+                      // can be long.
+                      if (_status != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            _status!,
+                            style: TextStyle(color: _status == 'Saved' ? scheme.primary : scheme.error),
+                          ),
+                        ),
+                      if (problems.isNotEmpty)
+                        Card(
+                          color: scheme.errorContainer,
+                          child: Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (final m in problems) Text(m, style: TextStyle(color: scheme.onErrorContainer)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        key: const Key('q-text'),
+                        controller: _text,
+                        focusNode: _questionFocus,
+                        autofocus: _id.isEmpty,
+                        maxLines: null,
+                        decoration: const InputDecoration(labelText: 'Question', border: OutlineInputBorder()),
+                        onChanged: (_) => _changed(),
+                      ),
+                      const SizedBox(height: 12),
+                      _imageField(scheme),
+                      const SizedBox(height: 12),
+                      Text('Answers (choose the correct one)', style: Theme.of(context).textTheme.labelLarge),
+                      RadioGroup<int>(
+                        groupValue: _correct,
                         onChanged: (v) {
-                          setState(() => _difficulty = v);
+                          setState(() => _correct = v);
+                          _changed();
+                        },
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < _answers.length; i++)
+                              Padding(
+                                // Room for each outlined field's floating label.
+                                padding: const EdgeInsets.symmetric(vertical: 6),
+                                child: Row(
+                                  children: [
+                                    Radio<int>(key: Key('correct-$i'), value: i),
+                                    Expanded(
+                                      child: TextField(
+                                        key: Key('answer-$i'),
+                                        controller: _answers[i],
+                                        decoration: InputDecoration(
+                                          labelText: 'Answer ${String.fromCharCode(65 + i)}',
+                                          isDense: true,
+                                        ),
+                                        onChanged: (_) => _changed(),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Move up',
+                                      icon: const Icon(Icons.arrow_upward, size: 18),
+                                      onPressed: i == 0 ? null : () => _swap(i, i - 1),
+                                    ),
+                                    IconButton(
+                                      key: Key('remove-answer-$i'),
+                                      tooltip: 'Remove answer',
+                                      icon: const Icon(Icons.close, size: 18),
+                                      onPressed: _answers.length <= 2 ? null : () => _removeAnswer(i),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (_answers.length < 6)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: () {
+                              setState(() => _answers.add(TextEditingController()));
+                              _changed();
+                            },
+                            icon: const Icon(Icons.add),
+                            label: const Text('Add answer'),
+                          ),
+                        ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Keep answer order'),
+                        subtitle: const Text('For answers like "All of the above"'),
+                        value: _keepOrder,
+                        onChanged: (v) {
+                          setState(() => _keepOrder = v);
                           _changed();
                         },
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _sectionId,
-                        isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Section', border: OutlineInputBorder()),
-                        items: [
-                          for (final s in widget.bank.flatSections) DropdownMenuItem(value: s.id, child: Text(s.title)),
+                      TextField(
+                        controller: _hint,
+                        decoration: const InputDecoration(
+                          labelText: 'Hint (practice only)',
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (_) => _changed(),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Text('Explanation', style: Theme.of(context).textTheme.labelLarge),
+                          const Spacer(),
+                          TextButton(
+                            onPressed: () => setState(() => _previewExplanation = !_previewExplanation),
+                            child: Text(_previewExplanation ? 'Edit' : 'Preview'),
+                          ),
                         ],
-                        onChanged: (v) {
-                          setState(() => _sectionId = v!);
-                          _changed();
-                        },
                       ),
-                    ),
-                  ]),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _tags,
-                    decoration: const InputDecoration(labelText: 'Tags (comma separated)', border: OutlineInputBorder()),
-                    onChanged: (_) => _changed(),
+                      if (_previewExplanation)
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: scheme.outlineVariant),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: MarkdownBody(
+                            data: _explanation.text.isEmpty ? '_(no explanation)_' : _explanation.text,
+                          ),
+                        )
+                      else
+                        TextField(
+                          controller: _explanation,
+                          maxLines: null,
+                          minLines: 3,
+                          decoration: const InputDecoration(
+                            hintText: 'Why the answer is right. Markdown: **bold**, _italic_, lists.',
+                            border: OutlineInputBorder(),
+                          ),
+                          onChanged: (_) => _changed(),
+                        ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _reference,
+                        decoration: const InputDecoration(
+                          labelText: 'Reference (e.g. Reg 411.3.2)',
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (_) => _changed(),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: DropdownButtonFormField<int?>(
+                              initialValue: _difficulty,
+                              decoration: const InputDecoration(labelText: 'Difficulty', border: OutlineInputBorder()),
+                              items: const [
+                                DropdownMenuItem(value: null, child: Text('Not set')),
+                                DropdownMenuItem(value: 1, child: Text('1 — Easy')),
+                                DropdownMenuItem(value: 2, child: Text('2 — Medium')),
+                                DropdownMenuItem(value: 3, child: Text('3 — Hard')),
+                              ],
+                              onChanged: (v) {
+                                setState(() => _difficulty = v);
+                                _changed();
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: DropdownButtonFormField<String>(
+                              initialValue: _sectionId,
+                              isExpanded: true,
+                              decoration: const InputDecoration(labelText: 'Section', border: OutlineInputBorder()),
+                              items: [
+                                for (final s in widget.bank.flatSections)
+                                  DropdownMenuItem(value: s.id, child: Text(s.title)),
+                              ],
+                              onChanged: (v) {
+                                setState(() => _sectionId = v!);
+                                _changed();
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _tags,
+                        decoration: const InputDecoration(
+                          labelText: 'Tags (comma separated)',
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (_) => _changed(),
+                      ),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          FilledButton(onPressed: _save, child: const Text('Save (Ctrl+S)')),
+                          OutlinedButton(
+                            onPressed: _saveAndNew,
+                            child: const Text('Save and add another (Ctrl+Enter)'),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  Wrap(spacing: 8, children: [
-                    FilledButton(onPressed: _save, child: const Text('Save (Ctrl+S)')),
-                    OutlinedButton(onPressed: _saveAndNew, child: const Text('Save and add another (Ctrl+Enter)')),
-                  ]),
-                ],
-              ),
-            ),
-            SizedBox(width: 300, child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: PhonePreview(question: draft, bankFolderPath: _bankFolderPath),
-            )),
-          ],
+                ),
+                if (showPreview)
+                  SizedBox(
+                    width: 300,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: PhonePreview(question: draft, bankFolderPath: _bankFolderPath),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -422,27 +502,32 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
       },
       child: Container(
         padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(border: Border.all(color: scheme.outlineVariant), borderRadius: BorderRadius.circular(4)),
-        child: Row(children: [
-          const Icon(Icons.image_outlined),
-          const SizedBox(width: 8),
-          Expanded(child: Text(_image ?? 'No image — drop a picture here, or choose one')),
-          TextButton(
-            onPressed: () async {
-              final f = await FilePicker.pickFile(type: FileType.image);
-              if (f?.path != null) await _setImage(f!.path!);
-            },
-            child: const Text('Choose'),
-          ),
-          if (_image != null)
+        decoration: BoxDecoration(
+          border: Border.all(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.image_outlined),
+            const SizedBox(width: 8),
+            Expanded(child: Text(_image ?? 'No image — drop a picture here, or choose one')),
             TextButton(
-              onPressed: () {
-                setState(() => _image = null);
-                _changed();
+              onPressed: () async {
+                final f = await FilePicker.pickFile(type: FileType.image);
+                if (f?.path != null) await _setImage(f!.path!);
               },
-              child: const Text('Remove'),
+              child: const Text('Choose'),
             ),
-        ]),
+            if (_image != null)
+              TextButton(
+                onPressed: () {
+                  setState(() => _image = null);
+                  _changed();
+                },
+                child: const Text('Remove'),
+              ),
+          ],
+        ),
       ),
     );
   }

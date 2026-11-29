@@ -43,6 +43,7 @@ class _PhonePreviewState extends State<PhonePreview> {
     return Column(
       children: [
         SegmentedButton<PreviewMode>(
+          showSelectedIcon: false,
           segments: const [
             ButtonSegment(value: PreviewMode.before, label: Text('Before')),
             ButtonSegment(value: PreviewMode.correct, label: Text('Correct')),

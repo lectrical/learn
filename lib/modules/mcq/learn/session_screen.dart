@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/clock.dart';
+import '../../../core/layout.dart';
 import '../../../core/settings.dart';
 import '../../../core/theme.dart';
 import '../data/progress_db.dart';
@@ -223,10 +224,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     if (note == null || note.isEmpty) return;
     final title = _bank?.meta.title ?? s.bankId;
     await _repo.addReport(bankId: s.bankId, questionId: s.questionId, note: note);
-    await SharePlus.instance.share(ShareParams(
-      subject: 'Lectrical Learn report: ${s.questionId}',
-      text: 'Lectrical Learn report\nBank: $title (${s.bankId})\nQuestion: ${s.questionId}\n${s.question}\n\n$note',
-    ));
+    await SharePlus.instance.share(
+      ShareParams(
+        subject: 'Lectrical Learn report: ${s.questionId}',
+        text: 'Lectrical Learn report\nBank: $title (${s.bankId})\nQuestion: ${s.questionId}\n${s.question}\n\n$note',
+      ),
+    );
   }
 
   @override
@@ -269,7 +272,14 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
             ),
           IconButton(tooltip: 'Pause', icon: const Icon(Icons.pause), onPressed: _pause),
           if (_isMock)
-            IconButton(tooltip: 'Submit test', icon: const Icon(Icons.send), onPressed: _confirmSubmit)
+            Tooltip(
+              message: 'Submit test',
+              child: TextButton(
+                onPressed: _confirmSubmit,
+                style: TextButton.styleFrom(foregroundColor: barText),
+                child: const Text('Submit'),
+              ),
+            )
           else
             PopupMenuButton<String>(
               onSelected: (_) => _report(snapshot),
@@ -278,27 +288,32 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         ],
         bottom: PreferredSize(
           preferredSize: Size.fromHeight(remaining == null ? 4 : 30),
-          child: Column(children: [
-            if (remaining != null)
-              Container(
-                height: 26,
-                color: lowTime ? scheme.wrong : Colors.black.withValues(alpha: 0.15),
-                alignment: Alignment.center,
-                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(Icons.timer_outlined, size: 16, color: lowTime ? scheme.onWrong : barText),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${formatDuration(remaining)} left',
-                    style: TextStyle(color: lowTime ? scheme.onWrong : barText, fontWeight: FontWeight.w600),
+          child: Column(
+            children: [
+              if (remaining != null)
+                Container(
+                  height: 26,
+                  color: lowTime ? scheme.wrong : Colors.black.withValues(alpha: 0.15),
+                  alignment: Alignment.center,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.timer_outlined, size: 16, color: lowTime ? scheme.onWrong : barText),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${formatDuration(remaining)} left',
+                        style: TextStyle(color: lowTime ? scheme.onWrong : barText, fontWeight: FontWeight.w600),
+                      ),
+                    ],
                   ),
-                ]),
+                ),
+              LinearProgressIndicator(
+                value: (_index + 1) / n,
+                color: barText,
+                backgroundColor: barText.withValues(alpha: 0.2),
               ),
-            LinearProgressIndicator(
-              value: (_index + 1) / n,
-              color: barText,
-              backgroundColor: barText.withValues(alpha: 0.2),
-            ),
-          ]),
+            ],
+          ),
         ),
       ),
       body: PageView.builder(
@@ -316,34 +331,39 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         ),
       ),
       bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _index == 0 ? null : () => _goTo(_index - 1),
-                  child: const Text('Previous'),
+        child: MaxWidth(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _index == 0 ? null : () => _goTo(_index - 1),
+                    child: const Text('Previous'),
+                  ),
                 ),
-              ),
-              if (_isMock) ...[
-                IconButton(
-                  tooltip: item.flagged ? 'Unflag' : 'Flag',
-                  icon: Icon(item.flagged ? Icons.flag : Icons.outlined_flag, color: item.flagged ? scheme.error : null),
-                  onPressed: () => _toggleFlag(item),
+                if (_isMock) ...[
+                  IconButton(
+                    tooltip: item.flagged ? 'Unflag' : 'Flag',
+                    icon: Icon(
+                      item.flagged ? Icons.flag : Icons.outlined_flag,
+                      color: item.flagged ? scheme.error : null,
+                    ),
+                    onPressed: () => _toggleFlag(item),
+                  ),
+                  IconButton(tooltip: 'All questions', icon: const Icon(Icons.grid_view), onPressed: _openGrid),
+                ] else
+                  const SizedBox(width: 12),
+                Expanded(
+                  child: isLast
+                      ? FilledButton(
+                          onPressed: _isMock ? _confirmSubmit : _finish,
+                          child: Text(_isMock ? 'Submit' : 'Finish'),
+                        )
+                      : FilledButton(onPressed: () => _goTo(_index + 1), child: const Text('Next')),
                 ),
-                IconButton(tooltip: 'All questions', icon: const Icon(Icons.grid_view), onPressed: _openGrid),
-              ] else
-                const SizedBox(width: 12),
-              Expanded(
-                child: isLast
-                    ? FilledButton(
-                        onPressed: _isMock ? _confirmSubmit : _finish,
-                        child: Text(_isMock ? 'Submit' : 'Finish'),
-                      )
-                    : FilledButton(onPressed: () => _goTo(_index + 1), child: const Text('Next')),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -375,15 +395,15 @@ class _QuestionPage extends StatelessWidget {
     final answered = item.chosenIndex != null;
     final showResult = !mock && answered;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+      padding: pagePadding(context, top: 20),
       children: [
-        Text(snapshot.question, style: Theme.of(context).textTheme.titleLarge),
+        Text(keepUnitsTogether(snapshot.question), style: Theme.of(context).textTheme.titleLarge),
         QuestionImage(path: snapshot.image, bankFolderPath: bankFolder),
         const SizedBox(height: 12),
         for (var i = 0; i < snapshot.answers.length; i++)
           AnswerCard(
             letter: String.fromCharCode(65 + i),
-            text: snapshot.answers[i],
+            text: keepUnitsTogether(snapshot.answers[i]),
             state: _stateFor(i),
             onTap: showResult ? null : () => onAnswer(i),
           ),
@@ -392,7 +412,11 @@ class _QuestionPage extends StatelessWidget {
               ? HintPanel(hint: snapshot.hint!)
               : Align(
                   alignment: Alignment.centerLeft,
-                  child: TextButton.icon(onPressed: onHint, icon: const Icon(Icons.lightbulb_outline), label: const Text('Hint')),
+                  child: TextButton.icon(
+                    onPressed: onHint,
+                    icon: const Icon(Icons.lightbulb_outline),
+                    label: const Text('Hint'),
+                  ),
                 ),
         if (showResult)
           ExplanationPanel(

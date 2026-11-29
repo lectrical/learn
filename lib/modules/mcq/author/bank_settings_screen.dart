@@ -2,6 +2,7 @@ import 'package:bank_format/bank_format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/layout.dart';
 import '../learn/mcq_providers.dart';
 import 'author_controller.dart';
 
@@ -55,7 +56,7 @@ class _BankSettingsScreenState extends ConsumerState<BankSettingsScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pagePadding(context, maxWidth: formWidth),
         children: [
           Text('Id: ${meta.id} (never changes)'),
           const SizedBox(height: 12),

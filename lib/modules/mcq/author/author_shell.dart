@@ -77,7 +77,7 @@ class _AuthorShellState extends ConsumerState<AuthorShell> {
                     children: [
                       const SizedBox(width: 300, child: BankTree()),
                       const VerticalDivider(width: 1),
-                      SizedBox(width: 380, child: QuestionList(searchFocus: _searchFocus)),
+                      SizedBox(width: 340, child: QuestionList(searchFocus: _searchFocus)),
                       const VerticalDivider(width: 1),
                       Expanded(
                         child: bank == null || state.sectionId == null || (question == null && !state.creatingNew)

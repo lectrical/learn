@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/settings.dart';
 import '../data/bank_store.dart';
 import '../data/session_repository.dart';
+import '../../../core/layout.dart';
 import 'mcq_providers.dart';
 import 'practice_setup_screen.dart';
 import 'widgets/panels.dart';
@@ -19,7 +20,6 @@ class McqHomeScreen extends ConsumerWidget {
     final banksAsync = ref.watch(banksProvider);
     final hidden = ref.watch(settingsProvider).hiddenBankIds;
     final banks = [for (final b in banksAsync.value ?? const <Bank>[]) if (!hidden.contains(b.meta.id)) b];
-    final text = Theme.of(context).textTheme;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Multiple choice')),
@@ -29,43 +29,56 @@ class McqHomeScreen extends ConsumerWidget {
           ref.invalidate(bankLoadProvider);
         },
         child: ListView(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: pagePadding(context, top: 8),
           children: [
             for (final mode in SessionMode.values) _ContinueCard(mode: mode),
-            if (banks.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: Wrap(spacing: 8, runSpacing: 8, children: [
-                  FilledButton.icon(
+            if (banks.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(
+                  child: FilledButton.icon(
                     onPressed: () => _withBank(context, banks, (b) => openPractice(context, b.meta.id)),
                     icon: const Icon(Icons.school),
                     label: const Text('Practice'),
                   ),
-                  FilledButton.tonalIcon(
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton.tonalIcon(
                     onPressed: () => _withBank(context, banks, (b) => context.push('/mcq/bank/${b.meta.id}/mock')),
                     icon: const Icon(Icons.timer),
                     label: const Text('Mock test'),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: () => _withBank(context, banks, (b) => openPractice(context, b.meta.id, filter: 'wrong')),
-                    icon: const Icon(Icons.replay),
-                    label: const Text('Review mistakes'),
-                  ),
-                ]),
+                ),
+              ]),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => _withBank(context, banks, (b) => openPractice(context, b.meta.id, filter: 'wrong')),
+                icon: const Icon(Icons.replay),
+                label: const Text('Review mistakes'),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-              child: Text('Question banks', style: text.titleMedium),
-            ),
+            ],
+            const SectionHeading('Question banks'),
             if (banksAsync.isLoading) const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
             if (!banksAsync.isLoading && banks.isEmpty)
-              const Padding(padding: EdgeInsets.all(16), child: Text('No question banks yet. Use Update banks in Settings.')),
+              const Text('No question banks yet. Use Update banks in Settings.'),
             for (final b in banks) _BankCard(bank: b),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Wrap(spacing: 8, children: [
-                TextButton.icon(onPressed: () => context.push('/mcq/progress'), icon: const Icon(Icons.insights), label: const Text('Progress')),
-                TextButton.icon(onPressed: () => context.push('/mcq/settings'), icon: const Icon(Icons.settings), label: const Text('Settings')),
+            const SizedBox(height: 16),
+            Card(
+              child: Column(children: [
+                ListTile(
+                  leading: const Icon(Icons.insights),
+                  title: const Text('Progress'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/mcq/progress'),
+                ),
+                const Divider(indent: 16, endIndent: 16),
+                ListTile(
+                  leading: const Icon(Icons.settings),
+                  title: const Text('Settings'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/mcq/settings'),
+                ),
               ]),
             ),
           ],

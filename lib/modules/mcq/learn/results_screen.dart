@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/layout.dart';
 import '../../../core/theme.dart';
 import '../data/session_repository.dart';
 import '../engine/scoring.dart';
@@ -50,7 +51,7 @@ class ResultsScreen extends ConsumerWidget {
         leading: IconButton(icon: const Icon(Icons.close), tooltip: 'Done', onPressed: () => context.go('/mcq')),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pagePadding(context),
         children: [
           if (timeUp)
             Card(
@@ -175,7 +176,7 @@ class ReviewScreen extends ConsumerWidget {
       body: indexes.isEmpty
           ? const Center(child: Text('Nothing to review — all correct!'))
           : ListView.separated(
-              padding: const EdgeInsets.all(16),
+              padding: pagePadding(context),
               itemCount: indexes.length,
               separatorBuilder: (_, _) => const Divider(height: 32),
               itemBuilder: (context, n) {
@@ -187,12 +188,12 @@ class ReviewScreen extends ConsumerWidget {
                   children: [
                     Text('Question ${i + 1}', style: Theme.of(context).textTheme.labelLarge),
                     const SizedBox(height: 4),
-                    Text(s.question, style: Theme.of(context).textTheme.titleMedium),
+                    Text(keepUnitsTogether(s.question), style: Theme.of(context).textTheme.titleMedium),
                     QuestionImage(path: s.image, bankFolderPath: folder),
                     for (var a = 0; a < s.answers.length; a++)
                       AnswerCard(
                         letter: String.fromCharCode(65 + a),
-                        text: s.answers[a],
+                        text: keepUnitsTogether(s.answers[a]),
                         state: a == item.chosenIndex
                             ? (a == s.correctIndex ? AnswerState.correct : AnswerState.wrong)
                             : (a == s.correctIndex ? AnswerState.revealedCorrect : AnswerState.idle),

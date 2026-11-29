@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme.dart';
+import '../../../core/layout.dart';
 import 'mcq_providers.dart';
 import 'practice_setup_screen.dart';
 
@@ -22,10 +23,10 @@ class BankScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(bank.meta.title)),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: pagePadding(context, top: 12),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: const EdgeInsets.only(bottom: 8),
             child: Row(children: [
               Expanded(
                 child: FilledButton.icon(
@@ -49,7 +50,7 @@ class BankScreen extends ConsumerWidget {
               final stat = stats?.sections.where((x) => x.sectionId == s.id).firstOrNull;
               final count = bank.sectionAndDescendants(s.id).fold<int>(0, (n, id) => n + (bank.questionsBySection[id]?.length ?? 0));
               return Card(
-                margin: EdgeInsets.fromLTRB(16.0 + depth * 16, 4, 16, 4),
+                margin: EdgeInsets.fromLTRB(depth * 20.0, 4, 0, 4),
                 child: ListTile(
                   title: Text(s.title),
                   subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

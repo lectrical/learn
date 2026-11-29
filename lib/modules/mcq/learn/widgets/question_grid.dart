@@ -81,7 +81,7 @@ class _Tile extends StatelessWidget {
         decoration: BoxDecoration(
           color: answered ? scheme.primary : null,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: current ? scheme.tertiary : scheme.primary, width: current ? 3 : 1.5),
+          border: Border.all(color: current ? scheme.onSurface : scheme.primary, width: current ? 3 : 1.5),
         ),
         child: Stack(
           alignment: Alignment.center,

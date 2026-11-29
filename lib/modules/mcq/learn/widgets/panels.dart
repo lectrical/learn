@@ -1,6 +1,7 @@
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/layout.dart';
 import '../../../../core/theme.dart';
 
 /// The practice-mode hint, once the learner asks for it.
@@ -22,7 +23,7 @@ class HintPanel extends StatelessWidget {
           children: [
             Icon(Icons.lightbulb_outline, color: scheme.onTertiaryContainer),
             const SizedBox(width: 10),
-            Expanded(child: Text(hint, style: TextStyle(color: scheme.onTertiaryContainer))),
+            Expanded(child: Text(keepUnitsTogether(hint), style: TextStyle(color: scheme.onTertiaryContainer))),
           ],
         ),
       ),
@@ -61,7 +62,11 @@ class ExplanationPanel extends StatelessWidget {
             ]),
             if (explanation != null) ...[
               const SizedBox(height: 8),
-              MarkdownBody(data: explanation!),
+              MarkdownBody(
+                data: keepUnitsTogether(explanation!),
+                // Take colours from our theme, so the text is readable in dark mode.
+                styleSheet: explanationStyle(context),
+              ),
             ],
             if (reference != null) ...[
               const SizedBox(height: 8),
@@ -107,4 +112,25 @@ class ProgressRing extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Markdown styles taken from our theme. The Markdown package can't read the
+/// app's theme itself, so without this its text is dark even in dark mode.
+MarkdownStyleSheet explanationStyle(BuildContext context) {
+  final theme = Theme.of(context);
+  final body = (theme.textTheme.bodyMedium ?? const TextStyle()).copyWith(color: theme.colorScheme.onSurface, height: 1.45);
+  return MarkdownStyleSheet(
+    p: body,
+    strong: body.copyWith(fontWeight: FontWeight.w700),
+    em: body.copyWith(fontStyle: FontStyle.italic),
+    listBullet: body,
+    a: body.copyWith(color: theme.colorScheme.primary, decoration: TextDecoration.underline),
+    code: body.copyWith(fontFamily: 'Consolas', backgroundColor: theme.colorScheme.surfaceContainerHighest),
+    h1: theme.textTheme.titleLarge?.copyWith(color: theme.colorScheme.onSurface),
+    h2: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onSurface),
+    h3: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onSurface),
+    blockquote: body.copyWith(color: theme.colorScheme.onSurfaceVariant),
+    tableBody: body,
+    tableHead: body.copyWith(fontWeight: FontWeight.w700),
+  );
 }

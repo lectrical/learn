@@ -110,6 +110,20 @@ ThemeData buildTheme(AppThemeDef def, Brightness brightness) {
     useMaterial3: true,
     colorScheme: scheme,
     appBarTheme: AppBarTheme(backgroundColor: c.bar, foregroundColor: c.onBar),
-    cardTheme: const CardThemeData(margin: EdgeInsets.symmetric(horizontal: 16, vertical: 6)),
+    // Flat cards with a light outline. Pages add the side margins (see
+    // pagePadding), so cards only space themselves vertically.
+    cardTheme: CardThemeData(
+      elevation: 0,
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+    ),
+    // One field style everywhere: outlined and compact.
+    inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder(), isDense: true),
+    listTileTheme: const ListTileThemeData(horizontalTitleGap: 12, minLeadingWidth: 24),
+    dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
   );
 }

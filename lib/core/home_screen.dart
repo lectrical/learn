@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../modules/module.dart';
+import 'layout.dart';
 
 /// The app's front page: one tile per learning module.
 class HomeScreen extends StatelessWidget {
@@ -13,7 +14,7 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Lectrical Learn')),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: pagePadding(context, top: 8),
         children: [for (final m in modules) m.homeTile(context)],
       ),
     );

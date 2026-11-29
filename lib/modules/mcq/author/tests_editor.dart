@@ -2,6 +2,7 @@ import 'package:bank_format/bank_format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/layout.dart';
 import '../learn/mcq_providers.dart';
 import 'author_controller.dart';
 
@@ -47,7 +48,7 @@ class _TestsEditorState extends ConsumerState<TestsEditor> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pagePadding(context, maxWidth: formWidth),
         children: [
           for (final i in issues) Text(i.toString(), style: TextStyle(color: Theme.of(context).colorScheme.error)),
           for (var i = 0; i < tests.length; i++)
