@@ -37,8 +37,7 @@ Future<List<LoadResult>> loadBanksRepo(BankFileSource repo) async {
 ///
 /// Returns `bank: null` only when `bank.yaml` can't be parsed at all.
 /// Otherwise the bank is returned with every problem found.
-Future<LoadResult> loadBank(BankFileSource repo, String folder) =>
-    _BankLoader(repo, folder).load();
+Future<LoadResult> loadBank(BankFileSource repo, String folder) => _BankLoader(repo, folder).load();
 
 class _BankLoader {
   _BankLoader(this.repo, this.folder);
@@ -60,7 +59,9 @@ class _BankLoader {
     try {
       return loadYamlNode(text, sourceUrl: Uri.file(file));
     } on YamlException catch (e) {
-      issues.add(Issue(file: file, line: e.span == null ? null : e.span!.start.line + 1, message: 'YAML error: ${e.message}'));
+      issues.add(
+        Issue(file: file, line: e.span == null ? null : e.span!.start.line + 1, message: 'YAML error: ${e.message}'),
+      );
       return null;
     }
   }
@@ -69,7 +70,11 @@ class _BankLoader {
     final bankFile = _path('bank.yaml');
     final text = await repo.readText(bankFile);
     if (text == null) {
-      return LoadResult(folder: folder, bank: null, issues: [Issue(file: bankFile, message: 'Missing field: bank.yaml')]);
+      return LoadResult(
+        folder: folder,
+        bank: null,
+        issues: [Issue(file: bankFile, message: 'Missing field: bank.yaml')],
+      );
     }
     final root = _parse(bankFile, text);
     if (root == null) return LoadResult(folder: folder, bank: null, issues: issues);
@@ -144,12 +149,14 @@ class _BankLoader {
       final title = _string(node, 'title');
       if (title == null) _issue(file, node, 'Missing field: title');
       final children = node.nodes['children'];
-      out.add(SectionDef(
-        id: id,
-        title: title ?? id,
-        file: _string(node, 'file'),
-        children: children is YamlList ? _sections(file, children, seen) : const [],
-      ));
+      out.add(
+        SectionDef(
+          id: id,
+          title: title ?? id,
+          file: _string(node, 'file'),
+          children: children is YamlList ? _sections(file, children, seen) : const [],
+        ),
+      );
     }
     return out;
   }
@@ -290,13 +297,15 @@ class _BankLoader {
           sections.add(TestSection(sectionId: sectionId, count: count is int ? count : 0));
         }
       }
-      out.add(TestTemplate(
-        id: id,
-        title: title ?? id,
-        timeLimitMinutes: time is int ? time : 0,
-        passMarkPercent: pass is int ? pass : 0,
-        sections: sections,
-      ));
+      out.add(
+        TestTemplate(
+          id: id,
+          title: title ?? id,
+          timeLimitMinutes: time is int ? time : 0,
+          passMarkPercent: pass is int ? pass : 0,
+          sections: sections,
+        ),
+      );
     }
     return out;
   }

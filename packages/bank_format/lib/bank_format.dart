@@ -8,3 +8,6 @@ export 'src/models.dart';
 export 'src/parser.dart';
 export 'src/source.dart';
 export 'src/validator.dart';
+export 'src/writer.dart';
+export 'src/hash.dart';
+export 'src/fix_ids.dart';

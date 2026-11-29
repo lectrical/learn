@@ -61,20 +61,19 @@ class Question {
     String? Function()? reference,
     int? Function()? difficulty,
     List<String>? tags,
-  }) =>
-      Question(
-        id: id ?? this.id,
-        sectionId: sectionId ?? this.sectionId,
-        question: question ?? this.question,
-        answers: answers ?? this.answers,
-        image: image != null ? image() : this.image,
-        keepOrder: keepOrder ?? this.keepOrder,
-        hint: hint != null ? hint() : this.hint,
-        explanation: explanation != null ? explanation() : this.explanation,
-        reference: reference != null ? reference() : this.reference,
-        difficulty: difficulty != null ? difficulty() : this.difficulty,
-        tags: tags ?? this.tags,
-      );
+  }) => Question(
+    id: id ?? this.id,
+    sectionId: sectionId ?? this.sectionId,
+    question: question ?? this.question,
+    answers: answers ?? this.answers,
+    image: image != null ? image() : this.image,
+    keepOrder: keepOrder ?? this.keepOrder,
+    hint: hint != null ? hint() : this.hint,
+    explanation: explanation != null ? explanation() : this.explanation,
+    reference: reference != null ? reference() : this.reference,
+    difficulty: difficulty != null ? difficulty() : this.difficulty,
+    tags: tags ?? this.tags,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -92,8 +91,19 @@ class Question {
       _listEq(other.tags, tags);
 
   @override
-  int get hashCode => Object.hash(id, sectionId, question, image, Object.hashAll(answers), keepOrder, hint,
-      explanation, reference, difficulty, Object.hashAll(tags));
+  int get hashCode => Object.hash(
+    id,
+    sectionId,
+    question,
+    image,
+    Object.hashAll(answers),
+    keepOrder,
+    hint,
+    explanation,
+    reference,
+    difficulty,
+    Object.hashAll(tags),
+  );
 
   @override
   String toString() => 'Question($id, $question)';
@@ -111,15 +121,19 @@ class SectionDef {
   final List<SectionDef> children;
 
   SectionDef copyWith({String? title, String? Function()? file, List<SectionDef>? children}) => SectionDef(
-        id: id,
-        title: title ?? this.title,
-        file: file != null ? file() : this.file,
-        children: children ?? this.children,
-      );
+    id: id,
+    title: title ?? this.title,
+    file: file != null ? file() : this.file,
+    children: children ?? this.children,
+  );
 
   @override
   bool operator ==(Object other) =>
-      other is SectionDef && other.id == id && other.title == title && other.file == file && _listEq(other.children, children);
+      other is SectionDef &&
+      other.id == id &&
+      other.title == title &&
+      other.file == file &&
+      _listEq(other.children, children);
 
   @override
   int get hashCode => Object.hash(id, title, file, Object.hashAll(children));
@@ -155,16 +169,15 @@ class BankMeta {
     String? icon,
     List<String>? authors,
     String? Function()? licence,
-  }) =>
-      BankMeta(
-        id: id,
-        title: title ?? this.title,
-        description: description != null ? description() : this.description,
-        colour: colour ?? this.colour,
-        icon: icon ?? this.icon,
-        authors: authors ?? this.authors,
-        licence: licence != null ? licence() : this.licence,
-      );
+  }) => BankMeta(
+    id: id,
+    title: title ?? this.title,
+    description: description != null ? description() : this.description,
+    colour: colour ?? this.colour,
+    icon: icon ?? this.icon,
+    authors: authors ?? this.authors,
+    licence: licence != null ? licence() : this.licence,
+  );
 
   @override
   bool operator ==(Object other) =>

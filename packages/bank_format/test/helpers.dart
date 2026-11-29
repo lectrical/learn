@@ -35,9 +35,8 @@ MemorySource fixtureWith(Map<String, String?> changes) {
 /// The fixture with the part-6 section's questions replaced by one question,
 /// given as a YAML map body indented by 4 spaces (without the leading "- ").
 MemorySource withQuestion(String questionYaml) => fixtureWith({
-      '$bankFolder/sections/part-6-inspection-testing.yaml':
-          'section: part-6\nquestions:\n  - $questionYaml\n',
-    });
+  '$bankFolder/sections/part-6-inspection-testing.yaml': 'section: part-6\nquestions:\n  - $questionYaml\n',
+});
 
 Future<List<String>> messagesFor(BankFileSource src) async =>
     (await loadBank(src, bankFolder)).issues.map((i) => i.message).toList();

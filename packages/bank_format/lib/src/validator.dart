@@ -19,5 +19,4 @@ List<String> questionProblems(Question q) {
 }
 
 /// Every problem in the bank at [folder]. Empty means it is safe to publish.
-Future<List<Issue>> validateBank(BankFileSource repo, String folder) async =>
-    (await loadBank(repo, folder)).issues;
+Future<List<Issue>> validateBank(BankFileSource repo, String folder) async => (await loadBank(repo, folder)).issues;
