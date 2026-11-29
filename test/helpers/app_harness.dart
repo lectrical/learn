@@ -86,3 +86,10 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.pump();
   await tester.tap(finder);
 }
+
+/// Unmounts the app so live database streams are cancelled before the
+/// in-memory database is closed.
+Future<void> unmount(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await settle(tester);
+}

@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import '../module.dart';
 import 'learn/bank_screen.dart';
 import 'learn/mcq_home_screen.dart';
+import 'learn/mcq_settings_screen.dart';
 import 'learn/mock_setup_screen.dart';
 import 'learn/practice_setup_screen.dart';
+import 'learn/progress_screen.dart';
 import 'learn/results_screen.dart';
 import 'learn/session_screen.dart';
 
@@ -34,6 +36,9 @@ class McqModule extends LearningModule {
   @override
   List<RouteBase> get routes => [
         GoRoute(path: '/mcq', builder: (context, state) => const McqHomeScreen()),
+        GoRoute(path: '/mcq/progress', builder: (context, state) => const ProgressScreen()),
+        GoRoute(path: '/mcq/settings', builder: (context, state) => const McqSettingsScreen()),
+        GoRoute(path: '/mcq/reports', builder: (context, state) => const ReportsScreen()),
         GoRoute(
           path: '/mcq/bank/:bankId',
           builder: (context, state) => BankScreen(bankId: state.pathParameters['bankId']!),
