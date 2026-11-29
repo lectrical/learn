@@ -34,4 +34,19 @@ void main() {
     expect(s.total, 0);
     expect(s.percent, 0);
   });
+
+  test('question feedback groups by section in test order, numbered from 1', () {
+    final groups = questionFeedback([
+      (isCorrect: true, sectionId: 'lo1', hintUsed: false),
+      (isCorrect: false, sectionId: 'lo1', hintUsed: false),
+      (isCorrect: null, sectionId: 'lo2', hintUsed: false),
+      (isCorrect: true, sectionId: 'lo2', hintUsed: false),
+      (isCorrect: true, sectionId: 'lo2', hintUsed: false),
+    ]);
+    expect([for (final g in groups) g.sectionId], ['lo1', 'lo2']);
+    expect([for (final q in groups[1].questions) q.number], [3, 4, 5]);
+    expect([for (final q in groups[1].questions) q.correct], [false, true, true]);
+    expect(groups[0].score.percent, 50.0);
+    expect(groups[1].score.percent, 66.7);
+  });
 }

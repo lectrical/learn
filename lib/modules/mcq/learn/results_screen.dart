@@ -12,16 +12,17 @@ import 'mcq_providers.dart';
 import 'start_session.dart';
 import 'widgets/answer_card.dart';
 import 'widgets/panels.dart';
+import 'widgets/question_feedback.dart';
 import 'widgets/question_image.dart';
 
 final _sessionViewProvider = FutureProvider.autoDispose.family<SessionView, String>(
   (ref, id) => ref.watch(sessionRepositoryProvider).load(id),
 );
 
-Score _scoreOf(SessionView v) => score(
-      [for (final i in v.items) (isCorrect: i.isCorrect, sectionId: i.sectionId, hintUsed: i.hintUsed)],
-      passMarkPercent: v.session.passMarkPercent,
-    );
+List<ScoreItem> _itemsOf(SessionView v) =>
+    [for (final i in v.items) (isCorrect: i.isCorrect, sectionId: i.sectionId, hintUsed: i.hintUsed)];
+
+Score _scoreOf(SessionView v) => score(_itemsOf(v), passMarkPercent: v.session.passMarkPercent);
 
 /// The score and breakdown after a session.
 class ResultsScreen extends ConsumerWidget {
@@ -78,15 +79,12 @@ class ResultsScreen extends ConsumerWidget {
               if (view.mode == SessionMode.practice) Text('Hints used: ${s.hintsUsed}'),
             ]),
           ),
-          if (s.bySection.length > 1) ...[
-            const SizedBox(height: 20),
-            Text('By section', style: text.titleMedium),
-            for (final e in s.bySection.entries)
-              _SectionBar(
-                title: bank?.sectionById(e.key ?? '')?.title ?? (e.key == null ? 'Other' : '(deleted section)'),
-                score: e.value,
-              ),
-          ],
+          const SizedBox(height: 20),
+          QuestionFeedback(
+            groups: questionFeedback(_itemsOf(view)),
+            titleOf: (id) => bank?.sectionById(id ?? '')?.title ?? (id == null ? 'Other' : '(deleted section)'),
+            onTap: (n) => context.push('/mcq/session/$sessionId/review?q=${n - 1}'),
+          ),
           const SizedBox(height: 24),
           Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
             OutlinedButton.icon(
@@ -121,44 +119,16 @@ class ResultsScreen extends ConsumerWidget {
   }
 }
 
-class _SectionBar extends StatelessWidget {
-  const _SectionBar({required this.title, required this.score});
-
-  final String title;
-  final SectionScore score;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Expanded(child: Text(title)),
-            Text('${score.correct} / ${score.total}'),
-          ]),
-          const SizedBox(height: 4),
-          LinearProgressIndicator(
-            value: score.total == 0 ? 0 : score.correct / score.total,
-            minHeight: 8,
-            borderRadius: BorderRadius.circular(4),
-            color: score.percent >= 50 ? scheme.correct : scheme.wrong,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Every question from a finished session, as it was shown, with the
 /// learner's answer, the correct answer and the explanation.
 class ReviewScreen extends ConsumerWidget {
-  const ReviewScreen({super.key, required this.sessionId, this.wrongOnly = false});
+  const ReviewScreen({super.key, required this.sessionId, this.wrongOnly = false, this.only});
 
   final String sessionId;
   final bool wrongOnly;
+
+  /// Show just this question (0-based position), from the feedback chips.
+  final int? only;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -169,7 +139,7 @@ class ReviewScreen extends ConsumerWidget {
     final folder = bankFolderPath(root, bank, view.session.bankId);
     final indexes = [
       for (var i = 0; i < view.items.length; i++)
-        if (!wrongOnly || view.items[i].isCorrect != true) i,
+        if ((only == null || only == i) && (!wrongOnly || view.items[i].isCorrect != true)) i,
     ];
     return Scaffold(
       appBar: AppBar(title: Text(wrongOnly ? 'Wrong answers' : 'Review')),

@@ -52,4 +52,27 @@ Score score(List<ScoreItem> items, {int? passMarkPercent}) {
   );
 }
 
+/// One question's mark in the feedback, numbered by its place in the session.
+typedef QuestionMark = ({int number, bool correct});
+
+/// The questions from one section, in session order, with the section's score.
+class FeedbackGroup {
+  const FeedbackGroup(this.sectionId, this.questions);
+
+  final String? sectionId;
+  final List<QuestionMark> questions;
+
+  SectionScore get score => SectionScore(questions.where((q) => q.correct).length, questions.length);
+}
+
+/// Groups a session's questions by section, in the order the sections first
+/// appear, like an exam feedback sheet. Unanswered counts as wrong.
+List<FeedbackGroup> questionFeedback(List<ScoreItem> items) {
+  final groups = <String?, List<QuestionMark>>{};
+  for (var i = 0; i < items.length; i++) {
+    groups.putIfAbsent(items[i].sectionId, () => []).add((number: i + 1, correct: items[i].isCorrect == true));
+  }
+  return [for (final e in groups.entries) FeedbackGroup(e.key, e.value)];
+}
+
 double _round1(double v) => (v * 10).round() / 10;

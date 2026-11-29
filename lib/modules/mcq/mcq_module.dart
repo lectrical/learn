@@ -75,6 +75,7 @@ class McqModule extends LearningModule {
           builder: (context, state) => ReviewScreen(
             sessionId: state.pathParameters['id']!,
             wrongOnly: state.uri.queryParameters['wrong'] == '1',
+            only: int.tryParse(state.uri.queryParameters['q'] ?? ''),
           ),
         ),
         if (authorAvailable) ...[
