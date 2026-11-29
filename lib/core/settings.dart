@@ -44,11 +44,12 @@ enum TokenKind { phoneRead, publish }
 /// The app's settings. Plain values go in shared_preferences; tokens go in
 /// the [SecretStore] only. Listeners are told about every change.
 class SettingsRepository extends ChangeNotifier {
-  SettingsRepository(this._prefs, this._secrets, {String? documentsPath}) : _documentsPath = documentsPath;
+  SettingsRepository(this._prefs, this._secrets, {this.documentsPath});
 
   final SharedPreferences _prefs;
   final SecretStore _secrets;
-  final String? _documentsPath;
+  /// The user's Documents folder, for the default local banks path.
+  final String? documentsPath;
 
   static const defaultVsCodePath = r'C:\Users\portal\Desktop\LFTP4WIN\system\applications\VSCode\bin\code.cmd';
 
@@ -73,7 +74,7 @@ class SettingsRepository extends ChangeNotifier {
   String get publishRepoUrl => _prefs.getString('publishRepoUrl') ?? 'https://github.com/lectrical/question-banks.git';
   String get publishBranch => _prefs.getString('publishBranch') ?? 'main';
   String get localBanksPath =>
-      _prefs.getString('localBanksPath') ?? p.join(_documentsPath ?? '', 'Lectrical', 'question-banks');
+      _prefs.getString('localBanksPath') ?? p.join(documentsPath ?? '', 'Lectrical', 'question-banks');
   String get authorName => _prefs.getString('authorName') ?? 'lectrical';
   String get authorEmail => _prefs.getString('authorEmail') ?? '14344693+lectrical@users.noreply.github.com';
   String get vsCodePath => _prefs.getString('vsCodePath') ?? defaultVsCodePath;
