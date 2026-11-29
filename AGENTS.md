@@ -1,0 +1,51 @@
+# Lectrical Learn — notes for AI assistants
+
+Lectrical Learn is a Flutter app for learning with multiple-choice questions.
+It is developed on Windows and used mostly on Android (iOS later).
+
+- **Windows** build: includes the **Author** area, where question banks are written and published.
+- **Android/iOS** builds: the learner app (practice, mock tests, progress).
+- Question banks are YAML files in a separate public repo
+  (`github.com/lectrical/question-banks`), with their own `AGENTS.md`.
+
+Design: `docs/superpowers/specs/2026-11-29-lectrical-learn-design.md`
+Build plan: `docs/superpowers/plans/2026-11-29-lectrical-learn-v1.md`
+
+## Layout
+
+```
+packages/bank_format/   pure Dart: bank models, YAML parsing, validation, writer, CLI
+lib/core/               app shell: theme, router, settings, home screen
+lib/modules/            learning modules (one folder each) + registry.dart
+lib/modules/mcq/        the multiple-choice module
+  data/                 banks on disk, phone updates, progress database
+  engine/               pure logic: picking questions, timer, scoring
+  learn/                learner screens
+  author/               Windows-only editor and publishing
+```
+
+## Adding a learning module
+
+1. Create `lib/modules/<name>/` with a class extending `LearningModule`
+   (`lib/modules/module.dart`). Its routes start with `/<id>`.
+2. Add one line to the `modules` list in `lib/modules/registry.dart`.
+
+Modules never import each other's internals. They may read the
+`bank_format` models (for example, flashcards built from bank questions).
+
+## Commands (PowerShell, from the repo root)
+
+- Run on Windows: `flutter run -d windows`
+- Run on the connected phone: `flutter run`
+- App tests: `flutter test`
+- Bank format tests: `cd packages/bank_format; dart test`
+- Regenerate the database code: `dart run build_runner build --delete-conflicting-outputs`
+- Release APK: `flutter build apk --release`
+
+## Rules
+
+- Keep code plain and readable; the owner maintains it. Drift is the only code generation.
+- Write a failing test first, then the code.
+- Use only plugins that support Android, iOS and Windows, or keep a Windows-only
+  plugin inside `lib/modules/mcq/author/`.
+- Never put access tokens in files, logs, git config or remote URLs.
