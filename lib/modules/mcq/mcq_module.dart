@@ -1,9 +1,14 @@
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../module.dart';
+import 'learn/bank_screen.dart';
+import 'learn/mcq_home_screen.dart';
+import 'learn/practice_setup_screen.dart';
+import 'learn/results_screen.dart';
+import 'learn/session_screen.dart';
 
 /// The multiple-choice module: practice, mock tests, progress, and (on
 /// Windows) the author area.
@@ -26,23 +31,50 @@ class McqModule extends LearningModule {
   Color get colour => const Color(0xFFF5A623);
 
   @override
-  List<RouteBase> get routes => const [];
+  List<RouteBase> get routes => [
+        GoRoute(path: '/mcq', builder: (context, state) => const McqHomeScreen()),
+        GoRoute(
+          path: '/mcq/bank/:bankId',
+          builder: (context, state) => BankScreen(bankId: state.pathParameters['bankId']!),
+        ),
+        GoRoute(
+          path: '/mcq/bank/:bankId/practice',
+          builder: (context, state) => PracticeSetupScreen(
+            bankId: state.pathParameters['bankId']!,
+            sectionIds: state.uri.queryParameters['sections']?.split(','),
+            filter: state.uri.queryParameters['filter'],
+          ),
+        ),
+        GoRoute(
+          path: '/mcq/session/:id',
+          builder: (context, state) => SessionScreen(sessionId: state.pathParameters['id']!),
+        ),
+        GoRoute(
+          path: '/mcq/session/:id/results',
+          builder: (context, state) => ResultsScreen(
+            sessionId: state.pathParameters['id']!,
+            timeUp: state.uri.queryParameters['timeup'] == '1',
+          ),
+        ),
+        GoRoute(
+          path: '/mcq/session/:id/review',
+          builder: (context, state) => ReviewScreen(
+            sessionId: state.pathParameters['id']!,
+            wrongOnly: state.uri.queryParameters['wrong'] == '1',
+          ),
+        ),
+      ];
 
   @override
   Widget homeTile(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Card(
       child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: colour,
-          foregroundColor: Colors.black,
-          child: Icon(icon),
-        ),
+        leading: CircleAvatar(backgroundColor: colour, foregroundColor: Colors.black, child: Icon(icon)),
         title: Text(title),
-        subtitle: Text(
-          'Practice and mock tests',
-          style: TextStyle(color: scheme.onSurfaceVariant),
-        ),
+        subtitle: Text('Practice and mock tests', style: TextStyle(color: scheme.onSurfaceVariant)),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.go('/mcq'),
       ),
     );
   }
