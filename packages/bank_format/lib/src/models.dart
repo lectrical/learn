@@ -1,0 +1,319 @@
+/// One answer to a multiple-choice question.
+class Answer {
+  const Answer({required this.text, this.correct = false});
+
+  final String text;
+  final bool correct;
+
+  @override
+  bool operator ==(Object other) => other is Answer && other.text == text && other.correct == correct;
+
+  @override
+  int get hashCode => Object.hash(text, correct);
+
+  @override
+  String toString() => '${correct ? '✓' : '✗'} $text';
+}
+
+/// A multiple-choice question as stored in a section file.
+class Question {
+  const Question({
+    required this.id,
+    required this.sectionId,
+    required this.question,
+    required this.answers,
+    this.image,
+    this.keepOrder = false,
+    this.hint,
+    this.explanation,
+    this.reference,
+    this.difficulty,
+    this.tags = const [],
+  });
+
+  /// Stable id (`q-` + 8 hex). Empty when the file has no id yet.
+  final String id;
+  final String sectionId;
+  final String question;
+
+  /// Image path relative to the bank folder, e.g. `images/table-41-1.png`.
+  final String? image;
+  final List<Answer> answers;
+  final bool keepOrder;
+  final String? hint;
+  final String? explanation;
+  final String? reference;
+  final int? difficulty;
+  final List<String> tags;
+
+  /// The correct answer. Only call on a valid question.
+  Answer get correctAnswer => answers.firstWhere((a) => a.correct);
+
+  Question copyWith({
+    String? id,
+    String? sectionId,
+    String? question,
+    List<Answer>? answers,
+    String? Function()? image,
+    bool? keepOrder,
+    String? Function()? hint,
+    String? Function()? explanation,
+    String? Function()? reference,
+    int? Function()? difficulty,
+    List<String>? tags,
+  }) => Question(
+    id: id ?? this.id,
+    sectionId: sectionId ?? this.sectionId,
+    question: question ?? this.question,
+    answers: answers ?? this.answers,
+    image: image != null ? image() : this.image,
+    keepOrder: keepOrder ?? this.keepOrder,
+    hint: hint != null ? hint() : this.hint,
+    explanation: explanation != null ? explanation() : this.explanation,
+    reference: reference != null ? reference() : this.reference,
+    difficulty: difficulty != null ? difficulty() : this.difficulty,
+    tags: tags ?? this.tags,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is Question &&
+      other.id == id &&
+      other.sectionId == sectionId &&
+      other.question == question &&
+      other.image == image &&
+      _listEq(other.answers, answers) &&
+      other.keepOrder == keepOrder &&
+      other.hint == hint &&
+      other.explanation == explanation &&
+      other.reference == reference &&
+      other.difficulty == difficulty &&
+      _listEq(other.tags, tags);
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    sectionId,
+    question,
+    image,
+    Object.hashAll(answers),
+    keepOrder,
+    hint,
+    explanation,
+    reference,
+    difficulty,
+    Object.hashAll(tags),
+  );
+
+  @override
+  String toString() => 'Question($id, $question)';
+}
+
+/// A section ("category") in the bank's tree.
+class SectionDef {
+  const SectionDef({required this.id, required this.title, this.file, this.children = const []});
+
+  final String id;
+  final String title;
+
+  /// Questions file relative to the bank folder, e.g. `sections/part-4.yaml`.
+  final String? file;
+  final List<SectionDef> children;
+
+  SectionDef copyWith({String? title, String? Function()? file, List<SectionDef>? children}) => SectionDef(
+    id: id,
+    title: title ?? this.title,
+    file: file != null ? file() : this.file,
+    children: children ?? this.children,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is SectionDef &&
+      other.id == id &&
+      other.title == title &&
+      other.file == file &&
+      _listEq(other.children, children);
+
+  @override
+  int get hashCode => Object.hash(id, title, file, Object.hashAll(children));
+}
+
+/// The bank's own details, from `bank.yaml`.
+class BankMeta {
+  const BankMeta({
+    required this.id,
+    required this.title,
+    this.description,
+    this.colour = defaultColour,
+    this.icon = defaultIcon,
+    this.authors = const [],
+    this.licence,
+  });
+
+  static const defaultColour = '#F5A623';
+  static const defaultIcon = 'quiz';
+
+  final String id;
+  final String title;
+  final String? description;
+  final String colour;
+  final String icon;
+  final List<String> authors;
+  final String? licence;
+
+  BankMeta copyWith({
+    String? title,
+    String? Function()? description,
+    String? colour,
+    String? icon,
+    List<String>? authors,
+    String? Function()? licence,
+  }) => BankMeta(
+    id: id,
+    title: title ?? this.title,
+    description: description != null ? description() : this.description,
+    colour: colour ?? this.colour,
+    icon: icon ?? this.icon,
+    authors: authors ?? this.authors,
+    licence: licence != null ? licence() : this.licence,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is BankMeta &&
+      other.id == id &&
+      other.title == title &&
+      other.description == description &&
+      other.colour == colour &&
+      other.icon == icon &&
+      _listEq(other.authors, authors) &&
+      other.licence == licence;
+
+  @override
+  int get hashCode => Object.hash(id, title, description, colour, icon, Object.hashAll(authors), licence);
+}
+
+/// One section of a mock test template.
+class TestSection {
+  const TestSection({required this.sectionId, required this.count});
+
+  final String sectionId;
+  final int count;
+
+  @override
+  bool operator ==(Object other) => other is TestSection && other.sectionId == sectionId && other.count == count;
+
+  @override
+  int get hashCode => Object.hash(sectionId, count);
+}
+
+/// A mock test template from `tests.yaml`.
+class TestTemplate {
+  const TestTemplate({
+    required this.id,
+    required this.title,
+    required this.timeLimitMinutes,
+    required this.passMarkPercent,
+    required this.sections,
+  });
+
+  final String id;
+  final String title;
+  final int timeLimitMinutes;
+  final int passMarkPercent;
+  final List<TestSection> sections;
+
+  int get questionCount => sections.fold(0, (sum, s) => sum + s.count);
+
+  @override
+  bool operator ==(Object other) =>
+      other is TestTemplate &&
+      other.id == id &&
+      other.title == title &&
+      other.timeLimitMinutes == timeLimitMinutes &&
+      other.passMarkPercent == passMarkPercent &&
+      _listEq(other.sections, sections);
+
+  @override
+  int get hashCode => Object.hash(id, title, timeLimitMinutes, passMarkPercent, Object.hashAll(sections));
+}
+
+/// A whole question bank: details, section tree, questions and tests.
+class Bank {
+  const Bank({
+    required this.meta,
+    required this.sections,
+    required this.questionsBySection,
+    required this.tests,
+    required this.folder,
+  });
+
+  final BankMeta meta;
+  final List<SectionDef> sections;
+
+  /// Questions keyed by section id, in file order. Sections without a file
+  /// have an empty list.
+  final Map<String, List<Question>> questionsBySection;
+  final List<TestTemplate> tests;
+
+  /// Repo-relative folder, e.g. `banks/bs7671`.
+  final String folder;
+
+  /// Every section, depth-first in display order.
+  List<SectionDef> get flatSections {
+    final out = <SectionDef>[];
+    void walk(List<SectionDef> list) {
+      for (final s in list) {
+        out.add(s);
+        walk(s.children);
+      }
+    }
+
+    walk(sections);
+    return out;
+  }
+
+  /// Every question, in section display order then file order.
+  Iterable<Question> get allQuestions sync* {
+    for (final s in flatSections) {
+      yield* questionsBySection[s.id] ?? const [];
+    }
+  }
+
+  Question? questionById(String id) {
+    for (final q in allQuestions) {
+      if (q.id == id) return q;
+    }
+    return null;
+  }
+
+  SectionDef? sectionById(String id) {
+    for (final s in flatSections) {
+      if (s.id == id) return s;
+    }
+    return null;
+  }
+
+  /// The section's id plus the ids of everything below it.
+  Set<String> sectionAndDescendants(String sectionId) {
+    final start = sectionById(sectionId);
+    if (start == null) return {};
+    final out = <String>{};
+    void walk(SectionDef s) {
+      out.add(s.id);
+      s.children.forEach(walk);
+    }
+
+    walk(start);
+    return out;
+  }
+}
+
+bool _listEq<T>(List<T> a, List<T> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}

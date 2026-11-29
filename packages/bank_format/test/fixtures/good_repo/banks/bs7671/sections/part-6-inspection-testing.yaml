@@ -1,0 +1,11 @@
+section: part-6
+questions:
+  - id: q-cc33dd44
+    question: Which test comes first on a new installation?
+    answers:
+      - text: Continuity of protective conductors
+        correct: true
+      - Insulation resistance
+      - Polarity
+      - Earth fault loop impedance
+    tags: [testing]

@@ -1,0 +1,26 @@
+section: part-4-ads
+questions:
+  - id: q-7f3a2c9e
+    question: What is the maximum disconnection time for a 230 V final circuit not exceeding 32 A in a TN system?
+    image: images/table-41-1.png
+    answers:
+      - 0.2 s
+      - text: 0.4 s
+        correct: true
+      - 1 s
+      - 5 s
+    hint: Look at Table 41.1.
+    explanation: |
+      Table 41.1 sets **0.4 s** for TN systems at 230 V on final circuits ≤ 32 A.
+    reference: Reg 411.3.2.2, Table 41.1
+    difficulty: 2
+    tags: [ads, earthing]
+  - id: q-1b2c3d4e
+    question: Which of these is NOT part of automatic disconnection of supply?
+    answers:
+      - Protective earthing
+      - Protective equipotential bonding
+      - text: Reduced low voltage
+        correct: true
+      - Automatic disconnection in case of a fault
+    keep_order: true

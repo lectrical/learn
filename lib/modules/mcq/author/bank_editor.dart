@@ -1,0 +1,316 @@
+import 'dart:io';
+
+import 'package:bank_format/bank_format.dart';
+import 'package:path/path.dart' as p;
+
+class SectionNotEmptyException implements Exception {
+  const SectionNotEmptyException(this.sectionId);
+
+  final String sectionId;
+
+  @override
+  String toString() => 'Section "$sectionId" still has questions';
+}
+
+/// A file the editor would change has a YAML or structure error. Writing it
+/// would drop whatever couldn't be read, so the author must fix it first.
+class BankFileBrokenException implements Exception {
+  const BankFileBrokenException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Changes bank files in the author's local banks repo.
+///
+/// Every method reads the bank fresh from disk (so edits made outside the
+/// app, by hand or by an AI assistant, are never lost), applies one change,
+/// writes only the files that changed with the stable bank_format writer,
+/// and returns the bank as reloaded.
+class BankEditor {
+  BankEditor(this.repoPath);
+
+  final String repoPath;
+
+  DirectorySource get _source => DirectorySource(repoPath);
+
+  File _file(String folder, String rel) => File(p.joinAll([repoPath, ...folder.split('/'), ...rel.split('/')]));
+
+  Future<LoadResult> load(String folder) => loadBank(_source, folder);
+
+  /// Problems that mean a file was not fully read, so writing it would lose data.
+  static const _unsafe = ['YAML error', 'Missing field', 'File is not UTF-8', 'Could not read file'];
+
+  /// The last load of each bank, used to refuse writing over broken files.
+  final _loaded = <String, LoadResult>{};
+
+  Future<Bank> _bank(String folder) async {
+    final r = await load(folder);
+    _loaded[folder] = r;
+    final bank = r.bank;
+    if (bank == null) {
+      final first = r.issues.isEmpty ? null : r.issues.first;
+      throw BankFileBrokenException(first == null ? 'Fix bank.yaml in $folder first' : fixMessage(first));
+    }
+    return bank;
+  }
+
+  /// Throws if [rel] (relative to the bank folder) had a YAML or structure
+  /// error when it was last read: writing it would drop the unreadable part.
+  void _guard(String folder, String rel) {
+    final path = '$folder/$rel';
+    for (final i in _loaded[folder]?.issues ?? const <Issue>[]) {
+      if (i.file == path && _unsafe.any(i.message.startsWith)) {
+        throw BankFileBrokenException(fixMessage(i));
+      }
+    }
+  }
+
+  /// "Fix … first", pointing at the file and line of [i].
+  static String fixMessage(Issue i) {
+    final where = i.line == null ? i.file : '${i.file}:${i.line}';
+    return i.message.startsWith('YAML error') ? 'Fix the YAML error in $where first' : 'Fix "${i.message}" in $where first';
+  }
+
+  Future<void> _writeBankYaml(String folder, BankMeta meta, List<SectionDef> sections) {
+    _guard(folder, 'bank.yaml');
+    return _file(folder, 'bank.yaml').writeAsString(writeBankYaml(meta, sections));
+  }
+
+  Future<void> _writeSection(String folder, SectionDef section, List<Question> questions) async {
+    _guard(folder, section.file!);
+    final f = _file(folder, section.file!);
+    await f.parent.create(recursive: true);
+    await f.writeAsString(writeSectionYaml(section.id, questions));
+  }
+
+  // ---- Banks --------------------------------------------------------------
+
+  Future<LoadResult> createBank(String title) async {
+    final banksDir = Directory(p.join(repoPath, 'banks'));
+    final taken = {
+      if (await banksDir.exists())
+        for (final d in banksDir.listSync().whereType<Directory>()) p.basename(d.path),
+    };
+    final id = slugify(title, taken);
+    final folder = 'banks/$id';
+    await Directory(p.join(repoPath, 'banks', id, 'sections')).create(recursive: true);
+    await Directory(p.join(repoPath, 'banks', id, 'images')).create(recursive: true);
+    await _writeBankYaml(folder, BankMeta(id: id, title: title), const []);
+    await _file(folder, 'tests.yaml').writeAsString(writeTestsYaml(const []));
+    return load(folder);
+  }
+
+  /// Saves the bank's details. The id never changes.
+  Future<LoadResult> saveMeta(String folder, BankMeta meta) async {
+    final bank = await _bank(folder);
+    await _writeBankYaml(folder, BankMeta(
+      id: bank.meta.id,
+      title: meta.title,
+      description: meta.description,
+      colour: meta.colour,
+      icon: meta.icon,
+      authors: meta.authors,
+      licence: meta.licence,
+    ), bank.sections);
+    return load(folder);
+  }
+
+  // ---- Sections -----------------------------------------------------------
+
+  Future<LoadResult> addSection(String folder, String title, {String? parentId}) async {
+    final bank = await _bank(folder);
+    final id = slugify(title, {for (final s in bank.flatSections) s.id});
+    final section = SectionDef(id: id, title: title, file: 'sections/$id.yaml');
+    final sections = parentId == null
+        ? [...bank.sections, section]
+        : _mapTree(bank.sections, (s) => s.id == parentId ? s.copyWith(children: [...s.children, section]) : s);
+    await _writeSection(folder, section, const []);
+    await _writeBankYaml(folder, bank.meta, sections);
+    return load(folder);
+  }
+
+  /// Renames a section. Its id and file stay the same, so nothing else moves.
+  Future<LoadResult> renameSection(String folder, String sectionId, String title) async {
+    final bank = await _bank(folder);
+    await _writeBankYaml(folder, bank.meta, _mapTree(bank.sections, (s) => s.id == sectionId ? s.copyWith(title: title) : s));
+    return load(folder);
+  }
+
+  /// Moves a section under [newParentId] (null = top level) at [index].
+  Future<LoadResult> moveSection(String folder, String sectionId, {String? newParentId, required int index}) async {
+    final bank = await _bank(folder);
+    if (newParentId != null && bank.sectionAndDescendants(sectionId).contains(newParentId)) {
+      throw ArgumentError('A section can\'t be moved inside itself');
+    }
+    final moving = bank.sectionById(sectionId)!;
+    final without = _removeFromTree(bank.sections, sectionId);
+    List<SectionDef> insert(List<SectionDef> list) {
+      final out = [...list];
+      out.insert(index.clamp(0, out.length), moving);
+      return out;
+    }
+
+    final sections = newParentId == null
+        ? insert(without)
+        : _mapTree(without, (s) => s.id == newParentId ? s.copyWith(children: insert(s.children)) : s);
+    await _writeBankYaml(folder, bank.meta, sections);
+    return load(folder);
+  }
+
+  /// Deletes a section and its subsections. Refuses while any of them still
+  /// has questions.
+  Future<LoadResult> deleteSection(String folder, String sectionId) async {
+    final bank = await _bank(folder);
+    final ids = bank.sectionAndDescendants(sectionId);
+    if (ids.any((id) => (bank.questionsBySection[id] ?? const []).isNotEmpty)) {
+      throw SectionNotEmptyException(sectionId);
+    }
+    // A file that didn't parse only looks empty; never delete it.
+    for (final id in ids) {
+      final file = bank.sectionById(id)?.file;
+      if (file != null) _guard(folder, file);
+    }
+    await _writeBankYaml(folder, bank.meta, _removeFromTree(bank.sections, sectionId));
+    for (final id in ids) {
+      final file = bank.sectionById(id)?.file;
+      if (file != null) {
+        final f = _file(folder, file);
+        if (await f.exists()) await f.delete();
+      }
+    }
+    return load(folder);
+  }
+
+  // ---- Questions ----------------------------------------------------------
+
+  /// Adds or updates a question. A question with no id gets a new one; one
+  /// whose section changed moves to the end of its new section.
+  Future<LoadResult> saveQuestion(String folder, Question question) async {
+    var bank = await _bank(folder);
+    var q = question;
+    if (q.id.isEmpty) {
+      final taken = {for (final x in bank.allQuestions) x.id};
+      var id = newQuestionId();
+      while (taken.contains(id)) {
+        id = newQuestionId();
+      }
+      q = q.copyWith(id: id);
+    }
+    bank = await _ensureFile(folder, bank, q.sectionId);
+    final existing = bank.questionById(q.id);
+    // Nothing changed: leave the file alone (autosave calls this often).
+    if (existing == q) return load(folder);
+    final changed = <String, List<Question>>{};
+    if (existing != null && existing.sectionId == q.sectionId) {
+      changed[q.sectionId] = [for (final x in bank.questionsBySection[q.sectionId]!) x.id == q.id ? q : x];
+    } else {
+      if (existing != null) {
+        changed[existing.sectionId] = [...bank.questionsBySection[existing.sectionId]!.where((x) => x.id != q.id)];
+      }
+      changed[q.sectionId] = [...bank.questionsBySection[q.sectionId] ?? const [], q];
+    }
+    await _writeChanged(folder, bank, changed);
+    return load(folder);
+  }
+
+  Future<LoadResult> deleteQuestions(String folder, Set<String> ids) =>
+      _editQuestions(folder, (sectionId, qs) => [for (final q in qs) if (!ids.contains(q.id)) q]);
+
+  Future<LoadResult> tagQuestions(String folder, Set<String> ids, String tag) => _editQuestions(
+        folder,
+        (sectionId, qs) => [
+          for (final q in qs) ids.contains(q.id) && !q.tags.contains(tag) ? q.copyWith(tags: [...q.tags, tag]) : q,
+        ],
+      );
+
+  Future<LoadResult> moveQuestions(String folder, Set<String> ids, String toSectionId) async {
+    var bank = await _bank(folder);
+    bank = await _ensureFile(folder, bank, toSectionId);
+    final moving = [for (final q in bank.allQuestions) if (ids.contains(q.id)) q.copyWith(sectionId: toSectionId)];
+    final changed = <String, List<Question>>{};
+    for (final s in bank.flatSections) {
+      final qs = bank.questionsBySection[s.id] ?? const <Question>[];
+      if (s.id == toSectionId) {
+        changed[s.id] = [...qs.where((q) => !ids.contains(q.id)), ...moving];
+      } else if (qs.any((q) => ids.contains(q.id))) {
+        changed[s.id] = [...qs.where((q) => !ids.contains(q.id))];
+      }
+    }
+    await _writeChanged(folder, bank, changed);
+    return load(folder);
+  }
+
+  Future<LoadResult> reorderQuestion(String folder, String sectionId, String id, int newIndex) async {
+    final bank = await _bank(folder);
+    final qs = [...bank.questionsBySection[sectionId]!];
+    final q = qs.firstWhere((x) => x.id == id);
+    qs.remove(q);
+    qs.insert(newIndex.clamp(0, qs.length), q);
+    await _writeChanged(folder, bank, {sectionId: qs});
+    return load(folder);
+  }
+
+  // ---- Tests --------------------------------------------------------------
+
+  Future<LoadResult> saveTests(String folder, List<TestTemplate> tests) async {
+    await _bank(folder);
+    _guard(folder, 'tests.yaml');
+    await _file(folder, 'tests.yaml').writeAsString(writeTestsYaml(tests));
+    return load(folder);
+  }
+
+  // ---- Helpers ------------------------------------------------------------
+
+  /// Applies [edit] to every section's questions, writing only sections that
+  /// changed.
+  Future<LoadResult> _editQuestions(String folder, List<Question> Function(String, List<Question>) edit) async {
+    final bank = await _bank(folder);
+    final changed = <String, List<Question>>{};
+    for (final s in bank.flatSections) {
+      final before = bank.questionsBySection[s.id] ?? const <Question>[];
+      final after = edit(s.id, before);
+      if (!_sameList(before, after)) changed[s.id] = after;
+    }
+    await _writeChanged(folder, bank, changed);
+    return load(folder);
+  }
+
+  Future<void> _writeChanged(String folder, Bank bank, Map<String, List<Question>> changed) async {
+    for (final e in changed.entries) {
+      await _writeSection(folder, bank.sectionById(e.key)!, [for (final q in e.value) q.copyWith(sectionId: e.key)]);
+    }
+  }
+
+  /// A group-only section has no questions file; give it one before adding
+  /// questions to it.
+  Future<Bank> _ensureFile(String folder, Bank bank, String sectionId) async {
+    final section = bank.sectionById(sectionId);
+    if (section == null) throw ArgumentError('Unknown section "$sectionId"');
+    if (section.file != null) return bank;
+    final file = 'sections/$sectionId.yaml';
+    final sections = _mapTree(bank.sections, (s) => s.id == sectionId ? s.copyWith(file: () => file) : s);
+    await _writeBankYaml(folder, bank.meta, sections);
+    await _writeSection(folder, section.copyWith(file: () => file), const []);
+    return _bank(folder);
+  }
+
+  static List<SectionDef> _mapTree(List<SectionDef> list, SectionDef Function(SectionDef) f) => [
+        for (final s in list) f(s.copyWith(children: _mapTree(s.children, f))),
+      ];
+
+  static List<SectionDef> _removeFromTree(List<SectionDef> list, String id) => [
+        for (final s in list)
+          if (s.id != id) s.copyWith(children: _removeFromTree(s.children, id)),
+      ];
+
+  static bool _sameList(List<Question> a, List<Question> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}

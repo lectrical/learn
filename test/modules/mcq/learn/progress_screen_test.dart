@@ -1,0 +1,38 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
+import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
+
+import '../../../helpers/app_harness.dart';
+
+void main() {
+  testWidgets('progress shows coverage, sections and history', (tester) async {
+    usePhoneScreen(tester);
+    final h = (await tester.runAsync(Harness.create))!;
+    await tester.runAsync(() async {
+      final bank = h.banks.first;
+      final q = bank.questionById('q-7f3a2c9e')!;
+      final id = await h.sessions.start(mode: SessionMode.practice, bankId: 'bs7671', title: 'Practice run', picked: [Picked(q, q.sectionId)]);
+      final v = await h.sessions.load(id);
+      await h.sessions.answer(v.items.single.id, v.snapshots.single.correctIndex, timeMs: 1);
+      await h.sessions.finish(id);
+    });
+    await tester.pumpWidget(h.app('/mcq/progress'));
+    await settle(tester);
+    expect(find.text('1 of 4 questions answered correctly at least once'), findsOneWidget);
+    expect(find.text('Sit a mock test to see your scores here.'), findsOneWidget);
+    expect(find.text('Automatic disconnection'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Practice run'), 200);
+    expect(find.text('Practice run'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('settings screen shows options', (tester) async {
+    usePhoneScreen(tester);
+    final h = (await tester.runAsync(Harness.create))!;
+    await tester.pumpWidget(h.app('/mcq/settings'));
+    await settle(tester);
+    expect(find.text('Vibrate on answer'), findsOneWidget);
+    expect(find.text('BS 7671 Wiring Regulations'), findsOneWidget);
+    await unmount(tester);
+  });
+}

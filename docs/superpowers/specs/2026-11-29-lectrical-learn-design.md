@@ -48,7 +48,7 @@ The app must be **easy to extend** with other learning tools without a big rewri
 ## Constraints
 
 - **Flutter (Dart)**, one codebase. The Windows build includes the **Author** area. The Android build leaves it out. The platform is checked once, in the module registry.
-- Development happens on a Windows 11 PC. Git and Visual Studio 2022 are installed. Flutter, Android Studio and VS Code still need installing.
+- Development happens on a Windows 11 PC. Toolchain: Flutter stable, Visual Studio 2026 (C++ workload), Android Studio, portable VS Code.
 - Claude writes the code, and the owner steers and tests. The code should be plain and readable, because the owner will maintain it.
 - **App repo:** `github.com/lectrical/learn` (this repo). **Banks repo:** a separate public repo, default `github.com/lectrical/question-banks`, which can be changed in settings. *(Claude's call on the name.)*
 - Every Android build, debug and release, is signed with the same upload key, so updates never force an uninstall.

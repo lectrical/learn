@@ -1,0 +1,68 @@
+import 'package:bank_format/bank_format.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+
+import '../data/bank_store.dart';
+import '../data/session_repository.dart';
+import '../data/stats_repository.dart';
+import '../engine/selection.dart';
+
+/// The folder that bank folders (and so their images) live in.
+final imageRootProvider = FutureProvider<String>((ref) => ref.watch(bankStoreProvider).sourceRoot());
+
+final bankByIdProvider = FutureProvider.family<Bank?, String>((ref, bankId) async {
+  final banks = await ref.watch(banksProvider.future);
+  for (final b in banks) {
+    if (b.meta.id == bankId) return b;
+  }
+  return null;
+});
+
+final historyProvider = FutureProvider.autoDispose.family<LearnerHistory, String>(
+  (ref, bankId) => ref.watch(sessionRepositoryProvider).history(bankId),
+);
+
+final openSessionProvider = FutureProvider.autoDispose.family<SessionView?, SessionMode>(
+  (ref, mode) => ref.watch(sessionRepositoryProvider).findOpen(mode),
+);
+
+final bankStatsProvider = FutureProvider.autoDispose.family<BankStats?, String>((ref, bankId) async {
+  final bank = await ref.watch(bankByIdProvider(bankId).future);
+  return bank == null ? null : ref.watch(statsRepositoryProvider).forBank(bank);
+});
+
+/// A bank's accent colour from its `#RRGGBB` value.
+Color bankColour(String hex) {
+  final v = int.tryParse(hex.replaceFirst('#', ''), radix: 16);
+  return v == null ? const Color(0xFFF5A623) : Color(0xFF000000 | v);
+}
+
+/// Text that reads well on [background].
+Color onColour(Color background) =>
+    ThemeData.estimateBrightnessForColor(background) == Brightness.dark ? Colors.white : Colors.black;
+
+/// The absolute folder of the bank with [bankId], for resolving image paths.
+String bankFolderPath(String imageRoot, Bank? bank, String bankId) =>
+    p.joinAll([imageRoot, ...(bank?.folder ?? 'banks/$bankId').split('/')]);
+
+/// Each section with its depth in the tree, in display order.
+List<(SectionDef, int)> sectionsWithDepth(Bank bank) {
+  final out = <(SectionDef, int)>[];
+  void walk(List<SectionDef> list, int depth) {
+    for (final s in list) {
+      out.add((s, depth));
+      walk(s.children, depth + 1);
+    }
+  }
+
+  walk(bank.sections, 0);
+  return out;
+}
+
+String formatDuration(Duration d) {
+  final h = d.inHours;
+  final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+  final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+  return h > 0 ? '$h:$m:$s' : '$m:$s';
+}

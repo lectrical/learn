@@ -1,0 +1,95 @@
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+part 'progress_db.g.dart';
+
+/// One practice or mock test sitting.
+class Sessions extends Table {
+  TextColumn get id => text()();
+
+  /// `practice` or `mock`.
+  TextColumn get mode => text()();
+  TextColumn get bankId => text()();
+  TextColumn get testId => text().nullable()();
+  TextColumn get title => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  /// Time used before the current run (see SessionClock).
+  IntColumn get elapsedMs => integer().withDefault(const Constant(0))();
+
+  /// When the current run started; null while paused or finished.
+  DateTimeColumn get runningSince => dateTime().nullable()();
+  IntColumn get limitSeconds => integer().nullable()();
+  IntColumn get passMarkPercent => integer().nullable()();
+
+  /// `active`, `paused` or `finished`.
+  TextColumn get status => text()();
+  IntColumn get currentIndex => integer().withDefault(const Constant(0))();
+  DateTimeColumn get finishedAt => dateTime().nullable()();
+  RealColumn get scorePercent => real().nullable()();
+  BoolColumn get passed => boolean().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// One question in a session, with a snapshot of how it was shown.
+class SessionItems extends Table {
+  TextColumn get id => text()();
+  TextColumn get sessionId => text()();
+  IntColumn get position => integer()();
+  TextColumn get questionId => text()();
+
+  /// The section results are grouped under for this session.
+  TextColumn get sectionId => text().nullable()();
+  TextColumn get snapshotJson => text()();
+
+  /// Index into the snapshot's answers, or null if unanswered.
+  IntColumn get chosenIndex => integer().nullable()();
+  BoolColumn get isCorrect => boolean().nullable()();
+  BoolColumn get flagged => boolean().withDefault(const Constant(false))();
+  BoolColumn get hintUsed => boolean().withDefault(const Constant(false))();
+  IntColumn get timeMs => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class Bookmarks extends Table {
+  TextColumn get bankId => text()();
+  TextColumn get questionId => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {bankId, questionId};
+}
+
+/// "Report a problem" notes sent from the phone.
+class Reports extends Table {
+  TextColumn get id => text()();
+  TextColumn get bankId => text()();
+  TextColumn get questionId => text()();
+  TextColumn get note => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [Sessions, SessionItems, Bookmarks, Reports])
+class ProgressDb extends _$ProgressDb {
+  ProgressDb(super.e);
+
+  /// The database file in the app's storage.
+  ProgressDb.open() : super(driftDatabase(name: 'lectrical_progress'));
+
+  @override
+  int get schemaVersion => 1;
+}
+
+final progressDbProvider = Provider<ProgressDb>((ref) {
+  final db = ProgressDb.open();
+  ref.onDispose(db.close);
+  return db;
+});

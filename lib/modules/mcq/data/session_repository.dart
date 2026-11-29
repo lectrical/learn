@@ -1,0 +1,271 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/clock.dart';
+import '../engine/scoring.dart';
+import '../engine/selection.dart';
+import '../engine/session_clock.dart';
+import '../engine/snapshot.dart';
+import 'progress_db.dart';
+
+enum SessionMode { practice, mock }
+
+/// A session with its items and snapshots, in position order.
+class SessionView {
+  const SessionView(this.session, this.items, this.snapshots, this.clock);
+
+  final Session session;
+  final List<SessionItem> items;
+  final List<QuestionSnapshot> snapshots;
+  final SessionClock clock;
+
+  SessionMode get mode => SessionMode.values.byName(session.mode);
+  bool get isFinished => session.status == 'finished';
+}
+
+/// Stores practice and mock test sessions and everything learners do in them.
+class SessionRepository {
+  SessionRepository(this._db, this._now, this._rng);
+
+  final ProgressDb _db;
+  final DateTime Function() _now;
+  final Random _rng;
+  static const _uuid = Uuid();
+
+  /// Starts a session. Throws `StateError('session-exists')` if one is
+  /// already open (active or paused) for [mode].
+  Future<String> start({
+    required SessionMode mode,
+    required String bankId,
+    String? testId,
+    required String title,
+    required List<Picked> picked,
+    int? limitSeconds,
+    int? passMarkPercent,
+  }) async {
+    if (await _openSession(mode) != null) throw StateError('session-exists');
+    final id = _uuid.v4();
+    final now = _now();
+    await _db.transaction(() async {
+      await _db.into(_db.sessions).insert(SessionsCompanion.insert(
+            id: id,
+            mode: mode.name,
+            bankId: bankId,
+            testId: Value(testId),
+            title: title,
+            createdAt: now,
+            runningSince: Value(now),
+            limitSeconds: Value(limitSeconds),
+            passMarkPercent: Value(passMarkPercent),
+            status: 'active',
+          ));
+      for (var i = 0; i < picked.length; i++) {
+        final p = picked[i];
+        await _db.into(_db.sessionItems).insert(SessionItemsCompanion.insert(
+              id: _uuid.v4(),
+              sessionId: id,
+              position: i,
+              questionId: p.question.id,
+              sectionId: Value(p.sectionId),
+              snapshotJson: jsonEncode(snapshotOf(bankId, p.question, _rng).toJson()),
+            ));
+      }
+    });
+    return id;
+  }
+
+  Future<void> discard(String sessionId) => _db.transaction(() async {
+        await (_db.delete(_db.sessionItems)..where((t) => t.sessionId.equals(sessionId))).go();
+        await (_db.delete(_db.sessions)..where((t) => t.id.equals(sessionId))).go();
+      });
+
+  Future<SessionView> load(String sessionId) async {
+    final session = await (_db.select(_db.sessions)..where((t) => t.id.equals(sessionId))).getSingle();
+    final items = await (_db.select(_db.sessionItems)
+          ..where((t) => t.sessionId.equals(sessionId))
+          ..orderBy([(t) => OrderingTerm(expression: t.position)]))
+        .get();
+    return SessionView(
+      session,
+      items,
+      [for (final i in items) QuestionSnapshot.fromJson(jsonDecode(i.snapshotJson) as Map<String, Object?>)],
+      _clockOf(session),
+    );
+  }
+
+  /// Records an answer. In practice the first answer is final; in a mock it
+  /// can be changed until the test is finished.
+  Future<void> answer(String itemId, int chosenIndex, {required int timeMs}) async {
+    final item = await _item(itemId);
+    final session = await _session(item.sessionId);
+    if (session.status == 'finished') return;
+    if (session.mode == SessionMode.practice.name && item.chosenIndex != null) return;
+    final snapshot = QuestionSnapshot.fromJson(jsonDecode(item.snapshotJson) as Map<String, Object?>);
+    await (_db.update(_db.sessionItems)..where((t) => t.id.equals(itemId))).write(SessionItemsCompanion(
+      chosenIndex: Value(chosenIndex),
+      isCorrect: Value(chosenIndex == snapshot.correctIndex),
+      timeMs: Value(timeMs),
+    ));
+  }
+
+  /// Records that the hint was shown. Hints never appear in mock tests.
+  Future<void> useHint(String itemId) async {
+    final item = await _item(itemId);
+    final session = await _session(item.sessionId);
+    if (session.mode == SessionMode.mock.name) throw StateError('no-hints-in-mock');
+    await (_db.update(_db.sessionItems)..where((t) => t.id.equals(itemId)))
+        .write(const SessionItemsCompanion(hintUsed: Value(true)));
+  }
+
+  Future<void> setFlag(String itemId, bool flagged) =>
+      (_db.update(_db.sessionItems)..where((t) => t.id.equals(itemId))).write(SessionItemsCompanion(flagged: Value(flagged)));
+
+  Future<void> setCurrentIndex(String sessionId, int index) =>
+      (_db.update(_db.sessions)..where((t) => t.id.equals(sessionId))).write(SessionsCompanion(currentIndex: Value(index)));
+
+  Future<void> pause(String sessionId) async {
+    final s = await _session(sessionId);
+    if (s.status != 'active') return;
+    await _writeClock(sessionId, _clockOf(s).pause(_now()), 'paused');
+  }
+
+  Future<void> resume(String sessionId) async {
+    final s = await _session(sessionId);
+    if (s.status != 'paused') return;
+    await _writeClock(sessionId, _clockOf(s).resume(_now()), 'active');
+  }
+
+  /// Finishes and scores a session. Calling it again changes nothing.
+  Future<Score> finish(String sessionId) async {
+    final v = await load(sessionId);
+    final result = score(
+      [for (final i in v.items) (isCorrect: i.isCorrect, sectionId: i.sectionId, hintUsed: i.hintUsed)],
+      passMarkPercent: v.session.passMarkPercent,
+    );
+    if (v.isFinished) return result;
+    final now = _now();
+    final clock = v.clock.pause(now);
+    await (_db.update(_db.sessions)..where((t) => t.id.equals(sessionId))).write(SessionsCompanion(
+      status: const Value('finished'),
+      finishedAt: Value(now),
+      elapsedMs: Value(clock.elapsedBefore.inMilliseconds),
+      runningSince: const Value(null),
+      scorePercent: Value(result.percent),
+      passed: Value(result.passed),
+    ));
+    return result;
+  }
+
+  /// The open (active or paused) session for [mode], if any.
+  Future<SessionView?> findOpen(SessionMode mode) async {
+    final s = await _openSession(mode);
+    return s == null ? null : load(s.id);
+  }
+
+  /// Pauses every running session; a mock whose time has run out is
+  /// finished instead. Called at launch and when the app is backgrounded.
+  Future<void> pauseAllActive({DateTime? lastSeen}) async {
+    final active = await (_db.select(_db.sessions)..where((t) => t.status.equals('active'))).get();
+    final now = _now();
+    for (final s in active) {
+      // Count time only up to when the session was last on screen: after
+      // that the app was closed or crashed.
+      final since = s.runningSince;
+      final at = lastSeen != null && lastSeen.isBefore(now) && since != null && lastSeen.isAfter(since) ? lastSeen : now;
+      final clock = _clockOf(s).pause(at);
+      if (s.mode == SessionMode.mock.name && clock.expired(at)) {
+        await _writeClock(s.id, clock, 'active');
+        await finish(s.id);
+      } else {
+        await _writeClock(s.id, clock, 'paused');
+      }
+    }
+  }
+
+  Stream<List<Session>> watchFinished() => (_db.select(_db.sessions)
+        ..where((t) => t.status.equals('finished'))
+        ..orderBy([(t) => OrderingTerm(expression: t.finishedAt, mode: OrderingMode.desc)]))
+      .watch();
+
+  /// What the learner has done in [bankId], from finished sessions only.
+  Future<LearnerHistory> history(String bankId) async {
+    final rows = await (_db.select(_db.sessionItems).join([
+      innerJoin(_db.sessions, _db.sessions.id.equalsExp(_db.sessionItems.sessionId)),
+    ])
+          ..where(_db.sessions.bankId.equals(bankId) & _db.sessions.status.equals('finished'))
+          ..orderBy([OrderingTerm(expression: _db.sessions.createdAt), OrderingTerm(expression: _db.sessionItems.position)]))
+        .get();
+    final answered = <String>{};
+    final latestCorrect = <String, bool>{};
+    for (final row in rows) {
+      final item = row.readTable(_db.sessionItems);
+      if (item.chosenIndex != null) answered.add(item.questionId);
+      latestCorrect[item.questionId] = item.isCorrect == true;
+    }
+    final bookmarked = await (_db.select(_db.bookmarks)..where((t) => t.bankId.equals(bankId))).get();
+    return LearnerHistory(
+      answered: answered,
+      wrongLastTime: {for (final e in latestCorrect.entries) if (!e.value) e.key},
+      bookmarked: {for (final b in bookmarked) b.questionId},
+    );
+  }
+
+  Future<void> toggleBookmark(String bankId, String questionId) async {
+    final existing = await (_db.select(_db.bookmarks)
+          ..where((t) => t.bankId.equals(bankId) & t.questionId.equals(questionId)))
+        .getSingleOrNull();
+    if (existing != null) {
+      await (_db.delete(_db.bookmarks)..where((t) => t.bankId.equals(bankId) & t.questionId.equals(questionId))).go();
+    } else {
+      await _db.into(_db.bookmarks).insert(BookmarksCompanion.insert(bankId: bankId, questionId: questionId, createdAt: _now()));
+    }
+  }
+
+  Stream<Set<String>> watchBookmarks(String bankId) => (_db.select(_db.bookmarks)..where((t) => t.bankId.equals(bankId)))
+      .watch()
+      .map((rows) => {for (final r in rows) r.questionId});
+
+  Future<void> addReport({required String bankId, required String questionId, required String note}) =>
+      _db.into(_db.reports).insert(ReportsCompanion.insert(
+            id: _uuid.v4(),
+            bankId: bankId,
+            questionId: questionId,
+            note: note,
+            createdAt: _now(),
+          ));
+
+  Stream<List<Report>> watchReports() => (_db.select(_db.reports)
+        ..orderBy([(t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc)]))
+      .watch();
+
+  Future<Session?> _openSession(SessionMode mode) => (_db.select(_db.sessions)
+        ..where((t) => t.mode.equals(mode.name) & t.status.isIn(['active', 'paused']))
+        ..orderBy([(t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc)])
+        ..limit(1))
+      .getSingleOrNull();
+
+  Future<Session> _session(String id) => (_db.select(_db.sessions)..where((t) => t.id.equals(id))).getSingle();
+
+  Future<SessionItem> _item(String id) => (_db.select(_db.sessionItems)..where((t) => t.id.equals(id))).getSingle();
+
+  SessionClock _clockOf(Session s) => SessionClock(
+        elapsedBefore: Duration(milliseconds: s.elapsedMs),
+        runningSince: s.runningSince,
+        limit: s.limitSeconds == null ? null : Duration(seconds: s.limitSeconds!),
+      );
+
+  Future<void> _writeClock(String sessionId, SessionClock clock, String status) =>
+      (_db.update(_db.sessions)..where((t) => t.id.equals(sessionId))).write(SessionsCompanion(
+        status: Value(status),
+        elapsedMs: Value(clock.elapsedBefore.inMilliseconds),
+        runningSince: Value(clock.runningSince),
+      ));
+}
+
+final sessionRepositoryProvider = Provider<SessionRepository>(
+  (ref) => SessionRepository(ref.watch(progressDbProvider), ref.watch(clockProvider), Random()),
+);

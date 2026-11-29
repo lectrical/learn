@@ -1,0 +1,128 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:bank_format/bank_format.dart';
+import 'package:test/test.dart';
+
+import 'helpers.dart';
+
+Future<Bank> fixtureBank() async => (await loadBank(MemorySource(fixtureFiles()), bankFolder)).bank!;
+
+/// Writes [questions] as the part-6 section file and loads them back.
+Future<List<Question>> roundTripSection(List<Question> questions) async {
+  final yaml = writeSectionYaml('part-6', questions);
+  final r = await loadBank(fixtureWith({'$bankFolder/sections/part-6-inspection-testing.yaml': yaml}), bankFolder);
+  return r.bank!.questionsBySection['part-6']!;
+}
+
+void main() {
+  test('round trip: every fixture question survives write then parse', () async {
+    final bank = await fixtureBank();
+    for (final q in bank.allQuestions) {
+      final back = await roundTripSection([q.copyWith(sectionId: 'part-6')]);
+      expect(back.single, q.copyWith(sectionId: 'part-6'));
+    }
+  });
+
+  test('writer is stable', () async {
+    final bank = await fixtureBank();
+    final qs = bank.questionsBySection['part-4-ads']!;
+    final once = writeSectionYaml('part-4-ads', qs);
+    final r = await loadBank(fixtureWith({'$bankFolder/sections/part-4-ads.yaml': once}), bankFolder);
+    final twice = writeSectionYaml('part-4-ads', r.bank!.questionsBySection['part-4-ads']!);
+    expect(twice, once);
+  });
+
+  test('wrong answers are plain strings and the correct one is text/correct', () async {
+    final bank = await fixtureBank();
+    final yaml = writeSectionYaml('part-4-ads', [bank.questionById('q-7f3a2c9e')!]);
+    expect(yaml, contains('      - 0.2 s\n      - text: 0.4 s\n        correct: true\n      - 1 s\n'));
+    // One line of text is written inline; only multi-line text uses a `|` block.
+    expect(yaml, contains('    explanation: Table 41.1 sets **0.4 s**'));
+    expect(yaml, isNot(contains('keep_order')));
+    expect(yaml.endsWith('\n'), isTrue);
+  });
+
+  test('quotes risky strings', () async {
+    const risky = [
+      'yes',
+      '0.4',
+      '12',
+      '1e5',
+      '2026-01-01',
+      '1:30',
+      '- 5',
+      'a: b',
+      '#3',
+      'null',
+      ' padded ',
+      'say "hi"',
+      'x #y',
+      '[1]',
+      'true',
+      '@me',
+      '',
+    ];
+    final q = Question(
+      id: 'q-0000aaaa',
+      sectionId: 'part-6',
+      question: 'Which?',
+      answers: [
+        const Answer(text: 'right', correct: true),
+        for (final r in risky.where((r) => r.isNotEmpty).take(9)) Answer(text: r),
+      ],
+      hint: risky[9],
+      reference: risky[10],
+      explanation: risky[11],
+      tags: [risky[12], risky[13], risky[14], risky[15], '0.4 s'],
+    );
+    final back = await roundTripSection([q]);
+    expect(back.single, q);
+  });
+
+  test('multi-line question text round-trips', () async {
+    const q = Question(
+      id: 'q-0000bbbb',
+      sectionId: 'part-6',
+      question: 'Line one\nLine two',
+      answers: [
+        Answer(text: 'a', correct: true),
+        Answer(text: 'b'),
+      ],
+    );
+    expect((await roundTripSection([q])).single, q);
+  });
+
+  test('bank.yaml round trip', () async {
+    final bank = await fixtureBank();
+    final yaml = writeBankYaml(bank.meta, bank.sections);
+    final back = (await loadBank(fixtureWith({'$bankFolder/bank.yaml': yaml}), bankFolder)).bank!;
+    expect(back.meta, bank.meta);
+    expect(back.sections, bank.sections);
+  });
+
+  test('tests.yaml round trip', () async {
+    final bank = await fixtureBank();
+    final yaml = writeTestsYaml(bank.tests);
+    final back = (await loadBank(fixtureWith({'$bankFolder/tests.yaml': yaml}), bankFolder)).bank!;
+    expect(back.tests, bank.tests);
+  });
+
+  test('newQuestionId is q- plus 8 hex', () {
+    final ids = {for (var i = 0; i < 50; i++) newQuestionId(Random(i))};
+    expect(ids.every(isValidQuestionId), isTrue);
+    expect(ids.length, 50);
+  });
+
+  test('slugify makes kebab ids and avoids taken ones', () {
+    expect(slugify('Part 4 — Protection for safety', {}), 'part-4-protection-for-safety');
+    expect(slugify('Safe Isolation', {'safe-isolation'}), 'safe-isolation-2');
+    expect(slugify('Safe Isolation', {'safe-isolation', 'safe-isolation-2'}), 'safe-isolation-3');
+    expect(slugify('!!!', {}), 'section');
+  });
+
+  test('writer output is valid utf8 yaml', () async {
+    final bank = await fixtureBank();
+    expect(() => utf8.encode(writeBankYaml(bank.meta, bank.sections)), returnsNormally);
+  });
+}

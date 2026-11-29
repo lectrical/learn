@@ -1,0 +1,9 @@
+section: part-4
+questions:
+  - id: q-aa11bb22
+    question: Which Part of BS 7671 covers protection for safety?
+    answers:
+      - Part 3
+      - text: Part 4
+        correct: true
+      - Part 5
