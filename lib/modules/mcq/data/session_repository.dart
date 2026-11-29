@@ -168,14 +168,20 @@ class SessionRepository {
 
   /// Pauses every running session; a mock whose time has run out is
   /// finished instead. Called at launch and when the app is backgrounded.
-  Future<void> pauseAllActive() async {
+  Future<void> pauseAllActive({DateTime? lastSeen}) async {
     final active = await (_db.select(_db.sessions)..where((t) => t.status.equals('active'))).get();
     final now = _now();
     for (final s in active) {
-      if (s.mode == SessionMode.mock.name && _clockOf(s).expired(now)) {
+      // Count time only up to when the session was last on screen: after
+      // that the app was closed or crashed.
+      final since = s.runningSince;
+      final at = lastSeen != null && lastSeen.isBefore(now) && since != null && lastSeen.isAfter(since) ? lastSeen : now;
+      final clock = _clockOf(s).pause(at);
+      if (s.mode == SessionMode.mock.name && clock.expired(at)) {
+        await _writeClock(s.id, clock, 'active');
         await finish(s.id);
       } else {
-        await pause(s.id);
+        await _writeClock(s.id, clock, 'paused');
       }
     }
   }

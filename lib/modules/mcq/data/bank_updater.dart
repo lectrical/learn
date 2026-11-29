@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -26,7 +27,10 @@ class UpdateResult {
 /// commit is downloaded, every bank is checked, and only banks that pass and
 /// actually changed replace the copy on the phone.
 class BankUpdater {
-  BankUpdater(this._client, this._store, this._settings, this._now);
+  BankUpdater(this._client, this._store, this._settings, this._now, {this.timeout = const Duration(seconds: 30)});
+
+  /// How long to wait for GitHub before treating the phone as offline.
+  final Duration timeout;
 
   final http.Client _client;
   final BankStore _store;
@@ -43,6 +47,21 @@ class BankUpdater {
   }
 
   Future<UpdateResult> update() async {
+    try {
+      return await _update();
+    } on SocketException {
+      return const UpdateResult(UpdateStatus.offline, [_offline]);
+    } on http.ClientException {
+      return const UpdateResult(UpdateStatus.offline, [_offline]);
+    } on TimeoutException {
+      return const UpdateResult(UpdateStatus.offline, [_offline]);
+    } catch (_) {
+      // e.g. a Wi-Fi sign-in page instead of GitHub, or a damaged download.
+      return const UpdateResult(UpdateStatus.failed, ['Something went wrong while updating. Try again later.']);
+    }
+  }
+
+  Future<UpdateResult> _update() async {
     final repo = _settings.banksRepo;
     final branch = _settings.banksBranch;
     final token = await _settings.readToken(TokenKind.phoneRead);
@@ -54,7 +73,7 @@ class BankUpdater {
     final String sha;
     final List<int> zipBytes;
     try {
-      final commit = await _client.get(Uri.parse('https://api.github.com/repos/$repo/commits/$branch'), headers: headers);
+      final commit = await _client.get(Uri.parse('https://api.github.com/repos/$repo/commits/$branch'), headers: headers).timeout(timeout);
       if (commit.statusCode == 404) {
         return UpdateResult(UpdateStatus.failed, ['Repo or branch not found: $repo@$branch']);
       }
@@ -66,7 +85,7 @@ class BankUpdater {
         await _settings.setLastUpdateCheck(_now());
         return const UpdateResult(UpdateStatus.upToDate, ['Up to date']);
       }
-      final zip = await _client.get(Uri.parse('https://codeload.github.com/$repo/zip/$sha'), headers: headers);
+      final zip = await _client.get(Uri.parse('https://codeload.github.com/$repo/zip/$sha'), headers: headers).timeout(timeout);
       if (zip.statusCode != 200) {
         return UpdateResult(UpdateStatus.failed, ['Download failed (${zip.statusCode}). Try again later.']);
       }

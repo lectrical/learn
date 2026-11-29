@@ -3,7 +3,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'dart:io';
 
 import '../learn/mcq_providers.dart';
 import 'author_controller.dart';
@@ -110,7 +109,7 @@ class BankTree extends ConsumerWidget {
       case 'csv':
         final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['csv']);
         if (file?.path == null) return;
-        final result = await importCsv(BankEditor(c.repoPath), r.folder, await File(file!.path!).readAsString());
+        final result = await importCsvFile(BankEditor(c.repoPath), r.folder, file!.path!);
         await c.reload();
         if (!context.mounted) return;
         await showDialog<void>(

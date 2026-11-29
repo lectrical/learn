@@ -172,6 +172,15 @@ class GitPublisher {
     }
     final pulled = await _pullRebase();
     if (pulled != null) return pulled;
+    // Changes brought in from GitHub can break a bank even without a clash
+    // (or the online copy was already broken). Check again before pushing.
+    final after = [for (final r in await _validate()) ...r.issues];
+    if (after.isNotEmpty) {
+      return PublishOutcome(
+        PublishStatus.blockedByErrors,
+        'The online copy has problems, so nothing was published. Your change is saved on this PC. First problem: ${after.first}',
+      );
+    }
     final pushed = await _run(['push', '-q', 'origin', 'HEAD:${_settings.publishBranch}'], withToken: true);
     if (!pushed.ok) return _failure(pushed);
     return const PublishOutcome(PublishStatus.published, 'Published');

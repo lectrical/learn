@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:bank_format/bank_format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:path/path.dart' as p;
 
 import '../../../core/settings.dart';
@@ -86,28 +87,35 @@ final authorRepoPathProvider = Provider<String>((ref) => ref.watch(settingsProvi
 /// Loads the author's banks, keeps the selection, and reloads whenever a file
 /// in the repo changes, including changes made by hand or by an AI assistant.
 class AuthorController extends Notifier<AuthorState> {
+  /// The latest problem to show the author (e.g. a file that must be fixed
+  /// first). The shell shows it as a snackbar.
+  final error = ValueNotifier<String?>(null);
+
   StreamSubscription<FileSystemEvent>? _watch;
   Timer? _debounce;
 
-  String get repoPath => ref.read(authorRepoPathProvider);
+  /// The repo folder, read once when the controller is built.
+  late String repoPath;
   BankEditor get editor => BankEditor(repoPath);
 
   @override
   AuthorState build() {
+    repoPath = ref.watch(authorRepoPathProvider);
     ref.onDispose(() {
       _watch?.cancel();
       _debounce?.cancel();
     });
     Future.microtask(() async {
+      if (!ref.mounted) return;
       await reload();
-      _startWatching();
+      if (ref.mounted) _startWatching();
     });
     return const AuthorState();
   }
 
   void _startWatching() {
     final dir = Directory(repoPath);
-    if (!dir.existsSync()) return;
+    if (_watch != null || !dir.existsSync()) return;
     _watch = dir.watch(recursive: true).listen((event) {
       if (event.path.contains('${p.separator}.git')) return;
       _debounce?.cancel();
@@ -116,12 +124,23 @@ class AuthorController extends Notifier<AuthorState> {
   }
 
   Future<void> reload() async {
+    if (!ref.mounted) return;
     final banksDir = Directory(p.join(repoPath, 'banks'));
     if (!await banksDir.exists()) {
       state = state.copyWith(banks: const [], repoMissing: true, loading: false);
       return;
     }
-    final banks = await loadBanksRepo(DirectorySource(repoPath));
+    final List<LoadResult> banks;
+    try {
+      banks = await loadBanksRepo(DirectorySource(repoPath));
+    } catch (e) {
+      error.value = "Couldn't read the banks folder: $e";
+      state = state.copyWith(loading: false);
+      return;
+    }
+    if (!ref.mounted) return;
+    // The folder may have just appeared (e.g. after Clone): start live reload.
+    _startWatching();
     var s = state.copyWith(banks: banks, repoMissing: false, loading: false);
     if (s.current == null && banks.isNotEmpty) {
       final first = banks.first;
@@ -132,13 +151,28 @@ class AuthorController extends Notifier<AuthorState> {
 
   /// Applies a change made through [editor] and shows the result.
   Future<void> apply(Future<LoadResult> Function(BankEditor editor) change) async {
-    final result = await change(editor);
+    final LoadResult result;
+    try {
+      result = await change(editor);
+    } on BankFileBrokenException catch (e) {
+      error.value = e.message;
+      await reload();
+      return;
+    }
     final banks = [for (final b in state.banks) if (b.folder != result.folder) b, result]
       ..sort((a, b) => a.folder.compareTo(b.folder));
     state = state.copyWith(banks: banks);
   }
 
-  void selectBank(String folder) => state = state.copyWith(
+  /// Set by the open editor: saves a valid draft, or asks before throwing
+  /// away an invalid one. Returns false to stay put.
+  Future<bool> Function()? beforeLeave;
+
+  Future<bool> _mayLeave() async => beforeLeave == null || await beforeLeave!();
+
+  Future<void> selectBank(String folder) async {
+    if (!await _mayLeave()) return;
+    state = state.copyWith(
         folder: () => folder,
         sectionId: () => state.banks.firstWhere((b) => b.folder == folder).bank?.flatSections.firstOrNull?.id,
         questionId: () => null,
@@ -146,8 +180,11 @@ class AuthorController extends Notifier<AuthorState> {
         selectedIds: const {},
         editorSerial: state.editorSerial + 1,
       );
+  }
 
-  void selectSection(String folder, String sectionId) => state = state.copyWith(
+  Future<void> selectSection(String folder, String sectionId) async {
+    if (!await _mayLeave()) return;
+    state = state.copyWith(
         folder: () => folder,
         sectionId: () => sectionId,
         questionId: () => null,
@@ -156,8 +193,10 @@ class AuthorController extends Notifier<AuthorState> {
         search: '',
         editorSerial: state.editorSerial + 1,
       );
+  }
 
-  void selectQuestion(String id) {
+  Future<void> selectQuestion(String id) async {
+    if (!await _mayLeave()) return;
     final q = state.current?.bank?.questionById(id);
     state = state.copyWith(
       questionId: () => id,
@@ -168,8 +207,9 @@ class AuthorController extends Notifier<AuthorState> {
   }
 
   /// Opens a blank question in the current section.
-  void newQuestion() {
+  Future<void> newQuestion() async {
     if (state.sectionId == null) return;
+    if (!await _mayLeave()) return;
     state = state.copyWith(questionId: () => null, creatingNew: true, editorSerial: state.editorSerial + 1);
   }
 

@@ -41,21 +41,36 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   Timer? _ticker;
   bool _finishing = false;
 
-  SessionRepository get _repo => ref.read(sessionRepositoryProvider);
-  DateTime _now() => ref.read(clockProvider)();
+  late final SessionRepository _repo = ref.read(sessionRepositoryProvider);
+  late final SettingsRepository _settings = ref.read(settingsProvider);
+  late final DateTime Function() _now = ref.read(clockProvider);
+  late final AppLifecycleListener _lifecycle;
   bool get _isMock => _view?.mode == SessionMode.mock;
 
   @override
   void initState() {
     super.initState();
+    // While this screen is open it owns pause and resume: going to the
+    // background pauses the session, and coming back shows the Paused screen
+    // from the database (never stale state).
+    _lifecycle = AppLifecycleListener(onHide: _onHidden, onShow: _load);
     _load(first: true);
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _ticker?.cancel();
     _pages?.dispose();
+    // Leaving the screen (e.g. the back arrow) must not leave the timer running.
+    if (_view?.session.status == 'active' && !_finishing) unawaited(_repo.pause(widget.sessionId));
     super.dispose();
+  }
+
+  Future<void> _onHidden() async {
+    if (_view?.session.status != 'active') return;
+    await _repo.pause(widget.sessionId);
+    await _load();
   }
 
   Future<void> _load({bool first = false}) async {
@@ -73,18 +88,28 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       _pages = PageController(initialPage: _index);
       _shownAt = _now();
       if (view.session.limitSeconds != null) {
-        _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+        _ticker = Timer.periodic(const Duration(seconds: 1), (_) => unawaited(_tick()));
       }
       if (!mounted) return;
     }
     setState(() => _view = view);
   }
 
-  void _tick() {
+  Future<void> _tick() async {
     final view = _view;
-    if (view == null || !mounted) return;
-    if (view.session.status == 'active' && view.clock.expired(_now())) {
-      _finish(timeUp: true);
+    if (view == null || !mounted || view.session.status != 'active') return;
+    final now = _now();
+    unawaited(_settings.setLastSeenAt(now));
+    if (view.clock.expired(now)) {
+      // Check the stored clock before ending the test: the session may have
+      // been paused while this screen wasn't looking.
+      final fresh = await _repo.load(widget.sessionId);
+      if (!mounted) return;
+      if (fresh.session.status == 'active' && fresh.clock.expired(_now())) {
+        await _finish(timeUp: true);
+      } else {
+        setState(() => _view = fresh);
+      }
     } else {
       setState(() {});
     }

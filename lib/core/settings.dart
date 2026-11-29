@@ -70,6 +70,16 @@ class SettingsRepository extends ChangeNotifier {
 
   String? get installedSha => _prefs.getString('installedSha');
 
+  /// When an open session was last on screen. At launch, time after this is
+  /// not counted against the session (the app was closed).
+  DateTime? get lastSeenAt {
+    final s = _prefs.getString('lastSeenAt');
+    return s == null ? null : DateTime.parse(s);
+  }
+
+  /// Written every second while a session runs, so listeners are not told.
+  Future<void> setLastSeenAt(DateTime v) => _prefs.setString('lastSeenAt', v.toUtc().toIso8601String());
+
   // Windows publishing settings.
   String get publishRepoUrl => _prefs.getString('publishRepoUrl') ?? 'https://github.com/lectrical/question-banks.git';
   String get publishBranch => _prefs.getString('publishBranch') ?? 'main';

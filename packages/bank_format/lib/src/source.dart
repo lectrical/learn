@@ -6,7 +6,8 @@ import 'package:path/path.dart' as p;
 /// Read-only access to a banks repo, wherever it lives (a folder on disk,
 /// or files unpacked from a zip). Paths are repo-relative and use `/`.
 abstract class BankFileSource {
-  /// The file's text, or null if it doesn't exist.
+  /// The file's text, or null if it doesn't exist. Throws [FormatException]
+  /// if it isn't valid UTF-8, and [FileSystemException] if it can't be read.
   Future<String?> readText(String path);
 
   /// The file's size in bytes, or null if it doesn't exist.
@@ -30,7 +31,7 @@ class DirectorySource implements BankFileSource {
   @override
   Future<String?> readText(String path) async {
     final f = _file(path);
-    return await f.exists() ? f.readAsString() : null;
+    return await f.exists() ? utf8.decode(await f.readAsBytes()) : null;
   }
 
   @override
@@ -70,7 +71,7 @@ class MemorySource implements BankFileSource {
   @override
   Future<String?> readText(String path) async {
     final b = files[path];
-    return b == null ? null : utf8.decode(b, allowMalformed: true);
+    return b == null ? null : utf8.decode(b);
   }
 
   @override

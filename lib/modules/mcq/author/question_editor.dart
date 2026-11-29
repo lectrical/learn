@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import 'author_controller.dart';
+import 'bank_editor.dart';
 import 'image_import.dart';
 import 'phone_preview.dart';
 
@@ -49,10 +50,35 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
   String? _status;
   Timer? _autosave;
 
+  late final AuthorController _controller = ref.read(authorControllerProvider.notifier);
+  bool _saving = false;
+
   @override
   void initState() {
     super.initState();
     _fill(widget.question);
+    _controller.beforeLeave = _beforeLeave;
+  }
+
+  /// Before the author moves elsewhere: save a valid draft, or ask before
+  /// throwing away one that can't be saved yet.
+  Future<bool> _beforeLeave() async {
+    _autosave?.cancel();
+    if (!_dirty) return true;
+    if (_problems(_draft()).isEmpty) return _save();
+    if (!mounted) return true;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Discard changes?'),
+        content: const Text("This question has problems, so it can't be saved yet."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep editing')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Discard')),
+        ],
+      ),
+    );
+    return discard == true;
   }
 
   @override
@@ -60,11 +86,12 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
     super.didUpdateWidget(old);
     // The file changed on disk (e.g. edited by an AI assistant) and there
     // are no unsaved edits here: show the new version.
-    if (!_dirty && widget.question != null && widget.question != _draft()) _fill(widget.question);
+    if (!_dirty && !_saving && widget.question != null && widget.question != _draft()) _fill(widget.question);
   }
 
   @override
   void dispose() {
+    if (_controller.beforeLeave == _beforeLeave) _controller.beforeLeave = null;
     _autosave?.cancel();
     for (final c in [_text, _hint, _explanation, _reference, _tags, ..._answers]) {
       c.dispose();
@@ -136,20 +163,31 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
       if (mounted) setState(() => _status = 'Not saved — fix the errors above');
       return false;
     }
-    final id = await ref.read(authorControllerProvider.notifier).saveQuestion(q);
+    final String id;
+    _saving = true;
+    try {
+      id = await _controller.saveQuestion(q);
+    } on BankFileBrokenException catch (e) {
+      if (mounted) setState(() => _status = e.message);
+      return false;
+    } finally {
+      _saving = false;
+    }
     if (!mounted) return true;
     setState(() {
       _id = id;
-      _dirty = false;
-      _status = 'Saved';
+      // Anything typed while the save was running is still unsaved.
+      _dirty = _draft() != q.copyWith(id: id);
+      _status = _dirty ? null : 'Saved';
     });
+    if (_dirty) _autosave = Timer(const Duration(milliseconds: 800), () => _save());
     return true;
   }
 
   /// Saves, then opens a blank question in the same section.
   Future<void> _saveAndNew() async {
     if (!await _save() || !mounted) return;
-    ref.read(authorControllerProvider.notifier).newQuestion();
+    await _controller.newQuestion();
   }
 
   Future<void> _setImage(String path) async {

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:bank_format/bank_format.dart';
@@ -29,7 +30,11 @@ Future<CsvImportResult> importCsv(BankEditor editor, String folder, String csvTe
   if (rows.isEmpty || rows.first.map((c) => '$c'.trim().toLowerCase()).join(',') != csvHeader.join(',')) {
     return CsvImportResult(0, ['The first row must be: ${csvHeader.join(',')}']);
   }
-  var bank = (await editor.load(folder)).bank!;
+  final loaded = await editor.load(folder);
+  if (loaded.bank == null) {
+    return CsvImportResult(0, [if (loaded.issues.isNotEmpty) BankEditor.fixMessage(loaded.issues.first) else 'Fix bank.yaml first']);
+  }
+  var bank = loaded.bank!;
   final errors = <String>[];
   var added = 0;
   for (var r = 1; r < rows.length; r++) {
@@ -91,8 +96,32 @@ Future<CsvImportResult> importCsv(BankEditor editor, String folder, String csvTe
       errors.add('Row $rowNumber: ${problems.first}');
       continue;
     }
-    bank = (await editor.saveQuestion(folder, question)).bank!;
+    try {
+      bank = (await editor.saveQuestion(folder, question)).bank!;
+    } on BankFileBrokenException catch (e) {
+      errors.add('Row $rowNumber: ${e.message}');
+      continue;
+    }
     added++;
   }
   return CsvImportResult(added, errors);
+}
+
+/// Reads a CSV file and imports it. Excel's default "CSV (Comma delimited)"
+/// is Windows-1252 rather than UTF-8, so that is tried when UTF-8 fails.
+Future<CsvImportResult> importCsvFile(BankEditor editor, String folder, String path) async {
+  final List<int> bytes;
+  try {
+    bytes = await File(path).readAsBytes();
+  } on FileSystemException catch (e) {
+    return CsvImportResult(0, ['Could not read ${p.basename(path)}: ${e.osError?.message ?? e.message}']);
+  }
+  String text;
+  try {
+    text = utf8.decode(bytes);
+  } on FormatException {
+    text = latin1.decode(bytes);
+  }
+  if (text.startsWith(String.fromCharCode(0xFEFF))) text = text.substring(1); // byte-order mark
+  return importCsv(editor, folder, text);
 }

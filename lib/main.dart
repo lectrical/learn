@@ -1,3 +1,5 @@
+import 'dart:ui' show AppExitResponse;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,11 +35,16 @@ Future<void> main() async {
   // anything left running is paused now, and again whenever the app is
   // hidden. (An expired mock test is finished instead.)
   final sessions = container.read(sessionRepositoryProvider);
-  await sessions.pauseAllActive();
+  await sessions.pauseAllActive(lastSeen: settings.lastSeenAt);
   AppLifecycleListener(
     onHide: sessions.pauseAllActive,
     onPause: sessions.pauseAllActive,
     onDetach: sessions.pauseAllActive,
+    // Closing the window on Windows: finish the pause before exiting.
+    onExitRequested: () async {
+      await sessions.pauseAllActive();
+      return AppExitResponse.exit;
+    },
   );
 
   runApp(UncontrolledProviderScope(container: container, child: const LectricalApp()));

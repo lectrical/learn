@@ -120,7 +120,14 @@ class _PublishingSettingsScreenState extends ConsumerState<PublishingSettingsScr
           Wrap(spacing: 8, runSpacing: 8, children: [
             FilledButton(onPressed: _busy ? null : _save, child: const Text('Save')),
             OutlinedButton(
-              onPressed: _busy ? null : () => _do(() async => (await publisher.clone()).message),
+              onPressed: _busy
+                  ? null
+                  : () => _do(() async {
+                        final outcome = await publisher.clone();
+                        // Show the new folder in the author area straight away.
+                        if (outcome.status == PublishStatus.published) await ref.read(authorControllerProvider.notifier).reload();
+                        return outcome.message;
+                      }),
               child: const Text('Clone'),
             ),
             OutlinedButton(onPressed: _busy ? null : () => _do(publisher.testConnection), child: const Text('Test connection')),

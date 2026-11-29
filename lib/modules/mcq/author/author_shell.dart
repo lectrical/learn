@@ -18,9 +18,24 @@ class AuthorShell extends ConsumerStatefulWidget {
 
 class _AuthorShellState extends ConsumerState<AuthorShell> {
   final _searchFocus = FocusNode();
+  late final _errors = ref.read(authorControllerProvider.notifier).error;
+
+  @override
+  void initState() {
+    super.initState();
+    _errors.addListener(_showError);
+  }
+
+  void _showError() {
+    final message = _errors.value;
+    if (message == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    _errors.value = null;
+  }
 
   @override
   void dispose() {
+    _errors.removeListener(_showError);
     _searchFocus.dispose();
     super.dispose();
   }

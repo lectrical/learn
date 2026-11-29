@@ -12,6 +12,17 @@ class SectionNotEmptyException implements Exception {
   String toString() => 'Section "$sectionId" still has questions';
 }
 
+/// A file the editor would change has a YAML or structure error. Writing it
+/// would drop whatever couldn't be read, so the author must fix it first.
+class BankFileBrokenException implements Exception {
+  const BankFileBrokenException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 /// Changes bank files in the author's local banks repo.
 ///
 /// Every method reads the bank fresh from disk (so edits made outside the
@@ -29,17 +40,47 @@ class BankEditor {
 
   Future<LoadResult> load(String folder) => loadBank(_source, folder);
 
+  /// Problems that mean a file was not fully read, so writing it would lose data.
+  static const _unsafe = ['YAML error', 'Missing field', 'File is not UTF-8', 'Could not read file'];
+
+  /// The last load of each bank, used to refuse writing over broken files.
+  final _loaded = <String, LoadResult>{};
+
   Future<Bank> _bank(String folder) async {
     final r = await load(folder);
+    _loaded[folder] = r;
     final bank = r.bank;
-    if (bank == null) throw StateError('bank.yaml in $folder has errors: ${r.issues.join('; ')}');
+    if (bank == null) {
+      final first = r.issues.isEmpty ? null : r.issues.first;
+      throw BankFileBrokenException(first == null ? 'Fix bank.yaml in $folder first' : fixMessage(first));
+    }
     return bank;
   }
 
-  Future<void> _writeBankYaml(String folder, BankMeta meta, List<SectionDef> sections) =>
-      _file(folder, 'bank.yaml').writeAsString(writeBankYaml(meta, sections));
+  /// Throws if [rel] (relative to the bank folder) had a YAML or structure
+  /// error when it was last read: writing it would drop the unreadable part.
+  void _guard(String folder, String rel) {
+    final path = '$folder/$rel';
+    for (final i in _loaded[folder]?.issues ?? const <Issue>[]) {
+      if (i.file == path && _unsafe.any(i.message.startsWith)) {
+        throw BankFileBrokenException(fixMessage(i));
+      }
+    }
+  }
+
+  /// "Fix … first", pointing at the file and line of [i].
+  static String fixMessage(Issue i) {
+    final where = i.line == null ? i.file : '${i.file}:${i.line}';
+    return i.message.startsWith('YAML error') ? 'Fix the YAML error in $where first' : 'Fix "${i.message}" in $where first';
+  }
+
+  Future<void> _writeBankYaml(String folder, BankMeta meta, List<SectionDef> sections) {
+    _guard(folder, 'bank.yaml');
+    return _file(folder, 'bank.yaml').writeAsString(writeBankYaml(meta, sections));
+  }
 
   Future<void> _writeSection(String folder, SectionDef section, List<Question> questions) async {
+    _guard(folder, section.file!);
     final f = _file(folder, section.file!);
     await f.parent.create(recursive: true);
     await f.writeAsString(writeSectionYaml(section.id, questions));
@@ -127,6 +168,11 @@ class BankEditor {
     if (ids.any((id) => (bank.questionsBySection[id] ?? const []).isNotEmpty)) {
       throw SectionNotEmptyException(sectionId);
     }
+    // A file that didn't parse only looks empty; never delete it.
+    for (final id in ids) {
+      final file = bank.sectionById(id)?.file;
+      if (file != null) _guard(folder, file);
+    }
     await _writeBankYaml(folder, bank.meta, _removeFromTree(bank.sections, sectionId));
     for (final id in ids) {
       final file = bank.sectionById(id)?.file;
@@ -210,6 +256,8 @@ class BankEditor {
   // ---- Tests --------------------------------------------------------------
 
   Future<LoadResult> saveTests(String folder, List<TestTemplate> tests) async {
+    await _bank(folder);
+    _guard(folder, 'tests.yaml');
     await _file(folder, 'tests.yaml').writeAsString(writeTestsYaml(tests));
     return load(folder);
   }

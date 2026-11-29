@@ -52,8 +52,13 @@ class _BankSourceSettingsState extends ConsumerState<BankSourceSettings> {
 
   Future<void> _update() async {
     setState(() => _busy = true);
-    await _save();
-    final result = await ref.read(bankUpdaterProvider).update();
+    final UpdateResult result;
+    try {
+      await _save();
+      result = await ref.read(bankUpdaterProvider).update();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
     if (result.status == UpdateStatus.updated) {
       ref.invalidate(bankLoadProvider);
       ref.invalidate(bankStatsProvider);

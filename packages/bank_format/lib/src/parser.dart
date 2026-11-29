@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:yaml/yaml.dart';
 
 import 'ids.dart';
@@ -30,7 +32,12 @@ Future<List<LoadResult>> loadBanksRepo(BankFileSource repo) async {
     if (parts.length == 3 && parts[2] == 'bank.yaml') folders.add('${parts[0]}/${parts[1]}');
   }
   final sorted = folders.toList()..sort();
-  return [for (final folder in sorted) await loadBank(repo, folder)];
+  return [
+    for (final folder in sorted)
+      await loadBank(repo, folder).catchError(
+        (Object e) => LoadResult(folder: folder, bank: null, issues: [Issue(file: '$folder/bank.yaml', message: 'Could not load this bank: $e')]),
+      ),
+  ];
 }
 
 /// Loads and checks the bank in [folder] (e.g. `banks/bs7671`).
@@ -66,9 +73,28 @@ class _BankLoader {
     }
   }
 
+  /// Set when the last [_read] found the file but couldn't read it.
+  bool _unreadable = false;
+
+  /// The file's text, or null when it is missing or unreadable (an
+  /// unreadable file is recorded as an issue on that file).
+  Future<String?> _read(String file) async {
+    _unreadable = false;
+    try {
+      return await repo.readText(file);
+    } on FormatException {
+      issues.add(Issue(file: file, message: 'File is not UTF-8 text (save it as UTF-8)'));
+    } on FileSystemException catch (e) {
+      issues.add(Issue(file: file, message: 'Could not read file: ${e.osError?.message ?? e.message}'));
+    }
+    _unreadable = true;
+    return null;
+  }
+
   Future<LoadResult> load() async {
     final bankFile = _path('bank.yaml');
-    final text = await repo.readText(bankFile);
+    final text = await _read(bankFile);
+    if (_unreadable) return LoadResult(folder: folder, bank: null, issues: issues);
     if (text == null) {
       return LoadResult(
         folder: folder,
@@ -164,7 +190,8 @@ class _BankLoader {
   Future<List<Question>> _sectionFile(SectionDef section) async {
     final rel = section.file!;
     final file = _path(rel);
-    final text = await repo.readText(file);
+    final text = await _read(file);
+    if (_unreadable) return [];
     if (text == null) {
       _issue(_path('bank.yaml'), null, 'Section file not found: $rel');
       return [];
@@ -257,7 +284,7 @@ class _BankLoader {
 
   Future<List<TestTemplate>> _tests(Set<String> sectionIds) async {
     final file = _path('tests.yaml');
-    final text = await repo.readText(file);
+    final text = await _read(file);
     if (text == null) return [];
     final root = _parse(file, text);
     if (root is! YamlMap) return [];
