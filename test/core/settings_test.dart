@@ -1,0 +1,67 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lectrical_learn/core/settings.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<SettingsRepository> makeSettings() async {
+  SharedPreferences.setMockInitialValues({});
+  return SettingsRepository(
+    await SharedPreferences.getInstance(),
+    MemorySecretStore(),
+    documentsPath: r'C:\Users\me\Documents',
+  );
+}
+
+void main() {
+  test('defaults', () async {
+    final s = await makeSettings();
+    expect(s.banksRepo, 'lectrical/question-banks');
+    expect(s.banksBranch, 'main');
+    expect(s.themeMode, ThemeMode.system);
+    expect(s.haptics, isTrue);
+    expect(s.hiddenBankIds, isEmpty);
+    expect(s.lastUpdateCheck, isNull);
+    expect(s.installedSha, isNull);
+    expect(s.publishRepoUrl, 'https://github.com/lectrical/question-banks.git');
+    expect(s.publishBranch, 'main');
+    expect(s.localBanksPath, r'C:\Users\me\Documents\Lectrical\question-banks');
+    expect(s.authorName, 'lectrical');
+    expect(s.authorEmail, '14344693+lectrical@users.noreply.github.com');
+    expect(s.vsCodePath, r'C:\Users\portal\Desktop\LFTP4WIN\system\applications\VSCode\bin\code.cmd');
+  });
+
+  test('setters persist and notify', () async {
+    final s = await makeSettings();
+    var notified = 0;
+    s.addListener(() => notified++);
+    await s.setThemeMode(ThemeMode.dark);
+    await s.setHaptics(false);
+    await s.setHiddenBankIds({'a', 'b'});
+    await s.setLastUpdateCheck(DateTime.utc(2026, 11, 29, 12));
+    await s.setInstalledSha('abc123');
+    await s.setBanksRepo('someone/banks');
+    expect(notified, 6);
+    final again = SettingsRepository(await SharedPreferences.getInstance(), MemorySecretStore());
+    expect(again.themeMode, ThemeMode.dark);
+    expect(again.haptics, isFalse);
+    expect(again.hiddenBankIds, {'a', 'b'});
+    expect(again.lastUpdateCheck, DateTime.utc(2026, 11, 29, 12));
+    expect(again.installedSha, 'abc123');
+    expect(again.banksRepo, 'someone/banks');
+  });
+
+  test('tokens live only in the secret store', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final secrets = MemorySecretStore();
+    final s = SettingsRepository(prefs, secrets);
+    await s.writeToken(TokenKind.publish, 'ghp_SECRET');
+    expect(await s.readToken(TokenKind.publish), 'ghp_SECRET');
+    expect(await s.readToken(TokenKind.phoneRead), isNull);
+    for (final key in prefs.getKeys()) {
+      expect(prefs.get(key).toString(), isNot(contains('ghp_SECRET')));
+    }
+    await s.writeToken(TokenKind.publish, null);
+    expect(await s.readToken(TokenKind.publish), isNull);
+  });
+}

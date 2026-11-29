@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,6 +9,9 @@ import '../module.dart';
 /// Windows) the author area.
 class McqModule extends LearningModule {
   const McqModule();
+
+  /// The author area (editing and publishing banks) is Windows-only.
+  static bool get authorAvailable => Platform.isWindows;
 
   @override
   String get id => 'mcq';

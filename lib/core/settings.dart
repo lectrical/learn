@@ -1,0 +1,119 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Where secrets (access tokens) are kept. Never shared_preferences.
+abstract class SecretStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String? value);
+}
+
+/// Secrets in the platform's secure storage (Credential Manager on Windows,
+/// Keystore on Android, Keychain on iOS).
+class SecureSecretStore implements SecretStore {
+  SecureSecretStore([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
+
+  final FlutterSecureStorage _storage;
+
+  @override
+  Future<String?> read(String key) => _storage.read(key: key);
+
+  @override
+  Future<void> write(String key, String? value) =>
+      value == null ? _storage.delete(key: key) : _storage.write(key: key, value: value);
+}
+
+/// Secrets held in memory, for tests.
+class MemorySecretStore implements SecretStore {
+  final _values = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => _values[key];
+
+  @override
+  Future<void> write(String key, String? value) async =>
+      value == null ? _values.remove(key) : _values[key] = value;
+}
+
+/// Which access token: the phone's optional read token for a private banks
+/// repo, or the Windows app's publishing token.
+enum TokenKind { phoneRead, publish }
+
+/// The app's settings. Plain values go in shared_preferences; tokens go in
+/// the [SecretStore] only. Listeners are told about every change.
+class SettingsRepository extends ChangeNotifier {
+  SettingsRepository(this._prefs, this._secrets, {String? documentsPath}) : _documentsPath = documentsPath;
+
+  final SharedPreferences _prefs;
+  final SecretStore _secrets;
+  final String? _documentsPath;
+
+  static const defaultVsCodePath = r'C:\Users\portal\Desktop\LFTP4WIN\system\applications\VSCode\bin\code.cmd';
+
+  // Learner settings.
+  String get banksRepo => _prefs.getString('banksRepo') ?? 'lectrical/question-banks';
+  String get banksBranch => _prefs.getString('banksBranch') ?? 'main';
+  ThemeMode get themeMode => switch (_prefs.getString('themeMode')) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      };
+  bool get haptics => _prefs.getBool('haptics') ?? true;
+  Set<String> get hiddenBankIds => (_prefs.getStringList('hiddenBankIds') ?? const []).toSet();
+  DateTime? get lastUpdateCheck {
+    final s = _prefs.getString('lastUpdateCheck');
+    return s == null ? null : DateTime.parse(s);
+  }
+
+  String? get installedSha => _prefs.getString('installedSha');
+
+  // Windows publishing settings.
+  String get publishRepoUrl => _prefs.getString('publishRepoUrl') ?? 'https://github.com/lectrical/question-banks.git';
+  String get publishBranch => _prefs.getString('publishBranch') ?? 'main';
+  String get localBanksPath =>
+      _prefs.getString('localBanksPath') ?? p.join(_documentsPath ?? '', 'Lectrical', 'question-banks');
+  String get authorName => _prefs.getString('authorName') ?? 'lectrical';
+  String get authorEmail => _prefs.getString('authorEmail') ?? '14344693+lectrical@users.noreply.github.com';
+  String get vsCodePath => _prefs.getString('vsCodePath') ?? defaultVsCodePath;
+
+  Future<void> setBanksRepo(String v) => _setString('banksRepo', v);
+  Future<void> setBanksBranch(String v) => _setString('banksBranch', v);
+  Future<void> setThemeMode(ThemeMode v) => _setString('themeMode', v.name);
+  Future<void> setHaptics(bool v) async {
+    await _prefs.setBool('haptics', v);
+    notifyListeners();
+  }
+
+  Future<void> setHiddenBankIds(Set<String> v) async {
+    await _prefs.setStringList('hiddenBankIds', v.toList()..sort());
+    notifyListeners();
+  }
+
+  Future<void> setLastUpdateCheck(DateTime v) => _setString('lastUpdateCheck', v.toUtc().toIso8601String());
+  Future<void> setInstalledSha(String v) => _setString('installedSha', v);
+  Future<void> setPublishRepoUrl(String v) => _setString('publishRepoUrl', v);
+  Future<void> setPublishBranch(String v) => _setString('publishBranch', v);
+  Future<void> setLocalBanksPath(String v) => _setString('localBanksPath', v);
+  Future<void> setAuthorName(String v) => _setString('authorName', v);
+  Future<void> setAuthorEmail(String v) => _setString('authorEmail', v);
+  Future<void> setVsCodePath(String v) => _setString('vsCodePath', v);
+
+  Future<String?> readToken(TokenKind kind) => _secrets.read('token.${kind.name}');
+
+  Future<void> writeToken(TokenKind kind, String? value) async {
+    await _secrets.write('token.${kind.name}', value == null || value.isEmpty ? null : value);
+    notifyListeners();
+  }
+
+  Future<void> _setString(String key, String value) async {
+    await _prefs.setString(key, value);
+    notifyListeners();
+  }
+}
+
+/// The app's settings. Overridden in `main()` once storage is open.
+final settingsProvider = Provider<SettingsRepository>(
+  (ref) => throw UnimplementedError('settingsProvider must be overridden in main()'),
+);
