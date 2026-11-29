@@ -14,6 +14,7 @@ import '../data/progress_backup.dart';
 import '../data/progress_db.dart';
 import '../data/session_repository.dart';
 import 'bank_source_settings.dart';
+import 'theme_picker.dart';
 import 'mcq_providers.dart';
 
 final _reportsProvider = StreamProvider.autoDispose<List<Report>>(
@@ -38,6 +39,10 @@ class McqSettingsScreen extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: 8),
           children: [
             _heading(text, 'Look and feel'),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: ThemePicker(),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: SegmentedButton<ThemeMode>(

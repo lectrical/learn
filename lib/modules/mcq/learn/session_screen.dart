@@ -233,7 +233,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   Widget build(BuildContext context) {
     final view = _view;
     if (view == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    final colour = bankColour(_bank?.meta.colour ?? '#F5A623');
+    // Text colour on the app bar, from the chosen theme.
+    final barText = Theme.of(context).appBarTheme.foregroundColor ?? Theme.of(context).colorScheme.onPrimary;
     final now = _now();
 
     if (view.session.status == 'paused') {
@@ -258,8 +259,6 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: colour,
-        foregroundColor: onColour(colour),
         title: Text('Question ${_index + 1} of $n'),
         actions: [
           if (!_isMock)
@@ -286,18 +285,18 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 color: lowTime ? scheme.wrong : Colors.black.withValues(alpha: 0.15),
                 alignment: Alignment.center,
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(Icons.timer_outlined, size: 16, color: lowTime ? scheme.onWrong : onColour(colour)),
+                  Icon(Icons.timer_outlined, size: 16, color: lowTime ? scheme.onWrong : barText),
                   const SizedBox(width: 6),
                   Text(
                     '${formatDuration(remaining)} left',
-                    style: TextStyle(color: lowTime ? scheme.onWrong : onColour(colour), fontWeight: FontWeight.w600),
+                    style: TextStyle(color: lowTime ? scheme.onWrong : barText, fontWeight: FontWeight.w600),
                   ),
                 ]),
               ),
             LinearProgressIndicator(
               value: (_index + 1) / n,
-              color: onColour(colour),
-              backgroundColor: onColour(colour).withValues(alpha: 0.2),
+              color: barText,
+              backgroundColor: barText.withValues(alpha: 0.2),
             ),
           ]),
         ),

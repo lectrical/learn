@@ -99,7 +99,6 @@ class _PracticeSetupScreenState extends ConsumerState<PracticeSetupScreen> {
         .picked
         .length;
     final tags = {for (final q in bank.allQuestions) ...q.tags}.toList()..sort();
-    final colour = bankColour(bank.meta.colour);
     final text = Theme.of(context).textTheme;
 
     String? warning;
@@ -112,8 +111,6 @@ class _PracticeSetupScreenState extends ConsumerState<PracticeSetupScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Practice — ${bank.meta.title}'),
-        backgroundColor: colour,
-        foregroundColor: onColour(colour),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

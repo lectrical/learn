@@ -38,7 +38,6 @@ class ResultsScreen extends ConsumerWidget {
     final s = _scoreOf(view);
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final colour = bankColour(bank?.meta.colour ?? '#F5A623');
     final passed = s.passed;
     final wrongIds = [
       for (var i = 0; i < view.items.length; i++)
@@ -48,8 +47,6 @@ class ResultsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(view.session.title),
-        backgroundColor: colour,
-        foregroundColor: onColour(colour),
         leading: IconButton(icon: const Icon(Icons.close), tooltip: 'Done', onPressed: () => context.go('/mcq')),
       ),
       body: ListView(

@@ -56,12 +56,11 @@ class _MockSetupScreenState extends ConsumerState<MockSetupScreen> {
     final bank = ref.watch(bankByIdProvider(widget.bankId)).value;
     if (bank == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     _sections ??= {for (final s in bank.flatSections) s.id};
-    final colour = bankColour(bank.meta.colour);
     final text = Theme.of(context).textTheme;
     final customAvailable = pickQuestions(bank, [SectionRequest(sectionIds: _sections!)], random: false).picked.length;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mock test'), backgroundColor: colour, foregroundColor: onColour(colour)),
+      appBar: AppBar(title: const Text('Mock test')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

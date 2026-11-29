@@ -61,6 +61,10 @@ class SettingsRepository extends ChangeNotifier {
         'dark' => ThemeMode.dark,
         _ => ThemeMode.system,
       };
+  /// The id of the colour theme chosen in Settings (see themes.dart).
+  String get themeId => _prefs.getString('appTheme') ?? 'blue';
+  Future<void> setThemeId(String v) => _setString('appTheme', v);
+
   bool get haptics => _prefs.getBool('haptics') ?? true;
   Set<String> get hiddenBankIds => (_prefs.getStringList('hiddenBankIds') ?? const []).toSet();
   DateTime? get lastUpdateCheck {

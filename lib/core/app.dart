@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../modules/registry.dart';
 import 'router.dart';
 import 'settings.dart';
-import 'theme.dart';
+import 'themes.dart';
 
 /// Lets code outside the widget tree (such as the launch-time bank update) show
 /// a snackbar.
@@ -29,8 +29,8 @@ class _LectricalAppState extends ConsumerState<LectricalApp> {
       builder: (context, _) => MaterialApp.router(
         title: 'Lectrical Learn',
         debugShowCheckedModeBanner: false,
-        theme: lightTheme(appSeed),
-        darkTheme: darkTheme(appSeed),
+        theme: buildTheme(themeById(settings.themeId), Brightness.light),
+        darkTheme: buildTheme(themeById(settings.themeId), Brightness.dark),
         themeMode: settings.themeMode,
         routerConfig: _router,
         scaffoldMessengerKey: appMessengerKey,

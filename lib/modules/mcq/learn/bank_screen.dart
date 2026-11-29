@@ -17,11 +17,10 @@ class BankScreen extends ConsumerWidget {
     final bank = ref.watch(bankByIdProvider(bankId)).value;
     if (bank == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final stats = ref.watch(bankStatsProvider(bankId)).value;
-    final colour = bankColour(bank.meta.colour);
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text(bank.meta.title), backgroundColor: colour, foregroundColor: onColour(colour)),
+      appBar: AppBar(title: Text(bank.meta.title)),
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
