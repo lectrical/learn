@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../module.dart';
 import 'author/author_shell.dart';
 import 'author/bank_settings_screen.dart';
+import 'author/publish_screens.dart';
 import 'author/tests_editor.dart';
 import 'learn/bank_screen.dart';
 import 'learn/mcq_home_screen.dart';
@@ -78,6 +79,8 @@ class McqModule extends LearningModule {
         ),
         if (authorAvailable) ...[
           GoRoute(path: '/mcq/author', builder: (context, state) => const AuthorShell()),
+          GoRoute(path: '/mcq/author/publish', builder: (context, state) => const PublishScreen()),
+          GoRoute(path: '/mcq/author/publishing', builder: (context, state) => const PublishingSettingsScreen()),
           GoRoute(
             path: '/mcq/author/tests/:name',
             builder: (context, state) => TestsEditor(folderName: state.pathParameters['name']!),
