@@ -1,3 +1,5 @@
+> **Superseded** by `docs/superpowers/specs/2026-11-29-lectrical-learn-design.md` and `docs/superpowers/plans/2026-11-29-lectrical-learn-v1.md`. Kept for history only.
+
 # Lectrical Learn Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

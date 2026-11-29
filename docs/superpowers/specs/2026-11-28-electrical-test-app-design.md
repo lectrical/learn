@@ -1,3 +1,5 @@
+> **Superseded** by `docs/superpowers/specs/2026-11-29-lectrical-learn-design.md` and `docs/superpowers/plans/2026-11-29-lectrical-learn-v1.md`. Kept for history only.
+
 # Electrical Test Study App — Design
 
 Date: 2026-11-28
