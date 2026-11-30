@@ -35,6 +35,14 @@ Future<void> loadFonts() async {
     roboto.addFont(Future.value(ByteData.sublistView(File('$fonts/$f').readAsBytesSync())));
   }
   await roboto.load();
+  // forui's own font and icons, as the app bundles them.
+  const pub = 'C:/Users/portal/AppData/Local/Pub/Cache/hosted/pub.dev';
+  await (FontLoader('packages/forui/Inter')
+        ..addFont(Future.value(ByteData.sublistView(File('$pub/forui-0.28.0/assets/fonts/inter/Inter.ttf').readAsBytesSync()))))
+      .load();
+  await (FontLoader('packages/forui_lucide/ForuiLucideIcons')
+        ..addFont(Future.value(ByteData.sublistView(File('$pub/forui_lucide-0.28.0/assets/lucide.ttf').readAsBytesSync()))))
+      .load();
   final icons = FontLoader('MaterialIcons')
     ..addFont(Future.value(ByteData.sublistView(File('$fonts/materialicons-regular.otf').readAsBytesSync())));
   await icons.load();
@@ -206,6 +214,24 @@ void main() {
       await shoot(tester, '$sizeName-17-mock-setup', location: '/mcq/bank/sample-electrical/mock', size: size);
       await shoot(tester, '$sizeName-18-session-dark', location: '/mcq/session/{session}', size: size,
           palette: auraDark, seed: (h) => startSession(h, SessionMode.practice), act: (t) => tapText(t, '0.4${nbsp}s'));
+    });
+  }
+
+  // The forui trial screens in every theme, for the owner to approve.
+  for (final palette in [auraDark, auraSoft, auraLight]) {
+    testWidgets('trial screens in ${palette.name}', skip: skip, (tester) async {
+      for (final (sizeName, size) in [('phone', phone), ('window', window)]) {
+        final name = 'trial-${palette.id}-$sizeName';
+        await shoot(tester, '$name-01-home', location: '/', size: size, palette: palette);
+        await shoot(tester, '$name-02-mcq-home', location: '/mcq', size: size, palette: palette, seed: (h) async {
+          await finishedSessions(h);
+          final id = await startSession(h, SessionMode.practice);
+          await h.sessions.pause(id);
+        });
+        await shoot(tester, '$name-03-bank', location: '/mcq/bank/sample-electrical', size: size, palette: palette, seed: finishedSessions);
+        await shoot(tester, '$name-13-results', location: '/mcq/session/{session}/results', size: size, palette: palette, seed: finishedSessions);
+        await shoot(tester, '$name-14-review', location: '/mcq/session/{session}/review', size: size, palette: palette, seed: finishedSessions);
+      }
     });
   }
 

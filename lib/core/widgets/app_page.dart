@@ -1,0 +1,141 @@
+import 'package:forui/forui.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../app_theme.dart';
+
+/// A screen: a forui header with the title, a back (or close) button when
+/// there is somewhere to go back to, and the body.
+class AppPage extends StatelessWidget {
+  const AppPage({
+    super.key,
+    required this.title,
+    this.actions = const [],
+    this.onClose,
+    this.footer,
+    required this.body,
+  });
+
+  final String title;
+
+  /// Header buttons on the right, usually [FHeaderAction]s.
+  final List<Widget> actions;
+
+  /// When given, the header shows a close (✕) button that calls this
+  /// instead of a back button.
+  final VoidCallback? onClose;
+
+  /// A bar fixed to the bottom of the screen.
+  final Widget? footer;
+  final Widget body;
+
+  @override
+  Widget build(BuildContext context) {
+    final close = onClose;
+    return FScaffold(
+      childPad: false,
+      header: FHeader.nested(
+        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        prefixes: [
+          if (close != null)
+            FHeaderAction.x(onPress: close, semanticsLabel: 'Done')
+          else if (context.canPop())
+            FHeaderAction.back(onPress: () => context.pop(), semanticsLabel: 'Back'),
+        ],
+        suffixes: actions,
+      ),
+      footer: footer,
+      // A transparent Material lets the few Material pieces that remain
+      // (pull-to-refresh, markdown selection) find the ancestor they need.
+      child: Material(type: MaterialType.transparency, child: body),
+    );
+  }
+}
+
+/// A page with nothing to show yet.
+class LoadingPage extends StatelessWidget {
+  const LoadingPage({super.key, this.title = ''});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) =>
+      AppPage(title: title, body: const Center(child: FCircularProgress()));
+}
+
+/// A forui card with padding and spacing, optionally tappable.
+class AppCard extends StatelessWidget {
+  const AppCard({
+    super.key,
+    required this.child,
+    this.onPress,
+    this.semanticsLabel,
+    this.padding = const EdgeInsets.all(16),
+    this.margin = const EdgeInsets.symmetric(vertical: 6),
+  });
+
+  final Widget child;
+  final VoidCallback? onPress;
+  final String? semanticsLabel;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry margin;
+
+  @override
+  Widget build(BuildContext context) {
+    final card = FCard(clipBehavior: Clip.antiAlias, child: Padding(padding: padding, child: child));
+    return Padding(
+      padding: margin,
+      child: onPress == null ? card : FTappable(onPress: onPress, semanticsLabel: semanticsLabel, child: card),
+    );
+  }
+}
+
+/// A small filled circle, for a bank's own colour.
+class ColourDot extends StatelessWidget {
+  const ColourDot({super.key, required this.colour, this.size = 14});
+
+  final Color colour;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      Container(width: size, height: size, decoration: BoxDecoration(color: colour, shape: BoxShape.circle));
+}
+
+/// A rounded box tinted with a status colour (correct, wrong, flag, hint),
+/// with a border in that colour. Text inside uses the normal text colour.
+class StatusBox extends StatelessWidget {
+  const StatusBox({super.key, required this.status, required this.child, this.padding = const EdgeInsets.all(14)});
+
+  final Color status;
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colours;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.tint(status),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: status, width: 1.5),
+      ),
+      child: Padding(
+        padding: padding,
+        child: DefaultTextStyle.merge(style: TextStyle(color: c.text), child: child),
+      ),
+    );
+  }
+}
+
+/// A button label that shrinks (with "…") instead of overflowing on narrow
+/// screens or with large text.
+class ButtonLabel extends StatelessWidget {
+  const ButtonLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis));
+}

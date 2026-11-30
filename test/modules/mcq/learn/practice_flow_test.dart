@@ -1,5 +1,6 @@
 import 'package:bank_format/bank_format.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forui/forui.dart';
 import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
 import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
 import 'package:lectrical_learn/modules/mcq/learn/widgets/answer_card.dart';
@@ -58,8 +59,8 @@ void main() {
     await settle(tester);
     expect(find.text('Your answer'), findsOneWidget);
     expect(find.text('Correct answer'), findsOneWidget);
-    expect(find.descendant(of: find.byType(AnswerCard), matching: find.byIcon(Icons.cancel)), findsOneWidget);
-    expect(find.descendant(of: find.byType(AnswerCard), matching: find.byIcon(Icons.check_circle)), findsOneWidget);
+    expect(find.descendant(of: find.byType(AnswerCard), matching: find.byIcon(FLucideIcons.circleX)), findsOneWidget);
+    expect(find.descendant(of: find.byType(AnswerCard), matching: find.byIcon(FLucideIcons.circleCheck)), findsOneWidget);
   });
 
   testWidgets('finishing goes to results with score', (tester) async {

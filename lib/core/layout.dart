@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Widest a column of reading content should get (learner screens).
@@ -46,7 +47,7 @@ class SectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.only(top: first ? 0 : 24, bottom: 8),
-        child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+        child: Text(text, style: context.theme.typography.body.lg.copyWith(fontWeight: FontWeight.w600, color: context.theme.colors.foreground)),
       );
 }
 

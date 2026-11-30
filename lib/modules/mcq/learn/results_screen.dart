@@ -1,10 +1,12 @@
 import 'package:bank_format/bank_format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/layout.dart';
 import '../../../core/app_theme.dart';
+import '../../../core/widgets/app_page.dart';
 import '../data/session_repository.dart';
 import '../engine/scoring.dart';
 import '../engine/selection.dart';
@@ -35,48 +37,69 @@ class ResultsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final viewAsync = ref.watch(_sessionViewProvider(sessionId));
     final view = viewAsync.value;
-    if (view == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (view == null) return const LoadingPage();
     final bank = ref.watch(bankByIdProvider(view.session.bankId)).value;
     final s = _scoreOf(view);
-    final text = Theme.of(context).textTheme;
+    final c = context.colours;
+    final type = context.theme.typography.body;
     final passed = s.passed;
     final wrongIds = [
       for (var i = 0; i < view.items.length; i++)
         if (view.items[i].isCorrect != true) view.snapshots[i].questionId,
     ];
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(view.session.title),
-        leading: IconButton(icon: const Icon(Icons.close), tooltip: 'Done', onPressed: () => context.go('/mcq')),
-      ),
+    return AppPage(
+      title: view.session.title,
+      onClose: () => context.go('/mcq'),
       body: ListView(
         padding: pagePadding(context),
         children: [
           if (timeUp)
-            Card(
-              color: context.colours.tint(context.colours.wrong),
-              child: const ListTile(leading: Icon(Icons.timer_off), title: Text("Time's up"), subtitle: Text('The test was submitted automatically.')),
+            StatusBox(
+              status: c.wrong,
+              child: Row(children: [
+                Icon(FLucideIcons.timerOff, color: c.wrong),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text("Time's up", style: type.md.copyWith(fontWeight: FontWeight.w600)),
+                    const Text('The test was submitted automatically.'),
+                  ]),
+                ),
+              ]),
             ),
           const SizedBox(height: 8),
-          Center(child: Text('${s.correct} / ${s.total} (${s.percent.toStringAsFixed(1)}%)', style: text.displaySmall)),
+          Center(
+            child: Text('${s.correct} / ${s.total} (${s.percent.toStringAsFixed(1)}%)',
+                style: type.xl3.copyWith(fontWeight: FontWeight.w600, color: c.text)),
+          ),
           const SizedBox(height: 8),
           if (passed != null)
             Center(
-              child: Chip(
-                avatar: Icon(passed ? Icons.check_circle : Icons.cancel, color: passed ? context.colours.correct : context.colours.wrong),
-                label: Text(passed ? 'Pass' : 'Fail'),
-                backgroundColor: passed ? context.colours.tint(context.colours.correct) : context.colours.tint(context.colours.wrong),
+              child: StatusBox(
+                status: passed ? c.correct : c.wrong,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(passed ? FLucideIcons.circleCheck : FLucideIcons.circleX, size: 18, color: passed ? c.correct : c.wrong),
+                  const SizedBox(width: 6),
+                  Text(passed ? 'Pass' : 'Fail', style: type.md.copyWith(fontWeight: FontWeight.w600)),
+                ]),
               ),
             ),
           if (passed != null)
-            Center(child: Text('Pass mark ${view.session.passMarkPercent}%', style: text.bodySmall)),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Center(child: Text('Pass mark ${view.session.passMarkPercent}%', style: type.sm.copyWith(color: c.mutedText))),
+            ),
           const SizedBox(height: 12),
           Center(
-            child: Wrap(spacing: 16, children: [
-              Text('Time taken: ${formatDuration(view.clock.elapsed(view.session.finishedAt ?? DateTime.now()))}'),
-              if (view.mode == SessionMode.practice) Text('Hints used: ${s.hintsUsed}'),
-            ]),
+            child: DefaultTextStyle.merge(
+              style: type.sm.copyWith(color: c.text),
+              child: Wrap(spacing: 16, children: [
+                Text('Time taken: ${formatDuration(view.clock.elapsed(view.session.finishedAt ?? DateTime.now()))}'),
+                if (view.mode == SessionMode.practice) Text('Hints used: ${s.hintsUsed}'),
+              ]),
+            ),
           ),
           const SizedBox(height: 20),
           QuestionFeedback(
@@ -86,20 +109,25 @@ class ResultsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
           Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
-            OutlinedButton.icon(
-              onPressed: () => context.push('/mcq/session/$sessionId/review'),
-              icon: const Icon(Icons.list),
-              label: const Text('Review all'),
+            FButton(
+              variant: .outline,
+              mainAxisSize: MainAxisSize.min,
+              onPress: () => context.push('/mcq/session/$sessionId/review'),
+              prefix: const Icon(FLucideIcons.list),
+              child: const ButtonLabel('Review all'),
             ),
-            OutlinedButton.icon(
-              onPressed: wrongIds.isEmpty ? null : () => context.push('/mcq/session/$sessionId/review?wrong=1'),
-              icon: const Icon(Icons.close),
-              label: const Text('Review wrong'),
+            FButton(
+              variant: .outline,
+              mainAxisSize: MainAxisSize.min,
+              onPress: wrongIds.isEmpty ? null : () => context.push('/mcq/session/$sessionId/review?wrong=1'),
+              prefix: const Icon(FLucideIcons.x),
+              child: const ButtonLabel('Review wrong'),
             ),
-            FilledButton.icon(
-              onPressed: wrongIds.isEmpty || bank == null ? null : () => _practiseMistakes(context, ref, bank, wrongIds),
-              icon: const Icon(Icons.replay),
-              label: const Text('Practise my mistakes'),
+            FButton(
+              mainAxisSize: MainAxisSize.min,
+              onPress: wrongIds.isEmpty || bank == null ? null : () => _practiseMistakes(context, ref, bank, wrongIds),
+              prefix: const Icon(FLucideIcons.rotateCcw),
+              child: const ButtonLabel('Practise my mistakes'),
             ),
           ]),
         ],
@@ -132,7 +160,7 @@ class ReviewScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final view = ref.watch(_sessionViewProvider(sessionId)).value;
-    if (view == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (view == null) return const LoadingPage();
     final bank = ref.watch(bankByIdProvider(view.session.bankId)).value;
     final root = ref.watch(imageRootProvider).value ?? '';
     final folder = bankFolderPath(root, bank, view.session.bankId);
@@ -140,14 +168,16 @@ class ReviewScreen extends ConsumerWidget {
       for (var i = 0; i < view.items.length; i++)
         if ((only == null || only == i) && (!wrongOnly || view.items[i].isCorrect != true)) i,
     ];
-    return Scaffold(
-      appBar: AppBar(title: Text(wrongOnly ? 'Wrong answers' : 'Review')),
+    final c = context.colours;
+    final type = context.theme.typography.body;
+    return AppPage(
+      title: wrongOnly ? 'Wrong answers' : 'Review',
       body: indexes.isEmpty
-          ? const Center(child: Text('Nothing to review — all correct!'))
+          ? Center(child: Text('Nothing to review — all correct!', style: TextStyle(color: c.text)))
           : ListView.separated(
               padding: pagePadding(context),
               itemCount: indexes.length,
-              separatorBuilder: (_, _) => const Divider(height: 32),
+              separatorBuilder: (_, _) => const FDivider(),
               itemBuilder: (context, n) {
                 final i = indexes[n];
                 final s = view.snapshots[i];
@@ -155,9 +185,9 @@ class ReviewScreen extends ConsumerWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Question ${i + 1}', style: Theme.of(context).textTheme.labelLarge),
+                    Text('Question ${i + 1}', style: type.sm.copyWith(fontWeight: FontWeight.w600, color: c.mutedText)),
                     const SizedBox(height: 4),
-                    Text(keepUnitsTogether(s.question), style: Theme.of(context).textTheme.titleMedium),
+                    Text(keepUnitsTogether(s.question), style: type.lg.copyWith(fontWeight: FontWeight.w600, color: c.text)),
                     QuestionImage(path: s.image, bankFolderPath: folder),
                     for (var a = 0; a < s.answers.length; a++)
                       AnswerCard(
@@ -168,7 +198,7 @@ class ReviewScreen extends ConsumerWidget {
                             : (a == s.correctIndex ? AnswerState.revealedCorrect : AnswerState.idle),
                       ),
                     if (item.chosenIndex == null)
-                      Text('Not answered', style: TextStyle(color: context.colours.wrongText)),
+                      Text('Not answered', style: TextStyle(color: c.wrongText)),
                     ExplanationPanel(correct: item.isCorrect == true, explanation: s.explanation, reference: s.reference),
                   ],
                 );
