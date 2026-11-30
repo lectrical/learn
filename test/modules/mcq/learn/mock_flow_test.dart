@@ -52,6 +52,19 @@ void main() {
     expect(find.bySemanticsLabel('All questions'), findsOneWidget);
   });
 
+  testWidgets('a flagged question shows a filled flag button, not just a colour', (tester) async {
+    final h = await setUpHarness(tester);
+    final id = await tester.runAsync(() => startMock(h, ['q-7f3a2c9e', 'q-aa11bb22']));
+    await tester.pumpWidget(h.app('/mcq/session/$id'));
+    await settle(tester);
+    FButton flagButton() => tester.widget<FButton>(find.ancestor(of: find.byIcon(FLucideIcons.flag), matching: find.byType(FButton)));
+    expect(flagButton().variant, FButtonVariant.ghost);
+    await tester.tap(find.bySemanticsLabel('Flag'));
+    await settle(tester);
+    expect(flagButton().variant, FButtonVariant.secondary);
+    expect(find.bySemanticsLabel('Unflag'), findsOneWidget);
+  });
+
   testWidgets('grid jumps to question', (tester) async {
     final h = await setUpHarness(tester);
     final id = await tester.runAsync(() => startMock(h, ['q-7f3a2c9e', 'q-aa11bb22', 'q-cc33dd44']));

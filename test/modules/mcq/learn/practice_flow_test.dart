@@ -95,6 +95,20 @@ void main() {
     expect(find.text('Only 4 available — the session will have 4 questions'), findsOneWidget);
   });
 
+  testWidgets('a bookmarked question shows a different icon, not just a colour', (tester) async {
+    usePhoneScreen(tester);
+    final h = (await tester.runAsync(Harness.create))!;
+    final id = await tester.runAsync(() => startPractice(h, ['q-7f3a2c9e']));
+    await tester.pumpWidget(h.app('/mcq/session/$id'));
+    await settle(tester);
+    expect(find.byIcon(FLucideIcons.bookmark), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Bookmark'));
+    await settle(tester);
+    expect(find.byIcon(FLucideIcons.bookmarkCheck), findsOneWidget);
+    expect(find.bySemanticsLabel('Remove bookmark'), findsOneWidget);
+    await unmount(tester);
+  });
+
   testWidgets('pause then leave shows continue card on home', (tester) async {
     usePhoneScreen(tester);
     final h = (await tester.runAsync(Harness.create))!;

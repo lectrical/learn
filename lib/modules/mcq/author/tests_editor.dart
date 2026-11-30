@@ -108,9 +108,7 @@ class _TestsEditorState extends ConsumerState<TestsEditor> {
                       Expanded(
                         child: FSelect<String>(
                           hint: 'Choose a section',
-                          items: {
-                            for (final (sec, depth) in sectionsWithDepth(bank)) '${'   ' * depth}${sec.title}': sec.id,
-                          },
+                          items: sectionChoices(bank, indent: true),
                           control: .lifted(
                             value: bank.sectionById(tests[i].sections[s].sectionId) == null ? null : tests[i].sections[s].sectionId,
                             onChange: (v) {

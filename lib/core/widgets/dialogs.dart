@@ -29,12 +29,10 @@ Future<bool> confirmDialog(
           onPress: () => Navigator.pop(context, false),
           child: Text(cancel),
         ),
-        FButton(
-          variant: destructive ? .destructive : .primary,
-          mainAxisSize: MainAxisSize.min,
-          onPress: () => Navigator.pop(context, true),
-          child: Text(confirm),
-        ),
+        if (destructive)
+          DangerButton(label: confirm, onPress: () => Navigator.pop(context, true))
+        else
+          FButton(mainAxisSize: MainAxisSize.min, onPress: () => Navigator.pop(context, true), child: Text(confirm)),
       ],
     ),
   );
@@ -97,6 +95,35 @@ Future<String?> textDialog(
     );
   } finally {
     controller.dispose();
+  }
+}
+
+/// A button for actions that delete or replace something: solid red with
+/// dark (or, in Aura Light, white) text. forui's own destructive button is a
+/// faint red wash with red text, which is too hard to read in the dark themes.
+class DangerButton extends StatelessWidget {
+  const DangerButton({super.key, required this.label, required this.onPress});
+
+  final String label;
+  final VoidCallback onPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colours;
+    return FTappable(
+      onPress: onPress,
+      semanticsLabel: label,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: c.wrong, borderRadius: BorderRadius.circular(8)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          child: Text(
+            label,
+            style: context.theme.typography.body.sm.copyWith(color: c.onStatus, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ),
+    );
   }
 }
 

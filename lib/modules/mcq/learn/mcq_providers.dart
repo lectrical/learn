@@ -60,6 +60,34 @@ List<(SectionDef, int)> sectionsWithDepth(Bank bank) {
   return out;
 }
 
+/// Every section as a unique picker label → section id, in tree order.
+/// A title used more than once says which section it's in, e.g.
+/// "General (in Part 4)", so no section is hidden behind another with the
+/// same name. With [indent], nested sections are indented.
+Map<String, String> sectionChoices(Bank bank, {bool indent = false}) {
+  final parentTitle = <String, String>{};
+  void walk(List<SectionDef> list, String? parent) {
+    for (final s in list) {
+      if (parent != null) parentTitle[s.id] = parent;
+      walk(s.children, s.title);
+    }
+  }
+
+  walk(bank.sections, null);
+  final uses = <String, int>{};
+  for (final s in bank.flatSections) {
+    uses[s.title] = (uses[s.title] ?? 0) + 1;
+  }
+  final out = <String, String>{};
+  for (final (s, depth) in sectionsWithDepth(bank)) {
+    var label = s.title;
+    if (uses[s.title]! > 1 && parentTitle[s.id] != null) label = '$label (in ${parentTitle[s.id]})';
+    if (out.containsKey('${indent ? '   ' * depth : ''}$label')) label = '$label [${s.id}]';
+    out['${indent ? '   ' * depth : ''}$label'] = s.id;
+  }
+  return out;
+}
+
 String formatDuration(Duration d) {
   final h = d.inHours;
   final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');

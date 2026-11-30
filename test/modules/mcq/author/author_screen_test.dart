@@ -141,4 +141,39 @@ void main() {
     expect(find.text('Your answer'), findsOneWidget);
     expect(find.text('Correct answer'), findsOneWidget);
   });
+
+  testWidgets('papers sharing an id in a hand-edited tests.yaml still open', (tester) async {
+    tester.view.physicalSize = const Size(1500, 950);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = copyRepo();
+    File(p.join(repo, 'banks', 'bs7671', 'tests.yaml')).writeAsStringSync(
+      '''
+tests:
+  - id: same
+    title: First paper
+    time_limit_minutes: 30
+    pass_mark_percent: 60
+    sections: []
+  - id: same
+    title: Second paper
+    time_limit_minutes: 30
+    pass_mark_percent: 60
+    sections: []
+''',
+    );
+    final settings = (await tester.runAsync(() async {
+      SharedPreferences.setMockInitialValues({'localBanksPath': repo});
+      return SettingsRepository(await SharedPreferences.getInstance(), MemorySecretStore());
+    }))!;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [settingsProvider.overrideWithValue(settings)],
+      child: themedRouterApp(settings, '/mcq/author/tests/bs7671'),
+    ));
+    for (var i = 0; i < 6 && find.text('Title').evaluate().isEmpty; i++) {
+      await settle(tester, rounds: 60);
+    }
+    expect(tester.takeException(), isNull);
+    expect(find.text('Title'), findsNWidgets(2));
+  });
 }

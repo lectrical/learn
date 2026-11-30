@@ -254,7 +254,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       actions: [
         if (!_isMock)
           FHeaderAction(
-            icon: Icon(FLucideIcons.star, color: bookmarked ? c.flag : null),
+            icon: Icon(bookmarked ? FLucideIcons.bookmarkCheck : FLucideIcons.bookmark, color: bookmarked ? c.flag : null),
             semanticsLabel: bookmarked ? 'Remove bookmark' : 'Bookmark',
             onPress: () => _toggleBookmark(snapshot.questionId),
           ),
@@ -330,7 +330,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 if (_isMock) ...[
                   const SizedBox(width: 8),
                   FButton.icon(
-                    variant: .ghost,
+                    variant: item.flagged ? .secondary : .ghost,
+                    selected: item.flagged,
                     semanticsLabel: item.flagged ? 'Unflag' : 'Flag',
                     onPress: () => _toggleFlag(item),
                     child: Icon(FLucideIcons.flag, color: item.flagged ? c.flag : null),

@@ -14,6 +14,7 @@ import 'package:path/path.dart' as p;
 import '../../../core/app_theme.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../learn/mcq_providers.dart';
 import '../learn/widgets/panels.dart';
 import 'author_controller.dart';
 import 'bank_editor.dart';
@@ -438,7 +439,7 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                       const SizedBox(height: 12),
                       FSelect<String>(
                         label: const Text('Section'),
-                        items: {for (final s in widget.bank.flatSections) s.title: s.id},
+                        items: sectionChoices(widget.bank),
                         control: .lifted(
                           value: _sectionId,
                           onChange: (v) {
