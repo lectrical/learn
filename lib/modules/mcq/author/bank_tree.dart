@@ -1,9 +1,13 @@
 import 'package:bank_format/bank_format.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/app_theme.dart';
+import '../../../core/widgets/app_page.dart';
+import '../../../core/widgets/dialogs.dart';
 import '../learn/mcq_providers.dart';
 import 'author_controller.dart';
 import 'bank_editor.dart';
@@ -18,37 +22,40 @@ class BankTree extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(authorControllerProvider);
     final c = ref.read(authorControllerProvider.notifier);
-    final scheme = Theme.of(context).colorScheme;
+    final colours = context.colours;
+    final type = context.theme.typography.body;
     return Column(
       children: [
         Expanded(
           child: ListView(
+            padding: const EdgeInsets.symmetric(vertical: 4),
             children: [
               for (final r in state.banks) ...[
                 DragTarget<String>(
                   onAcceptWithDetails: (d) => _move(context, ref, r.folder, d.data, null),
-                  builder: (context, _, _) => ListTile(
+                  builder: (context, candidates, _) => _Row(
                     selected: state.folder == r.folder,
-                    leading: CircleAvatar(radius: 8, backgroundColor: bankColour(r.bank?.meta.colour ?? '#999999')),
-                    title: Text(r.bank?.meta.title ?? r.folder, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    highlighted: candidates.isNotEmpty,
+                    indent: 8,
+                    onPress: () => c.selectBank(r.folder),
+                    leading: ColourDot(colour: bankColour(r.bank?.meta.colour ?? '#999999')),
+                    title: Text(r.bank?.meta.title ?? r.folder, style: type.sm.copyWith(fontWeight: FontWeight.w700, color: colours.text)),
+                    trailing: [
                       if (r.issues.isNotEmpty)
-                        Tooltip(
-                          message: '${r.issues.length} problem(s)',
-                          child: Icon(Icons.circle, size: 10, color: scheme.error),
+                        FTooltip(
+                          tipBuilder: (context, _) => Text('${r.issues.length} problem(s)'),
+                          child: Icon(FLucideIcons.circleAlert, size: 14, color: colours.wrong),
                         ),
-                      PopupMenuButton<String>(
-                        tooltip: 'Bank actions',
-                        onSelected: (v) => _bankAction(context, ref, r, v),
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'section', child: Text('Add section')),
-                          PopupMenuItem(value: 'tests', child: Text('Mock test papers')),
-                          PopupMenuItem(value: 'settings', child: Text('Bank settings')),
-                          PopupMenuItem(value: 'csv', child: Text('Import CSV')),
+                      ActionsMenu(
+                        label: 'Bank actions',
+                        actions: [
+                          ('Add section', () => _bankAction(context, ref, r, 'section')),
+                          ('Mock test papers', () => _bankAction(context, ref, r, 'tests')),
+                          ('Bank settings', () => _bankAction(context, ref, r, 'settings')),
+                          ('Import CSV', () => _bankAction(context, ref, r, 'csv')),
                         ],
                       ),
-                    ]),
-                    onTap: () => c.selectBank(r.folder),
+                    ],
                   ),
                 ),
                 if (r.bank != null)
@@ -58,18 +65,15 @@ class BankTree extends ConsumerWidget {
             ],
           ),
         ),
-        const Divider(height: 1),
+        Container(height: 1, color: colours.border),
         Padding(
           padding: const EdgeInsets.all(8),
-          child: Row(children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => _newBank(context, ref),
-                icon: const Icon(Icons.add),
-                label: const Text('New bank'),
-              ),
-            ),
-          ]),
+          child: FButton(
+            variant: .outline,
+            onPress: () => _newBank(context, ref),
+            prefix: const Icon(FLucideIcons.plus),
+            child: const Text('New bank'),
+          ),
         ),
       ],
     );
@@ -81,9 +85,7 @@ class BankTree extends ConsumerWidget {
     try {
       await c.apply((e) => e.moveSection(folder, sectionId, newParentId: parentId, index: 1 << 20));
     } on ArgumentError {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("A section can't go inside itself")));
-      }
+      if (context.mounted) showToast(context, "A section can't go inside itself");
     }
   }
 
@@ -112,17 +114,67 @@ class BankTree extends ConsumerWidget {
         final result = await importCsvFile(BankEditor(c.repoPath), r.folder, file!.path!);
         await c.reload();
         if (!context.mounted) return;
-        await showDialog<void>(
+        await showFDialog<void>(
           context: context,
-          builder: (context) => AlertDialog(
-            title: Text('Added ${result.added} question(s)'),
+          builder: (context, style, animation) => AppDialog(
+            animation: animation,
+            title: 'Added ${result.added} question(s)',
             content: result.errors.isEmpty
                 ? null
-                : SizedBox(width: 480, child: SingleChildScrollView(child: Text(result.errors.join('\n')))),
-            actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+                : ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 360),
+                    child: SingleChildScrollView(child: Text(result.errors.join('\n'))),
+                  ),
+            onConfirm: () => Navigator.pop(context),
+            actions: [FButton(mainAxisSize: MainAxisSize.min, onPress: () => Navigator.pop(context), child: const Text('OK'))],
           ),
         );
     }
+  }
+}
+
+/// One row of the tree: a bank or a section.
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.selected,
+    required this.indent,
+    required this.onPress,
+    required this.leading,
+    required this.title,
+    this.trailing = const [],
+    this.highlighted = false,
+  });
+
+  final bool selected;
+  final bool highlighted;
+  final double indent;
+  final VoidCallback onPress;
+  final Widget leading;
+  final Widget title;
+  final List<Widget> trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colours;
+    return FTappable(
+      selected: selected,
+      onPress: onPress,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        padding: EdgeInsets.only(left: indent, right: 2),
+        constraints: const BoxConstraints(minHeight: 36),
+        decoration: BoxDecoration(
+          color: highlighted ? c.tint(c.primary) : (selected ? c.selected : null),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Row(children: [
+          leading,
+          const SizedBox(width: 10),
+          Expanded(child: title),
+          ...trailing,
+        ]),
+      ),
+    );
   }
 }
 
@@ -137,37 +189,42 @@ class _SectionRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.read(authorControllerProvider.notifier);
+    final colours = context.colours;
+    final type = context.theme.typography.body;
     final bank = result.bank!;
     final count = bank.sectionAndDescendants(section.id).fold<int>(0, (n, id) => n + (bank.questionsBySection[id]?.length ?? 0));
-    final tile = ListTile(
-      dense: true,
-      selected: selected,
-      contentPadding: EdgeInsets.only(left: 24.0 + depth * 18, right: 4),
-      leading: Icon(section.children.isEmpty ? Icons.article_outlined : Icons.folder_outlined, size: 20),
-      title: Text(section.title),
-      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        Text('$count'),
-        PopupMenuButton<String>(
-          key: Key('section-menu-${section.id}'),
-          tooltip: 'Section actions',
-          onSelected: (v) => _action(context, ref, v),
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'sub', child: Text('Add subsection')),
-            PopupMenuItem(value: 'rename', child: Text('Rename')),
-            PopupMenuItem(value: 'delete', child: Text('Delete')),
-          ],
-        ),
-      ]),
-      onTap: () => c.selectSection(result.folder, section.id),
-    );
     return DragTarget<String>(
       onAcceptWithDetails: (d) => BankTree._move(context, ref, result.folder, d.data, section.id),
       builder: (context, candidates, _) => Draggable<String>(
         data: section.id,
-        feedback: Material(elevation: 4, child: Padding(padding: const EdgeInsets.all(8), child: Text(section.title))),
-        child: Container(
-          color: candidates.isNotEmpty ? Theme.of(context).colorScheme.primaryContainer : null,
-          child: tile,
+        feedback: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: colours.card,
+            border: Border.all(color: colours.border),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(section.title, style: type.sm.copyWith(color: colours.text, decoration: TextDecoration.none)),
+        ),
+        child: _Row(
+          selected: selected,
+          highlighted: candidates.isNotEmpty,
+          indent: 24.0 + depth * 18,
+          onPress: () => c.selectSection(result.folder, section.id),
+          leading: Icon(section.children.isEmpty ? FLucideIcons.fileText : FLucideIcons.folder, size: 16, color: colours.mutedText),
+          title: Text(section.title, style: type.sm.copyWith(color: colours.text)),
+          trailing: [
+            Text('$count', style: type.xs.copyWith(color: colours.mutedText)),
+            ActionsMenu(
+              key: Key('section-menu-${section.id}'),
+              label: 'Section actions',
+              actions: [
+                ('Add subsection', () => _action(context, ref, 'sub')),
+                ('Rename', () => _action(context, ref, 'rename')),
+                ('Delete', () => _action(context, ref, 'delete')),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -194,18 +251,13 @@ class _SectionRow extends ConsumerWidget {
   /// A section with questions can't be deleted; offer to move them first.
   Future<void> _offerMove(BuildContext context, WidgetRef ref) async {
     final bank = result.bank!;
-    final move = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('This section still has questions'),
-        content: const Text('Move its questions (and those in its subsections) somewhere else first, then delete it.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Move them to…')),
-        ],
-      ),
+    final move = await confirmDialog(
+      context,
+      title: 'This section still has questions',
+      body: 'Move its questions (and those in its subsections) somewhere else first, then delete it.',
+      confirm: 'Move them to…',
     );
-    if (move != true || !context.mounted) return;
+    if (!move || !context.mounted) return;
     final inside = bank.sectionAndDescendants(section.id);
     final target = await pickSection(context, bank, exclude: inside);
     if (target == null) return;
@@ -216,46 +268,33 @@ class _SectionRow extends ConsumerWidget {
   }
 }
 
-/// Asks for one line of text.
-Future<String?> askText(BuildContext context, {required String title, required String label, String initial = ''}) {
-  final controller = TextEditingController(text: initial);
-  return showDialog<String>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(title),
-      content: SizedBox(
-        width: 400,
-        child: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(labelText: label),
-          onSubmitted: (v) => Navigator.pop(context, v.trim().isEmpty ? null : v.trim()),
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, controller.text.trim().isEmpty ? null : controller.text.trim()),
-          child: const Text('OK'),
-        ),
-      ],
-    ),
-  );
+/// Asks for one line of text. Returns null when cancelled or left empty.
+Future<String?> askText(BuildContext context, {required String title, required String label, String initial = ''}) async {
+  final text = await textDialog(context, title: title, hint: label, initial: initial, confirm: 'OK');
+  return text == null || text.isEmpty ? null : text;
 }
 
 /// Picks a section of [bank], leaving out [exclude].
-Future<String?> pickSection(BuildContext context, Bank bank, {Set<String> exclude = const {}}) => showDialog<String>(
+Future<String?> pickSection(BuildContext context, Bank bank, {Set<String> exclude = const {}}) => showFDialog<String>(
       context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('Choose a section'),
-        children: [
-          for (final (s, depth) in sectionsWithDepth(bank))
-            if (!exclude.contains(s.id))
-              SimpleDialogOption(
-                padding: EdgeInsets.fromLTRB(24.0 + depth * 18, 10, 24, 10),
-                onPressed: () => Navigator.pop(context, s.id),
-                child: Text(s.title),
-              ),
+      builder: (context, style, animation) => AppDialog(
+        animation: animation,
+        title: 'Choose a section',
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 420),
+          child: SingleChildScrollView(
+            child: FItemGroup(children: [
+              for (final (s, depth) in sectionsWithDepth(bank))
+                if (!exclude.contains(s.id))
+                  FItem(
+                    title: Padding(padding: EdgeInsets.only(left: depth * 18.0), child: Text(s.title)),
+                    onPress: () => Navigator.pop(context, s.id),
+                  ),
+            ]),
+          ),
+        ),
+        actions: [
+          FButton(variant: .outline, mainAxisSize: MainAxisSize.min, onPress: () => Navigator.pop(context), child: const Text('Cancel')),
         ],
       ),
     );

@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lectrical_learn/core/layout.dart';
-import 'package:lectrical_learn/core/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -30,13 +29,5 @@ void main() {
     })));
     expect(phone.left, 16);
     expect(window.left, (1280 - readingWidth) / 2);
-  });
-
-  test('cards are flat with a light outline in every theme', () {
-    for (final t in appThemes) {
-      final theme = buildTheme(t, Brightness.light);
-      expect(theme.cardTheme.elevation, 0);
-      expect((theme.cardTheme.shape! as RoundedRectangleBorder).side.color, theme.colorScheme.outlineVariant);
-    }
   });
 }

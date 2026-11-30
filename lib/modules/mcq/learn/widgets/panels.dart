@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/app_theme.dart';
 import '../../../../core/layout.dart';
-import '../../../../core/theme.dart';
+import '../../../../core/widgets/app_page.dart';
 
 /// The practice-mode hint, once the learner asks for it.
 class HintPanel extends StatelessWidget {
@@ -12,18 +16,17 @@ class HintPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      color: scheme.tertiaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
+    final c = context.colours;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: StatusBox(
+        status: c.hint,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.lightbulb_outline, color: scheme.onTertiaryContainer),
+            Icon(FLucideIcons.lightbulb, color: c.hint),
             const SizedBox(width: 10),
-            Expanded(child: Text(keepUnitsTogether(hint), style: TextStyle(color: scheme.onTertiaryContainer))),
+            Expanded(child: Text(keepUnitsTogether(hint))),
           ],
         ),
       ),
@@ -41,24 +44,19 @@ class ExplanationPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final accent = correct ? scheme.correct : scheme.wrong;
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: accent, width: 1.5),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
+    final c = context.colours;
+    final type = context.theme.typography.body;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: StatusBox(
+        status: correct ? c.correct : c.wrong,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              Icon(correct ? Icons.check_circle : Icons.cancel, color: accent),
+              Icon(correct ? FLucideIcons.circleCheck : FLucideIcons.circleX, color: correct ? c.correct : c.wrong),
               const SizedBox(width: 8),
-              Text(correct ? 'Well done' : 'Not quite',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(color: accent)),
+              Text(correct ? 'Well done' : 'Not quite', style: type.lg.copyWith(fontWeight: FontWeight.w600, color: c.text)),
             ]),
             if (explanation != null) ...[
               const SizedBox(height: 8),
@@ -71,9 +69,9 @@ class ExplanationPanel extends StatelessWidget {
             if (reference != null) ...[
               const SizedBox(height: 8),
               Row(children: [
-                Icon(Icons.menu_book_outlined, size: 16, color: scheme.onSurfaceVariant),
+                Icon(FLucideIcons.bookOpen, size: 16, color: c.mutedText),
                 const SizedBox(width: 6),
-                Flexible(child: Text(reference!, style: TextStyle(color: scheme.onSurfaceVariant))),
+                Flexible(child: Text(reference!, style: type.sm.copyWith(color: c.mutedText))),
               ]),
             ],
           ],
@@ -99,37 +97,79 @@ class ProgressRing extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          SizedBox.expand(
-            child: CircularProgressIndicator(
-              value: value.clamp(0, 1),
-              strokeWidth: 5,
-              color: colour,
-              backgroundColor: colour.withValues(alpha: 0.2),
-            ),
-          ),
-          Text('${(value * 100).round()}%', style: Theme.of(context).textTheme.labelMedium),
+          SizedBox.expand(child: CustomPaint(painter: _RingPainter(value.clamp(0, 1).toDouble(), colour))),
+          Text('${(value * 100).round()}%',
+              style: context.theme.typography.body.xs.copyWith(fontWeight: FontWeight.w600, color: context.colours.text)),
         ],
       ),
     );
   }
 }
 
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.value, this.colour);
+
+  final double value;
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 5.0;
+    final rect = Offset.zero & size;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    final arc = rect.deflate(stroke / 2);
+    canvas.drawArc(arc, 0, math.pi * 2, false, paint..color = colour.withValues(alpha: 0.2));
+    if (value > 0) canvas.drawArc(arc, -math.pi / 2, math.pi * 2 * value, false, paint..color = colour);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.value != value || old.colour != colour;
+}
+
+/// A thin bar showing a fraction (0–1).
+class ProgressBar extends StatelessWidget {
+  const ProgressBar({super.key, required this.value, required this.colour, this.height = 6});
+
+  final double value;
+  final Color colour;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(height),
+        child: Container(
+          height: height,
+          color: colour.withValues(alpha: 0.2),
+          alignment: Alignment.centerLeft,
+          child: FractionallySizedBox(
+            widthFactor: value.clamp(0, 1).toDouble(),
+            heightFactor: 1,
+            child: ColoredBox(color: colour),
+          ),
+        ),
+      );
+}
+
 /// Markdown styles taken from our theme. The Markdown package can't read the
 /// app's theme itself, so without this its text is dark even in dark mode.
 MarkdownStyleSheet explanationStyle(BuildContext context) {
-  final theme = Theme.of(context);
-  final body = (theme.textTheme.bodyMedium ?? const TextStyle()).copyWith(color: theme.colorScheme.onSurface, height: 1.45);
+  final c = context.colours;
+  final type = context.theme.typography.body;
+  final body = type.md.copyWith(color: c.text, height: 1.45);
   return MarkdownStyleSheet(
     p: body,
     strong: body.copyWith(fontWeight: FontWeight.w700),
     em: body.copyWith(fontStyle: FontStyle.italic),
     listBullet: body,
-    a: body.copyWith(color: theme.colorScheme.primary, decoration: TextDecoration.underline),
-    code: body.copyWith(fontFamily: 'Consolas', backgroundColor: theme.colorScheme.surfaceContainerHighest),
-    h1: theme.textTheme.titleLarge?.copyWith(color: theme.colorScheme.onSurface),
-    h2: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onSurface),
-    h3: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onSurface),
-    blockquote: body.copyWith(color: theme.colorScheme.onSurfaceVariant),
+    a: body.copyWith(color: c.primaryText, decoration: TextDecoration.underline),
+    code: body.copyWith(fontFamily: 'Consolas', backgroundColor: c.selected),
+    h1: type.xl.copyWith(fontWeight: FontWeight.w700, color: c.text),
+    h2: type.lg.copyWith(fontWeight: FontWeight.w700, color: c.text),
+    h3: type.md.copyWith(fontWeight: FontWeight.w700, color: c.text),
+    blockquote: body.copyWith(color: c.mutedText),
     tableBody: body,
     tableHead: body.copyWith(fontWeight: FontWeight.w700),
   );

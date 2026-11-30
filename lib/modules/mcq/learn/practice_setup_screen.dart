@@ -1,11 +1,14 @@
 import 'package:bank_format/bank_format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/session_repository.dart';
 import '../engine/selection.dart';
+import '../../../core/app_theme.dart';
 import '../../../core/layout.dart';
+import '../../../core/widgets/app_page.dart';
 import 'mcq_providers.dart';
 import 'start_session.dart';
 import 'widgets/section_checklist.dart';
@@ -87,12 +90,12 @@ class _PracticeSetupScreenState extends ConsumerState<PracticeSetupScreen> {
     final bank = bankAsync.value;
     final history = historyAsync.value;
     if (bank == null || history == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Practice')),
+      return AppPage(
+        title: 'Practice',
         body: Center(
           child: bankAsync.isLoading || historyAsync.isLoading
-              ? const CircularProgressIndicator()
-              : const Text('This bank is not available.'),
+              ? const FCircularProgress()
+              : Text('This bank is not available.', style: TextStyle(color: context.colours.text)),
         ),
       );
     }
@@ -101,6 +104,8 @@ class _PracticeSetupScreenState extends ConsumerState<PracticeSetupScreen> {
         .picked
         .length;
     final tags = {for (final q in bank.allQuestions) ...q.tags}.toList()..sort();
+    final c = context.colours;
+    final type = context.theme.typography.body;
 
     String? note;
     if (available == 0) {
@@ -109,83 +114,87 @@ class _PracticeSetupScreenState extends ConsumerState<PracticeSetupScreen> {
       note = 'Only $available available — the session will have $available questions';
     }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Practice')),
+    Widget pills(List<Widget> children) => Wrap(spacing: 8, runSpacing: 8, children: children);
+
+    return AppPage(
+      title: 'Practice',
       body: ListView(
         padding: pagePadding(context),
         children: [
-          Text(bank.meta.title, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          Text(bank.meta.title, style: type.md.copyWith(color: c.mutedText)),
           const SectionHeading('Sections'),
           SectionChecklist(bank: bank, selected: _selected!, onChanged: (id, on) => _toggleSection(bank, id, on)),
           const SectionHeading('How many questions'),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final c in counts)
-              ChoiceChip(
-                label: Text(c == null ? 'All' : '$c'),
-                selected: _count == c,
-                onSelected: (_) => setState(() => _count = c),
-              ),
+          pills([
+            for (final n in counts)
+              ChoicePill(label: n == null ? 'All' : '$n', selected: _count == n, onPress: () => setState(() => _count = n)),
           ]),
           const SectionHeading('Order'),
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: true, label: Text('Random'), icon: Icon(Icons.shuffle)),
-              ButtonSegment(value: false, label: Text('In order'), icon: Icon(Icons.format_list_numbered)),
-            ],
-            selected: {_random},
-            showSelectedIcon: false,
-            onSelectionChanged: (v) => setState(() => _random = v.first),
-          ),
+          pills([
+            ChoicePill(
+              label: 'Random',
+              icon: FLucideIcons.shuffle,
+              selected: _random,
+              onPress: () => setState(() => _random = true),
+            ),
+            ChoicePill(
+              label: 'In order',
+              icon: FLucideIcons.listOrdered,
+              selected: !_random,
+              onPress: () => setState(() => _random = false),
+            ),
+          ]),
           const SectionHeading('Only include'),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            FilterChip(
-              label: const Text('Unanswered'),
+          pills([
+            ChoicePill(
+              label: 'Unanswered',
               selected: _onlyUnanswered,
-              onSelected: (v) => setState(() => _onlyUnanswered = v),
+              onPress: () => setState(() => _onlyUnanswered = !_onlyUnanswered),
             ),
-            FilterChip(
-              label: const Text('Wrong last time'),
+            ChoicePill(
+              label: 'Wrong last time',
               selected: _onlyWrong,
-              onSelected: (v) => setState(() => _onlyWrong = v),
+              onPress: () => setState(() => _onlyWrong = !_onlyWrong),
             ),
-            FilterChip(
-              label: const Text('Bookmarked'),
+            ChoicePill(
+              label: 'Bookmarked',
               selected: _onlyBookmarked,
-              onSelected: (v) => setState(() => _onlyBookmarked = v),
+              onPress: () => setState(() => _onlyBookmarked = !_onlyBookmarked),
             ),
           ]),
           const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 8, children: [
+          pills([
             for (final (d, label) in const [(1, 'Easy'), (2, 'Medium'), (3, 'Hard')])
-              FilterChip(
-                label: Text(label),
+              ChoicePill(
+                label: label,
                 selected: _difficulties.contains(d),
-                onSelected: (v) => setState(() => v ? _difficulties.add(d) : _difficulties.remove(d)),
+                onPress: () => setState(() => _difficulties.contains(d) ? _difficulties.remove(d) : _difficulties.add(d)),
               ),
           ]),
           if (tags.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: [
+            pills([
               for (final t in tags)
-                FilterChip(
-                  label: Text('#$t'),
+                ChoicePill(
+                  label: '#$t',
                   selected: _tags.contains(t),
-                  onSelected: (v) => setState(() => v ? _tags.add(t) : _tags.remove(t)),
+                  onPress: () => setState(() => _tags.contains(t) ? _tags.remove(t) : _tags.add(t)),
                 ),
             ]),
           ],
           const SectionHeading('Timer'),
-          Wrap(spacing: 8, runSpacing: 8, children: [
+          pills([
             for (final m in timers)
-              ChoiceChip(
-                label: Text(m == null ? 'Off' : '$m min'),
+              ChoicePill(
+                label: m == null ? 'Off' : '$m min',
                 selected: _timerMinutes == m,
-                onSelected: (_) => setState(() => _timerMinutes = m),
+                onPress: () => setState(() => _timerMinutes = m),
               ),
           ]),
         ],
       ),
-      bottomNavigationBar: SafeArea(
+      footer: SafeArea(
+        top: false,
         child: MaxWidth(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -193,14 +202,14 @@ class _PracticeSetupScreenState extends ConsumerState<PracticeSetupScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('$available questions available', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+                Text('$available questions available', textAlign: TextAlign.center, style: type.md.copyWith(color: c.text)),
                 if (note != null) ...[
                   const SizedBox(height: 4),
                   AvailabilityNote(text: note, blocking: available == 0),
                 ],
                 const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: available == 0 ? null : () => _start(bank, history),
+                FButton(
+                  onPress: available == 0 ? null : () => _start(bank, history),
                   child: const Text('Start'),
                 ),
               ],

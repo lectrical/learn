@@ -1,8 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/app_theme.dart';
+import '../../../core/widgets/app_page.dart';
 import 'author_controller.dart';
 import 'bank_tree.dart';
 import 'question_editor.dart';
@@ -29,7 +32,7 @@ class _AuthorShellState extends ConsumerState<AuthorShell> {
   void _showError() {
     final message = _errors.value;
     if (message == null || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    showToast(context, message);
     _errors.value = null;
   }
 
@@ -47,41 +50,48 @@ class _AuthorShellState extends ConsumerState<AuthorShell> {
     final bank = state.current?.bank;
     final question = state.questionId == null ? null : bank?.questionById(state.questionId!);
 
+    final colours = context.colours;
+    Widget divider() => Container(width: 1, color: colours.border);
+
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyN, control: true): c.newQuestion,
         const SingleActivator(LogicalKeyboardKey.keyF, control: true): _searchFocus.requestFocus,
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Author'),
-          actions: [
-            TextButton.icon(
-              onPressed: () => context.push('/mcq/author/publish'),
-              icon: const Icon(Icons.cloud_upload_outlined),
-              label: const Text('Publish'),
-            ),
-            IconButton(
-              tooltip: 'Publishing settings',
-              icon: const Icon(Icons.settings),
-              onPressed: () => context.push('/mcq/author/publishing'),
-            ),
-          ],
-        ),
+      child: AppPage(
+        title: 'Author',
+        actions: [
+          FButton(
+            variant: .ghost,
+            size: .sm,
+            mainAxisSize: MainAxisSize.min,
+            onPress: () => context.push('/mcq/author/publish'),
+            prefix: const Icon(FLucideIcons.cloudUpload),
+            child: const Text('Publish'),
+          ),
+          FHeaderAction(
+            icon: const Icon(FLucideIcons.settings),
+            semanticsLabel: 'Publishing settings',
+            onPress: () => context.push('/mcq/author/publishing'),
+          ),
+        ],
         body: state.loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: FCircularProgress())
             : state.repoMissing
                 ? _SetUpFirst(path: c.repoPath)
                 : Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SizedBox(width: 300, child: BankTree()),
-                      const VerticalDivider(width: 1),
+                      divider(),
                       SizedBox(width: 340, child: QuestionList(searchFocus: _searchFocus)),
-                      const VerticalDivider(width: 1),
+                      divider(),
                       Expanded(
                         child: bank == null || state.sectionId == null || (question == null && !state.creatingNew)
-                            ? const Center(child: Text('Choose a question, or press Ctrl+N for a new one'))
+                            ? Center(
+                                child: Text('Choose a question, or press Ctrl+N for a new one',
+                                    style: TextStyle(color: colours.mutedText)),
+                              )
                             : QuestionEditor(
                                 key: ValueKey(state.editorSerial),
                                 bank: bank,
@@ -102,14 +112,24 @@ class _SetUpFirst extends StatelessWidget {
   final String path;
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) {
+    final c = context.colours;
+    return Center(
+      child: DefaultTextStyle.merge(
+        style: TextStyle(color: c.text),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.folder_off_outlined, size: 48),
+          Icon(FLucideIcons.folderX, size: 48, color: c.mutedText),
           const SizedBox(height: 12),
           const Text('Set up publishing first'),
-          Text('No banks repo found at $path'),
+          Text('No banks repo found at $path', style: TextStyle(color: c.mutedText)),
           const SizedBox(height: 12),
-          FilledButton(onPressed: () => context.push('/mcq/author/publishing'), child: const Text('Publishing settings')),
+          FButton(
+            mainAxisSize: MainAxisSize.min,
+            onPress: () => context.push('/mcq/author/publishing'),
+            child: const Text('Publishing settings'),
+          ),
         ]),
-      );
+      ),
+    );
+  }
 }

@@ -1,6 +1,8 @@
 import 'package:bank_format/bank_format.dart';
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/app_theme.dart';
 import '../mcq_providers.dart';
 
 /// The bank's sections as a compact, indented checklist. Ticking a section
@@ -14,21 +16,17 @@ class SectionChecklist extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final c = context.colours;
+    final type = context.theme.typography.body;
     return Column(children: [
       for (final (s, depth) in sectionsWithDepth(bank))
-        InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: () => onChanged(s.id, !selected.contains(s.id)),
-          child: Padding(
-            padding: EdgeInsets.only(left: depth * 24.0),
-            child: Row(children: [
-              Checkbox(value: selected.contains(s.id), onChanged: (on) => onChanged(s.id, on ?? false)),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(s.title, style: depth == 0 ? text.bodyLarge : text.bodyMedium),
-              ),
-            ]),
+        Padding(
+          padding: EdgeInsets.only(left: depth * 24.0, top: 4, bottom: 4),
+          child: FCheckbox(
+            value: selected.contains(s.id),
+            onChange: (on) => onChanged(s.id, on),
+            semanticsLabel: s.title,
+            label: Text(s.title, style: (depth == 0 ? type.md.copyWith(fontWeight: FontWeight.w600) : type.md).copyWith(color: c.text)),
           ),
         ),
     ]);
@@ -45,10 +43,10 @@ class AvailabilityNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final colour = blocking ? scheme.error : scheme.onSurfaceVariant;
+    final c = context.colours;
+    final colour = blocking ? c.wrongText : c.mutedText;
     return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Icon(blocking ? Icons.error_outline : Icons.info_outline, size: 16, color: colour),
+      Icon(blocking ? FLucideIcons.circleAlert : FLucideIcons.info, size: 16, color: colour),
       const SizedBox(width: 6),
       Flexible(child: Text(text, textAlign: TextAlign.center, style: TextStyle(color: colour))),
     ]);

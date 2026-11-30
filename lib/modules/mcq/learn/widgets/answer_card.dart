@@ -1,6 +1,7 @@
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/theme.dart';
+import '../../../../core/app_theme.dart';
 
 /// How an answer looks:
 /// - [idle]: not answered yet.
@@ -22,63 +23,61 @@ class AnswerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final (Color bg, Color border, Color fg, IconData? icon, String? label) = switch (state) {
-      AnswerState.idle => (scheme.surfaceContainerLow, scheme.outlineVariant, scheme.onSurface, null, null),
-      AnswerState.selected => (scheme.primaryContainer, scheme.primary, scheme.onPrimaryContainer, Icons.radio_button_checked, 'Selected'),
-      AnswerState.correct => (scheme.correctContainer, scheme.correct, scheme.onSurface, Icons.check_circle, 'Correct'),
-      AnswerState.revealedCorrect => (scheme.correctContainer, scheme.correct, scheme.onSurface, Icons.check_circle, 'Correct answer'),
-      AnswerState.wrong => (scheme.wrongContainer, scheme.wrong, scheme.onSurface, Icons.cancel, 'Your answer'),
+    final c = context.colours;
+    final (Color bg, Color accent, IconData? icon, String? label) = switch (state) {
+      AnswerState.idle => (c.card, c.border, null, null),
+      AnswerState.selected => (c.selected, c.primary, FLucideIcons.circleDot, 'Selected'),
+      AnswerState.correct => (c.tint(c.correct), c.correct, FLucideIcons.circleCheck, 'Correct'),
+      AnswerState.revealedCorrect => (c.tint(c.correct), c.correct, FLucideIcons.circleCheck, 'Correct answer'),
+      AnswerState.wrong => (c.tint(c.wrong), c.wrong, FLucideIcons.circleX, 'Your answer'),
     };
-    final accent = switch (state) {
-      AnswerState.correct || AnswerState.revealedCorrect => scheme.correct,
-      AnswerState.wrong => scheme.wrong,
-      AnswerState.selected => scheme.primary,
-      AnswerState.idle => scheme.onSurfaceVariant,
-    };
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        constraints: const BoxConstraints(minHeight: 56),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: border, width: state == AnswerState.idle ? 1 : 2),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 15,
-                    backgroundColor: accent,
-                    foregroundColor: state == AnswerState.idle ? scheme.surface : Colors.white,
-                    child: Text(letter, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(child: Text(text, style: TextStyle(color: fg, fontSize: 16))),
-                  if (icon != null) ...[
-                    const SizedBox(width: 8),
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(icon, color: accent),
-                        Text(label!, style: TextStyle(color: accent, fontSize: 12, fontWeight: FontWeight.w600)),
-                      ],
-                    ),
-                  ],
-                ],
+    final idle = state == AnswerState.idle;
+    final type = context.theme.typography.body;
+    final box = AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      constraints: const BoxConstraints(minHeight: 56),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: accent, width: idle ? 1 : 2),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: idle ? c.selected : accent,
+            ),
+            child: Text(
+              letter,
+              style: type.sm.copyWith(
+                fontWeight: FontWeight.w700,
+                color: idle ? c.text : (state == AnswerState.selected ? c.onPrimary : c.onStatus),
               ),
             ),
           ),
-        ),
+          const SizedBox(width: 14),
+          Expanded(child: Text(text, style: type.md.copyWith(color: c.text))),
+          if (icon != null) ...[
+            const SizedBox(width: 8),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: accent),
+                Text(label!, style: type.xs.copyWith(color: c.text, fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ],
+        ],
       ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: onTap == null ? box : FTappable(onPress: onTap, child: box),
     );
   }
 }

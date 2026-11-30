@@ -1,5 +1,9 @@
 import 'package:bank_format/bank_format.dart';
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/app_theme.dart';
+import '../../../core/widgets/app_page.dart';
 
 import '../learn/widgets/answer_card.dart';
 import '../learn/widgets/panels.dart';
@@ -25,7 +29,7 @@ class _PhonePreviewState extends State<PhonePreview> {
   @override
   Widget build(BuildContext context) {
     final q = widget.question;
-    final scheme = Theme.of(context).colorScheme;
+    final c = context.colours;
     final correct = q.answers.indexWhere((a) => a.correct);
     final wrong = q.answers.indexWhere((a) => !a.correct);
     final chosen = switch (_mode) {
@@ -42,16 +46,14 @@ class _PhonePreviewState extends State<PhonePreview> {
 
     return Column(
       children: [
-        SegmentedButton<PreviewMode>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: PreviewMode.before, label: Text('Before')),
-            ButtonSegment(value: PreviewMode.correct, label: Text('Correct')),
-            ButtonSegment(value: PreviewMode.wrong, label: Text('Wrong')),
-          ],
-          selected: {_mode},
-          onSelectionChanged: (v) => setState(() => _mode = v.first),
-        ),
+        Wrap(spacing: 6, children: [
+          for (final (m, name) in const [
+            (PreviewMode.before, 'Before'),
+            (PreviewMode.correct, 'Correct'),
+            (PreviewMode.wrong, 'Wrong'),
+          ])
+            ChoicePill(label: name, selected: _mode == m, onPress: () => setState(() => _mode = m)),
+        ]),
         const SizedBox(height: 8),
         Expanded(
           child: FittedBox(
@@ -60,15 +62,18 @@ class _PhonePreviewState extends State<PhonePreview> {
               width: 390,
               height: 780,
               decoration: BoxDecoration(
-                color: scheme.surface,
-                border: Border.all(color: scheme.outline, width: 8),
+                color: c.background,
+                border: Border.all(color: c.border, width: 8),
                 borderRadius: BorderRadius.circular(36),
               ),
               clipBehavior: Clip.antiAlias,
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
                 children: [
-                  Text(q.question.isEmpty ? '(question text)' : q.question, style: Theme.of(context).textTheme.titleLarge),
+                  Text(
+                    q.question.isEmpty ? '(question text)' : q.question,
+                    style: context.theme.typography.body.xl.copyWith(fontWeight: FontWeight.w600, color: c.text),
+                  ),
                   QuestionImage(path: q.image, bankFolderPath: widget.bankFolderPath),
                   const SizedBox(height: 12),
                   for (var i = 0; i < q.answers.length; i++)

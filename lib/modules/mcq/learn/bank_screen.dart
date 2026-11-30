@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme.dart';
+import '../../../core/app_theme.dart';
 import '../../../core/layout.dart';
+import '../../../core/widgets/app_page.dart';
 import 'mcq_providers.dart';
 import 'practice_setup_screen.dart';
+import 'widgets/panels.dart';
 
 /// One bank: its sections with accuracy, and buttons to practise or sit a mock.
 class BankScreen extends ConsumerWidget {
@@ -16,12 +19,13 @@ class BankScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bank = ref.watch(bankByIdProvider(bankId)).value;
-    if (bank == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (bank == null) return const LoadingPage();
     final stats = ref.watch(bankStatsProvider(bankId)).value;
-    final scheme = Theme.of(context).colorScheme;
+    final c = context.colours;
+    final type = context.theme.typography.body;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(bank.meta.title)),
+    return AppPage(
+      title: bank.meta.title,
       body: ListView(
         padding: pagePadding(context, top: 12),
         children: [
@@ -29,18 +33,19 @@ class BankScreen extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: Row(children: [
               Expanded(
-                child: FilledButton.icon(
-                  onPressed: () => openPractice(context, bankId),
-                  icon: const Icon(Icons.school),
-                  label: const Text('Practice'),
+                child: FButton(
+                  onPress: () => openPractice(context, bankId),
+                  prefix: const Icon(FLucideIcons.graduationCap),
+                  child: const ButtonLabel('Practice'),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: () => context.push('/mcq/bank/$bankId/mock'),
-                  icon: const Icon(Icons.timer),
-                  label: const Text('Mock test'),
+                child: FButton(
+                  variant: .secondary,
+                  onPress: () => context.push('/mcq/bank/$bankId/mock'),
+                  prefix: const Icon(FLucideIcons.timer),
+                  child: const ButtonLabel('Mock test'),
                 ),
               ),
             ]),
@@ -49,25 +54,29 @@ class BankScreen extends ConsumerWidget {
             Builder(builder: (context) {
               final stat = stats?.sections.where((x) => x.sectionId == s.id).firstOrNull;
               final count = bank.sectionAndDescendants(s.id).fold<int>(0, (n, id) => n + (bank.questionsBySection[id]?.length ?? 0));
-              return Card(
+              final tried = stat != null && stat.answered > 0;
+              return AppCard(
                 margin: EdgeInsets.fromLTRB(depth * 20.0, 4, 0, 4),
-                child: ListTile(
-                  title: Text(s.title),
-                  subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('$count questions${stat != null && stat.answered > 0 ? ' · ${stat.percent.round()}% correct' : ''}'),
-                    if (stat != null && stat.answered > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: LinearProgressIndicator(
-                          value: stat.percent / 100,
-                          color: stat.percent >= 60 ? scheme.correct : scheme.wrong,
-                          borderRadius: BorderRadius.circular(4),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                onPress: count == 0 ? null : () => openPractice(context, bankId, section: s.id),
+                semanticsLabel: s.title,
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(s.title, style: type.md.copyWith(fontWeight: FontWeight.w600, color: c.text)),
+                      const SizedBox(height: 2),
+                      Text('$count questions${tried ? ' · ${stat.percent.round()}% correct' : ''}',
+                          style: type.sm.copyWith(color: c.mutedText)),
+                      if (tried)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: ProgressBar(value: stat.percent / 100, colour: stat.percent >= 60 ? c.correct : c.wrong),
                         ),
-                      ),
-                  ]),
-                  trailing: const Icon(Icons.play_arrow),
-                  onTap: count == 0 ? null : () => openPractice(context, bankId, section: s.id),
-                ),
+                    ]),
+                  ),
+                  const SizedBox(width: 12),
+                  Icon(FLucideIcons.play, color: count == 0 ? c.disabled : c.primaryText),
+                ]),
               );
             }),
         ],

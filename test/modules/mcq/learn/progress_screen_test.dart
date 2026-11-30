@@ -20,6 +20,7 @@ void main() {
     await settle(tester);
     expect(find.text('1 of 4 questions answered correctly at least once'), findsOneWidget);
     expect(find.text('Sit a mock test to see your scores here.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Automatic disconnection'), 200);
     expect(find.text('Automatic disconnection'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Practice run'), 200);
     expect(find.text('Practice run'), findsOneWidget);

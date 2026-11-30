@@ -1,15 +1,19 @@
 import 'package:bank_format/bank_format.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:io';
 
+import '../../../core/app_theme.dart';
 import '../../../core/clock.dart';
 import '../../../core/layout.dart';
 import '../../../core/settings.dart';
+import '../../../core/widgets/app_page.dart';
+import '../../../core/widgets/dialogs.dart';
 import '../data/bank_store.dart';
 import '../data/progress_backup.dart';
 import '../data/progress_db.dart';
@@ -31,8 +35,8 @@ class McqSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final banks = ref.watch(banksProvider).value ?? const <Bank>[];
-    return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+    return AppPage(
+      title: 'Settings',
       body: ListenableBuilder(
         listenable: settings,
         builder: (context, _) => ListView(
@@ -41,63 +45,54 @@ class McqSettingsScreen extends ConsumerWidget {
             const SectionHeading('Look and feel', first: true),
             const ThemePicker(),
             const SizedBox(height: 16),
-            SegmentedButton<ThemeMode>(
-              segments: const [
-                ButtonSegment(value: ThemeMode.system, label: Text('System')),
-                ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-                ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
-              ],
-              selected: {settings.themeMode},
-              showSelectedIcon: false,
-              onSelectionChanged: (v) => settings.setThemeMode(v.first),
-            ),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Vibrate on answer'),
+            FSwitch(
+              label: const Text('Vibrate on answer'),
+              semanticsLabel: 'Vibrate on answer',
               value: settings.haptics,
-              onChanged: settings.setHaptics,
+              onChange: settings.setHaptics,
             ),
             const SectionHeading('Banks shown'),
-            Card(
-              child: Column(children: [
+            AppCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 for (final b in banks)
-                  CheckboxListTile(
-                    title: Text(b.meta.title),
-                    value: !settings.hiddenBankIds.contains(b.meta.id),
-                    onChanged: (show) {
-                      final hidden = {...settings.hiddenBankIds};
-                      show == true ? hidden.remove(b.meta.id) : hidden.add(b.meta.id);
-                      settings.setHiddenBankIds(hidden);
-                    },
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: FCheckbox(
+                      label: Text(b.meta.title),
+                      semanticsLabel: b.meta.title,
+                      value: !settings.hiddenBankIds.contains(b.meta.id),
+                      onChange: (show) {
+                        final hidden = {...settings.hiddenBankIds};
+                        show ? hidden.remove(b.meta.id) : hidden.add(b.meta.id);
+                        settings.setHiddenBankIds(hidden);
+                      },
+                    ),
                   ),
               ]),
             ),
             const BankSourceSettings(),
             const SectionHeading('Progress backup'),
-            Card(
-              child: Column(children: [
-                ListTile(
-                  leading: const Icon(Icons.upload_file),
+            FTileGroup(
+              children: [
+                FTile(
+                  prefix: const Icon(FLucideIcons.upload),
                   title: const Text('Export progress'),
                   subtitle: const Text('Save your scores and history to a file'),
-                  onTap: () => _export(context, ref),
+                  onPress: () => _export(context, ref),
                 ),
-                const Divider(indent: 16, endIndent: 16),
-                ListTile(
-                  leading: const Icon(Icons.download),
+                FTile(
+                  prefix: const Icon(FLucideIcons.download),
                   title: const Text('Import progress'),
                   subtitle: const Text('Replace this device’s scores and history from a file'),
-                  onTap: () => _import(context, ref),
+                  onPress: () => _import(context, ref),
                 ),
-                const Divider(indent: 16, endIndent: 16),
-                ListTile(
-                  leading: const Icon(Icons.report_outlined),
+                FTile(
+                  prefix: const Icon(FLucideIcons.messageSquareWarning),
                   title: const Text('Reported problems'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/mcq/reports'),
+                  suffix: const Icon(FLucideIcons.chevronRight),
+                  onPress: () => context.push('/mcq/reports'),
                 ),
-              ]),
+              ],
             ),
           ],
         ),
@@ -117,26 +112,21 @@ class McqSettingsScreen extends ConsumerWidget {
     final picked = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['zip']);
     final path = picked?.path;
     if (path == null || !context.mounted) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Import progress?'),
-        content: const Text('This replaces all your scores and history on this device. Continue?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Replace')),
-        ],
-      ),
+    final ok = await confirmDialog(
+      context,
+      title: 'Import progress?',
+      body: 'This replaces all your scores and history on this device. Continue?',
+      confirm: 'Replace',
+      destructive: true,
     );
-    if (ok != true || !context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
+    if (!ok || !context.mounted) return;
     try {
       await _backup(ref).import(File(path));
       ref.invalidate(openSessionProvider);
       ref.invalidate(bankStatsProvider);
-      messenger.showSnackBar(const SnackBar(content: Text('Progress restored')));
+      if (context.mounted) showToast(context, 'Progress restored');
     } on BackupFormatException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      if (context.mounted) showToast(context, e.message);
     }
   }
 }
@@ -148,17 +138,22 @@ class ReportsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final reports = ref.watch(_reportsProvider).value ?? const <Report>[];
-    return Scaffold(
-      appBar: AppBar(title: const Text('Reported problems')),
+    final c = context.colours;
+    return AppPage(
+      title: 'Reported problems',
       body: reports.isEmpty
-          ? const Center(child: Text('No reports yet.'))
+          ? Center(child: Text('No reports yet.', style: TextStyle(color: c.mutedText)))
           : ListView(padding: pagePadding(context), children: [
-              for (final r in reports)
-                ListTile(
-                  leading: const Icon(Icons.report_outlined),
-                  title: Text(r.note),
-                  subtitle: Text('${r.bankId} · ${r.questionId}'),
-                ),
+              FTileGroup(
+                children: [
+                  for (final r in reports)
+                    FTile(
+                      prefix: const Icon(FLucideIcons.messageSquareWarning),
+                      title: Text(r.note),
+                      subtitle: Text('${r.bankId} · ${r.questionId}'),
+                    ),
+                ],
+              ),
             ]),
     );
   }

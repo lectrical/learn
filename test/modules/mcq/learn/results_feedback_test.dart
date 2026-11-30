@@ -40,7 +40,7 @@ String markOf(WidgetTester tester, int n) => tester
     .join(' ');
 
 void main() {
-  for (final (name, size) in [('phone', const Size(390, 844)), ('window', const Size(1280, 800))]) {
+  for (final (name, size) in [('phone', const Size(390, 844)), ('narrow', const Size(320, 640)), ('window', const Size(1280, 800))]) {
     testWidgets('results show question feedback by section ($name)', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;

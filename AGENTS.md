@@ -15,7 +15,8 @@ Build plan: `docs/superpowers/plans/2026-11-29-lectrical-learn-v1.md`
 
 ```
 packages/bank_format/   pure Dart: bank models, YAML parsing, validation, writer, CLI
-lib/core/               app shell: theme, router, settings, home screen
+lib/core/               app shell: Aura themes, router, settings, home screen
+lib/core/widgets/       shared forui building blocks (page, cards, dialogs, menus)
 lib/modules/            learning modules (one folder each) + registry.dart
 lib/modules/mcq/        the multiple-choice module
   data/                 banks on disk, phone updates, progress database
@@ -45,7 +46,13 @@ Modules never import each other's internals. They may read the
 ## Rules
 
 - Keep code plain and readable; the owner maintains it. Drift is the only code generation.
-- Import Material widgets from `package:material_ui/material_ui.dart`, not `package:flutter/material.dart` (deprecated since Flutter 3.47).
+- Build screens with forui (`package:forui/forui.dart`): `AppPage`, `AppCard` and the other
+  shared widgets in `lib/core/widgets/`, and `confirmDialog`/`textDialog` for dialogs.
+  `test/core/no_material_test.dart` fails if a Material widget creeps back in.
+- Colours come from the Aura palette (`lib/core/aura.dart`), read with `context.colours`.
+  Every text colour must stay readable: `test/core/themes_test.dart` checks 4.5:1 contrast.
+- Material is only plumbing (`MaterialApp`, and packages that need it). Import it from
+  `package:material_ui/material_ui.dart`, never `package:flutter/material.dart` (deprecated since Flutter 3.47).
 - Write a failing test first, then the code.
 - Use only plugins that support Android, iOS and Windows, or keep a Windows-only
   plugin inside `lib/modules/mcq/author/`.

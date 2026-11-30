@@ -4,10 +4,7 @@ import 'package:bank_format/bank_format.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lectrical_learn/core/router.dart';
 import 'package:lectrical_learn/core/settings.dart';
-import 'package:lectrical_learn/core/theme.dart';
-import 'package:lectrical_learn/modules/registry.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,10 +25,7 @@ Future<String> pumpAuthor(WidgetTester tester) async {
   });
   await tester.pumpWidget(ProviderScope(
     overrides: [settingsProvider.overrideWithValue(settings!)],
-    child: MaterialApp.router(
-      theme: lightTheme(appSeed),
-      routerConfig: buildRouter(availableModules(), initialLocation: '/mcq/author'),
-    ),
+    child: themedRouterApp(settings, '/mcq/author'),
   ));
   for (var i = 0; i < 6 && find.text('New bank').evaluate().isEmpty; i++) {
     await settle(tester, rounds: 60);
@@ -49,7 +43,7 @@ void main() {
     final repo = await pumpAuthor(tester);
     await tester.tap(find.text(part6));
     await settle(tester, rounds: 60);
-    await tester.tap(find.byTooltip('New question (Ctrl+N)'));
+    await tester.tap(find.bySemanticsLabel('New question (Ctrl+N)'));
     await settle(tester, rounds: 60);
     await tester.enterText(find.byKey(const Key('q-text')), 'Which test needs the supply on?');
     await tester.enterText(find.byKey(const Key('answer-0')), 'Earth fault loop impedance');
@@ -69,7 +63,7 @@ void main() {
     expect(qs.length, 2);
     expect(qs.last.question, 'Which test needs the supply on?');
     expect(qs.last.correctAnswer.text, 'Earth fault loop impedance');
-    expect(tester.widget<TextField>(find.byKey(const Key('q-text'))).controller!.text, isEmpty);
+    expect(tester.widget<EditableText>(find.descendant(of: find.byKey(const Key('q-text')), matching: find.byType(EditableText))).controller.text, isEmpty);
     expect(find.text('New question in $part6'), findsOneWidget);
   });
 
@@ -77,7 +71,7 @@ void main() {
     final repo = await pumpAuthor(tester);
     await tester.tap(find.text(part6));
     await settle(tester, rounds: 60);
-    await tester.tap(find.byTooltip('New question (Ctrl+N)'));
+    await tester.tap(find.bySemanticsLabel('New question (Ctrl+N)'));
     await settle(tester, rounds: 60);
     await tester.enterText(find.byKey(const Key('q-text')), 'Half-written question');
     await tester.pump(const Duration(seconds: 1));
@@ -113,6 +107,29 @@ void main() {
     expect(find.text('Move them to…'), findsOneWidget);
   });
 
+  testWidgets('dialogs close on Escape and confirm on Enter', (tester) async {
+    await pumpAuthor(tester);
+    Future<void> openDeleteDialog() async {
+      await tester.tap(find.byKey(const Key('section-menu-part-6')));
+      await settle(tester, rounds: 60);
+      await tester.tap(find.text('Delete'));
+      await settle(tester, rounds: 60);
+      expect(find.text('This section still has questions'), findsOneWidget);
+    }
+
+    await openDeleteDialog();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester, rounds: 60);
+    expect(find.text('This section still has questions'), findsNothing);
+    expect(find.text('Choose a section'), findsNothing);
+
+    await openDeleteDialog();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester, rounds: 60);
+    expect(find.text('This section still has questions'), findsNothing);
+    expect(find.text('Choose a section'), findsOneWidget);
+  });
+
   testWidgets('phone preview shows the question as a learner sees it', (tester) async {
     await pumpAuthor(tester);
     await tester.tap(find.text(part6));
@@ -123,5 +140,40 @@ void main() {
     await settle(tester, rounds: 60);
     expect(find.text('Your answer'), findsOneWidget);
     expect(find.text('Correct answer'), findsOneWidget);
+  });
+
+  testWidgets('papers sharing an id in a hand-edited tests.yaml still open', (tester) async {
+    tester.view.physicalSize = const Size(1500, 950);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = copyRepo();
+    File(p.join(repo, 'banks', 'bs7671', 'tests.yaml')).writeAsStringSync(
+      '''
+tests:
+  - id: same
+    title: First paper
+    time_limit_minutes: 30
+    pass_mark_percent: 60
+    sections: []
+  - id: same
+    title: Second paper
+    time_limit_minutes: 30
+    pass_mark_percent: 60
+    sections: []
+''',
+    );
+    final settings = (await tester.runAsync(() async {
+      SharedPreferences.setMockInitialValues({'localBanksPath': repo});
+      return SettingsRepository(await SharedPreferences.getInstance(), MemorySecretStore());
+    }))!;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [settingsProvider.overrideWithValue(settings)],
+      child: themedRouterApp(settings, '/mcq/author/tests/bs7671'),
+    ));
+    for (var i = 0; i < 6 && find.text('Title').evaluate().isEmpty; i++) {
+      await settle(tester, rounds: 60);
+    }
+    expect(tester.takeException(), isNull);
+    expect(find.text('Title'), findsNWidgets(2));
   });
 }

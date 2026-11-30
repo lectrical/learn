@@ -1,8 +1,11 @@
 import 'dart:io';
 
+import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_theme.dart';
+import '../../core/widgets/app_page.dart';
 import '../module.dart';
 import 'author/author_shell.dart';
 import 'author/bank_settings_screen.dart';
@@ -32,7 +35,7 @@ class McqModule extends LearningModule {
   String get title => 'Multiple choice';
 
   @override
-  IconData get icon => Icons.quiz;
+  IconData get icon => FLucideIcons.listChecks;
 
   @override
   Color get colour => const Color(0xFFF5A623);
@@ -95,21 +98,36 @@ class McqModule extends LearningModule {
 
   @override
   Widget homeTile(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      child: ListTile(
-        leading: CircleAvatar(backgroundColor: colour, foregroundColor: Colors.black, child: Icon(icon)),
-        title: Text(title),
-        subtitle: Text('Practice and mock tests', style: TextStyle(color: scheme.onSurfaceVariant)),
-        trailing: authorAvailable
-            ? TextButton.icon(
-                onPressed: () => context.go('/mcq/author'),
-                icon: const Icon(Icons.edit_note),
-                label: const Text('Author'),
-              )
-            : const Icon(Icons.chevron_right),
-        onTap: () => context.go('/mcq'),
-      ),
+    final c = context.colours;
+    final type = context.theme.typography.body;
+    return AppCard(
+      onPress: () => context.go('/mcq'),
+      semanticsLabel: title,
+      child: Row(children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(color: c.flag, shape: BoxShape.circle),
+          child: Icon(icon, color: c.onStatus),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: type.lg.copyWith(fontWeight: FontWeight.w600, color: c.text)),
+            Text('Practice and mock tests', style: type.sm.copyWith(color: c.mutedText)),
+          ]),
+        ),
+        if (authorAvailable)
+          FButton(
+            variant: .ghost,
+            mainAxisSize: MainAxisSize.min,
+            onPress: () => context.go('/mcq/author'),
+            prefix: const Icon(FLucideIcons.squarePen),
+            child: const Text('Author'),
+          )
+        else
+          Icon(FLucideIcons.chevronRight, color: c.mutedText),
+      ]),
     );
   }
 }

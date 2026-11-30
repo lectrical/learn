@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/app_theme.dart';
 import '../../../core/layout.dart';
 import '../../../core/settings.dart';
 import '../data/bank_store.dart';
@@ -75,62 +77,56 @@ class _BankSourceSettingsState extends ConsumerState<BankSourceSettings> {
   @override
   Widget build(BuildContext context) {
     final last = _settings.lastUpdateCheck?.toLocal();
+    final c = context.colours;
+    final type = context.theme.typography.body;
     String two(int v) => v.toString().padLeft(2, '0');
-    return Padding(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SectionHeading('Question banks'),
-          TextField(
-            controller: _repo,
-            decoration: const InputDecoration(labelText: 'GitHub repo (owner/name)', border: OutlineInputBorder()),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _branch,
-            decoration: const InputDecoration(labelText: 'Branch', border: OutlineInputBorder()),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _token,
-            obscureText: true,
-            decoration: InputDecoration(
-              labelText: 'Access token (only for a private repo)',
-              helperText: _hasToken ? 'A token is saved' : null,
-              border: const OutlineInputBorder(),
-              suffixIcon: _hasToken
-                  ? IconButton(
-                      tooltip: 'Remove token',
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () async {
-                        await _settings.writeToken(TokenKind.phoneRead, null);
-                        setState(() => _hasToken = false);
-                      },
-                    )
-                  : null,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeading('Question banks'),
+        FTextField(control: .managed(controller: _repo), label: const Text('GitHub repo (owner/name)')),
+        const SizedBox(height: 12),
+        FTextField(control: .managed(controller: _branch), label: const Text('Branch')),
+        const SizedBox(height: 12),
+        FTextField(
+          control: .managed(controller: _token),
+          obscureText: true,
+          label: const Text('Access token (only for a private repo)'),
+          description: _hasToken ? const Text('A token is saved') : null,
+        ),
+        if (_hasToken)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FButton(
+              variant: .ghost,
+              size: .sm,
+              mainAxisSize: MainAxisSize.min,
+              semanticsLabel: 'Remove token',
+              onPress: () async {
+                await _settings.writeToken(TokenKind.phoneRead, null);
+                setState(() => _hasToken = false);
+              },
+              prefix: const Icon(FLucideIcons.trash2),
+              child: const Text('Remove token'),
             ),
           ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: _busy ? null : _update,
-            icon: _busy
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.sync),
-            label: const Text('Update banks'),
-          ),
-          if (last != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                'Last checked ${two(last.day)}/${two(last.month)}/${last.year} ${two(last.hour)}:${two(last.minute)}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+        const SizedBox(height: 12),
+        FButton(
+          onPress: _busy ? null : _update,
+          prefix: _busy ? const FCircularProgress(size: .sm) : const Icon(FLucideIcons.refreshCw),
+          child: const Text('Update banks'),
+        ),
+        if (last != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Last checked ${two(last.day)}/${two(last.month)}/${last.year} ${two(last.hour)}:${two(last.minute)}',
+              style: type.sm.copyWith(color: c.mutedText),
             ),
-          for (final m in _messages)
-            Padding(padding: const EdgeInsets.only(top: 6), child: Text(m)),
-        ],
-      ),
+          ),
+        for (final m in _messages)
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text(m, style: type.md.copyWith(color: c.text))),
+      ],
     );
   }
 }

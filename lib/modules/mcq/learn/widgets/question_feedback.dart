@@ -1,6 +1,7 @@
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/theme.dart';
+import '../../../../core/app_theme.dart';
 import '../../engine/scoring.dart';
 
 /// "Question feedback" like an exam feedback sheet: one row per section, a
@@ -19,37 +20,34 @@ class QuestionFeedback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
+    final c = context.colours;
+    final label = context.theme.typography.body.sm.copyWith(fontWeight: FontWeight.w600, color: c.text);
     return LayoutBuilder(builder: (context, constraints) {
       final wide = constraints.maxWidth >= 600;
-      final rows = <Widget>[
-        for (final (i, g) in groups.indexed) ...[
-          if (i > 0) Divider(height: 1, color: scheme.outlineVariant),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: wide ? _wideRow(context, g) : _narrowRow(context, g),
-          ),
-        ],
-      ];
-      return Card(
+      return FCard(
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              color: scheme.surfaceContainerHigh,
+              color: c.selected,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: wide
                   ? Row(children: [
-                      SizedBox(width: 200, child: Text('Section', style: text.labelLarge)),
+                      SizedBox(width: 200, child: Text('Section', style: label)),
                       const SizedBox(width: 16),
-                      Expanded(child: Text('Question feedback', style: text.labelLarge)),
-                      SizedBox(width: 64, child: Text('Score', style: text.labelLarge, textAlign: TextAlign.end)),
+                      Expanded(child: Text('Question feedback', style: label)),
+                      SizedBox(width: 64, child: Text('Score', style: label, textAlign: TextAlign.end)),
                     ])
-                  : Text('Question feedback', style: text.labelLarge),
+                  : Text('Question feedback', style: label),
             ),
-            ...rows,
+            for (final (i, g) in groups.indexed) ...[
+              if (i > 0) Container(height: 1, color: c.border),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: wide ? _wideRow(context, g) : _narrowRow(context, g),
+              ),
+            ],
           ],
         ),
       );
@@ -62,28 +60,34 @@ class QuestionFeedback extends StatelessWidget {
         children: [for (final q in g.questions) _MarkChip(mark: q, onTap: () => onTap(q.number))],
       );
 
-  Widget _wideRow(BuildContext context, FeedbackGroup g) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(width: 200, child: Text(titleOf(g.sectionId), style: Theme.of(context).textTheme.bodyMedium)),
-          const SizedBox(width: 16),
-          Expanded(child: _chips(g)),
-          SizedBox(width: 64, child: Text(formatPercent(g.score.percent), textAlign: TextAlign.end)),
-        ],
-      );
+  Widget _wideRow(BuildContext context, FeedbackGroup g) {
+    final style = context.theme.typography.body.sm.copyWith(color: context.colours.text);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(width: 200, child: Text(titleOf(g.sectionId), style: style)),
+        const SizedBox(width: 16),
+        Expanded(child: _chips(g)),
+        SizedBox(width: 64, child: Text(formatPercent(g.score.percent), style: style, textAlign: TextAlign.end)),
+      ],
+    );
+  }
 
-  Widget _narrowRow(BuildContext context, FeedbackGroup g) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: Text(titleOf(g.sectionId), style: Theme.of(context).textTheme.bodyMedium)),
-            const SizedBox(width: 12),
-            Text(formatPercent(g.score.percent)),
-          ]),
-          const SizedBox(height: 10),
-          _chips(g),
-        ],
-      );
+  Widget _narrowRow(BuildContext context, FeedbackGroup g) {
+    final style = context.theme.typography.body.sm.copyWith(color: context.colours.text);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Text(titleOf(g.sectionId), style: style)),
+          const SizedBox(width: 12),
+          Text(formatPercent(g.score.percent), style: style.copyWith(fontWeight: FontWeight.w600)),
+        ]),
+        const SizedBox(height: 10),
+        _chips(g),
+      ],
+    );
+  }
 }
 
 /// "100%", "66.7%": one decimal place only when it isn't a whole number.
@@ -97,8 +101,9 @@ class _MarkChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final border = BorderSide(color: scheme.outline);
+    final c = context.colours;
+    final style = context.theme.typography.body.sm.copyWith(color: c.text);
+    final border = BorderSide(color: c.border);
     Widget cell(Widget child, {bool last = false}) => Container(
           constraints: const BoxConstraints(minWidth: 34),
           height: 32,
@@ -111,18 +116,20 @@ class _MarkChip extends StatelessWidget {
       button: true,
       label: 'Question ${mark.number}: ${mark.correct ? 'right' : 'wrong'}',
       excludeSemantics: true,
-      child: Material(
+      child: FTappable(
         key: Key('feedback-${mark.number}'),
-        color: scheme.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6), side: border),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
+        onPress: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            color: c.card,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.fromBorderSide(border),
+          ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            cell(Text('${mark.number}')),
-            cell(Text(mark.correct ? '1/1' : '0/1')),
+            cell(Text('${mark.number}', style: style)),
+            cell(Text(mark.correct ? '1/1' : '0/1', style: style)),
             cell(
-              Icon(mark.correct ? Icons.check : Icons.close, size: 18, color: mark.correct ? scheme.correct : scheme.wrong),
+              Icon(mark.correct ? FLucideIcons.check : FLucideIcons.x, size: 18, color: mark.correct ? c.correct : c.wrong),
               last: true,
             ),
           ]),

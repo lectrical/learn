@@ -35,7 +35,7 @@ void main() {
     await pumpAuthor(tester);
     await tester.tap(find.text(part6));
     await settle(tester, rounds: 60);
-    await tester.tap(find.byTooltip('New question (Ctrl+N)'));
+    await tester.tap(find.bySemanticsLabel('New question (Ctrl+N)'));
     await settle(tester, rounds: 60);
     await tester.enterText(find.byKey(const Key('q-text')), 'Half written');
     await tester.pump(const Duration(milliseconds: 100));
@@ -44,7 +44,7 @@ void main() {
     expect(find.text('Discard changes?'), findsOneWidget);
     await tester.tap(find.text('Keep editing'));
     await settle(tester, rounds: 60);
-    expect(tester.widget<TextField>(find.byKey(const Key('q-text'))).controller!.text, 'Half written');
+    expect(tester.widget<EditableText>(find.descendant(of: find.byKey(const Key('q-text')), matching: find.byType(EditableText))).controller.text, 'Half written');
   });
 
   testWidgets('I3: typing during a save is not overwritten', (tester) async {
@@ -56,7 +56,7 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.enterText(find.byKey(const Key('q-text')), 'Second version?'); // typed while saving
     await settle(tester, rounds: 60);
-    expect(tester.widget<TextField>(find.byKey(const Key('q-text'))).controller!.text, 'Second version?');
+    expect(tester.widget<EditableText>(find.descendant(of: find.byKey(const Key('q-text')), matching: find.byType(EditableText))).controller.text, 'Second version?');
     await tester.pump(const Duration(seconds: 1));
     await settle(tester, rounds: 60);
     expect((await part6Questions(tester, repo)).single.question, 'Second version?');
@@ -69,7 +69,7 @@ void main() {
     await settle(tester, rounds: 60);
     await tester.tap(find.text(part6));
     await settle(tester, rounds: 60);
-    await tester.tap(find.byTooltip('New question (Ctrl+N)'));
+    await tester.tap(find.bySemanticsLabel('New question (Ctrl+N)'));
     await settle(tester, rounds: 60);
     await tester.enterText(find.byKey(const Key('q-text')), 'New?');
     await tester.enterText(find.byKey(const Key('answer-0')), 'Yes');

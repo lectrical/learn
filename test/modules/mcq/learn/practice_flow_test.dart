@@ -1,5 +1,6 @@
 import 'package:bank_format/bank_format.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forui/forui.dart';
 import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
 import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
 import 'package:lectrical_learn/modules/mcq/learn/widgets/answer_card.dart';
@@ -58,8 +59,8 @@ void main() {
     await settle(tester);
     expect(find.text('Your answer'), findsOneWidget);
     expect(find.text('Correct answer'), findsOneWidget);
-    expect(find.descendant(of: find.byType(AnswerCard), matching: find.byIcon(Icons.cancel)), findsOneWidget);
-    expect(find.descendant(of: find.byType(AnswerCard), matching: find.byIcon(Icons.check_circle)), findsOneWidget);
+    expect(find.descendant(of: find.byType(AnswerCard), matching: find.byIcon(FLucideIcons.circleX)), findsOneWidget);
+    expect(find.descendant(of: find.byType(AnswerCard), matching: find.byIcon(FLucideIcons.circleCheck)), findsOneWidget);
   });
 
   testWidgets('finishing goes to results with score', (tester) async {
@@ -70,7 +71,7 @@ void main() {
     await settle(tester);
     await tapVisible(tester, find.text('0.4${nbsp}s'));
     await settle(tester);
-    await tapVisible(tester, find.widgetWithText(FilledButton, 'Finish'));
+    await tapVisible(tester, find.widgetWithText(FButton, 'Finish'));
     await settle(tester);
     expect(find.text('1 / 1 (100.0%)'), findsOneWidget);
   });
@@ -81,8 +82,8 @@ void main() {
     await tester.pumpWidget(h.app('/mcq/bank/bs7671/practice?filter=bookmarked'));
     await settle(tester);
     expect(find.text('No questions match these choices'), findsOneWidget);
-    final start = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Start'));
-    expect(start.onPressed, isNull);
+    final start = tester.widget<FButton>(find.widgetWithText(FButton, 'Start'));
+    expect(start.onPress, isNull);
   });
 
   testWidgets('shortfall warning shown', (tester) async {
@@ -94,13 +95,27 @@ void main() {
     expect(find.text('Only 4 available — the session will have 4 questions'), findsOneWidget);
   });
 
+  testWidgets('a bookmarked question shows a different icon, not just a colour', (tester) async {
+    usePhoneScreen(tester);
+    final h = (await tester.runAsync(Harness.create))!;
+    final id = await tester.runAsync(() => startPractice(h, ['q-7f3a2c9e']));
+    await tester.pumpWidget(h.app('/mcq/session/$id'));
+    await settle(tester);
+    expect(find.byIcon(FLucideIcons.bookmark), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Bookmark'));
+    await settle(tester);
+    expect(find.byIcon(FLucideIcons.bookmarkCheck), findsOneWidget);
+    expect(find.bySemanticsLabel('Remove bookmark'), findsOneWidget);
+    await unmount(tester);
+  });
+
   testWidgets('pause then leave shows continue card on home', (tester) async {
     usePhoneScreen(tester);
     final h = (await tester.runAsync(Harness.create))!;
     final id = await tester.runAsync(() => startPractice(h, ['q-7f3a2c9e', 'q-aa11bb22']));
     await tester.pumpWidget(h.app('/mcq/session/$id'));
     await settle(tester);
-    await tapVisible(tester, find.byTooltip('Pause'));
+    await tapVisible(tester, find.bySemanticsLabel('Pause'));
     await settle(tester);
     expect(find.text('Paused'), findsOneWidget);
     await tapVisible(tester, find.text('Leave and resume later'));
