@@ -43,7 +43,7 @@ void main() {
     final repo = await pumpAuthor(tester);
     await tester.tap(find.text(part6));
     await settle(tester, rounds: 60);
-    await tester.tap(find.byTooltip('New question (Ctrl+N)'));
+    await tester.tap(find.bySemanticsLabel('New question (Ctrl+N)'));
     await settle(tester, rounds: 60);
     await tester.enterText(find.byKey(const Key('q-text')), 'Which test needs the supply on?');
     await tester.enterText(find.byKey(const Key('answer-0')), 'Earth fault loop impedance');
@@ -63,7 +63,7 @@ void main() {
     expect(qs.length, 2);
     expect(qs.last.question, 'Which test needs the supply on?');
     expect(qs.last.correctAnswer.text, 'Earth fault loop impedance');
-    expect(tester.widget<TextField>(find.byKey(const Key('q-text'))).controller!.text, isEmpty);
+    expect(tester.widget<EditableText>(find.descendant(of: find.byKey(const Key('q-text')), matching: find.byType(EditableText))).controller.text, isEmpty);
     expect(find.text('New question in $part6'), findsOneWidget);
   });
 
@@ -71,7 +71,7 @@ void main() {
     final repo = await pumpAuthor(tester);
     await tester.tap(find.text(part6));
     await settle(tester, rounds: 60);
-    await tester.tap(find.byTooltip('New question (Ctrl+N)'));
+    await tester.tap(find.bySemanticsLabel('New question (Ctrl+N)'));
     await settle(tester, rounds: 60);
     await tester.enterText(find.byKey(const Key('q-text')), 'Half-written question');
     await tester.pump(const Duration(seconds: 1));
@@ -105,6 +105,29 @@ void main() {
     await settle(tester, rounds: 60);
     expect(find.text('This section still has questions'), findsOneWidget);
     expect(find.text('Move them to…'), findsOneWidget);
+  });
+
+  testWidgets('dialogs close on Escape and confirm on Enter', (tester) async {
+    await pumpAuthor(tester);
+    Future<void> openDeleteDialog() async {
+      await tester.tap(find.byKey(const Key('section-menu-part-6')));
+      await settle(tester, rounds: 60);
+      await tester.tap(find.text('Delete'));
+      await settle(tester, rounds: 60);
+      expect(find.text('This section still has questions'), findsOneWidget);
+    }
+
+    await openDeleteDialog();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester, rounds: 60);
+    expect(find.text('This section still has questions'), findsNothing);
+    expect(find.text('Choose a section'), findsNothing);
+
+    await openDeleteDialog();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester, rounds: 60);
+    expect(find.text('This section still has questions'), findsNothing);
+    expect(find.text('Choose a section'), findsOneWidget);
   });
 
   testWidgets('phone preview shows the question as a learner sees it', (tester) async {

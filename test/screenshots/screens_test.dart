@@ -391,31 +391,53 @@ void main() {
     });
   }
 
-  testWidgets('window author screens', skip: skip, (tester) async {
-    await shoot(
-      tester,
-      'window-20-author',
-      location: '/mcq/author',
-      size: const Size(1500, 900),
-      act: (t) async {
-        await t.tap(find.text('Part 4 — Protection for safety'));
-        await settle(t, rounds: 40);
-        await t.tap(find.textContaining('maximum disconnection time for a 230 V').first);
-      },
-    );
-    await shoot(
-      tester,
-      'window-21-author-small',
-      location: '/mcq/author',
-      size: window,
-      act: (t) async {
-        await t.tap(find.text('Part 4 — Protection for safety'));
-        await settle(t, rounds: 40);
-        await t.tap(find.textContaining('maximum disconnection time for a 230 V').first);
-      },
-    );
-    await shoot(tester, 'window-22-publishing-settings', location: '/mcq/author/publishing', size: window);
-    await shoot(tester, 'window-23-tests-editor', location: '/mcq/author/tests/sample-electrical', size: window);
-    await shoot(tester, 'window-24-bank-settings', location: '/mcq/author/bank/sample-electrical', size: window);
-  });
+  for (final palette in [auraDark, auraSoft, auraLight]) {
+    testWidgets('window author screens in ${palette.name}', skip: skip, (tester) async {
+      await shoot(
+        tester,
+        '${palette.id}-window-20-author',
+        location: '/mcq/author',
+        size: const Size(1500, 900),
+        palette: palette,
+        act: (t) async {
+          await t.tap(find.text('Part 4 — Protection for safety'));
+          await settle(t, rounds: 40);
+          await t.tap(find.textContaining('maximum disconnection time for a 230 V').first);
+        },
+      );
+      await shoot(
+        tester,
+        '${palette.id}-window-21-author-small',
+        location: '/mcq/author',
+        size: window,
+        palette: palette,
+        act: (t) async {
+          await t.tap(find.text('Part 4 — Protection for safety'));
+          await settle(t, rounds: 40);
+          await t.tap(find.textContaining('maximum disconnection time for a 230 V').first);
+        },
+      );
+      await shoot(
+        tester,
+        '${palette.id}-window-22-publishing-settings',
+        location: '/mcq/author/publishing',
+        size: window,
+        palette: palette,
+      );
+      await shoot(
+        tester,
+        '${palette.id}-window-23-tests-editor',
+        location: '/mcq/author/tests/sample-electrical',
+        size: window,
+        palette: palette,
+      );
+      await shoot(
+        tester,
+        '${palette.id}-window-24-bank-settings',
+        location: '/mcq/author/bank/sample-electrical',
+        size: window,
+        palette: palette,
+      );
+    });
+  }
 }

@@ -7,9 +7,14 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../core/app_theme.dart';
+import '../../../core/widgets/app_page.dart';
+import '../../../core/widgets/dialogs.dart';
+import '../learn/widgets/panels.dart';
 import 'author_controller.dart';
 import 'bank_editor.dart';
 import 'image_import.dart';
@@ -48,6 +53,11 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
   bool _previewExplanation = false;
   bool _dirty = false;
   String? _status;
+
+  /// The draft as last seen, so cursor moves and the code filling the fields
+  /// don't count as edits.
+  Question? _seen;
+  bool _filling = false;
   Timer? _autosave;
 
   late final AuthorController _controller = ref.read(authorControllerProvider.notifier);
@@ -67,18 +77,14 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
     if (!_dirty) return true;
     if (_problems(_draft()).isEmpty) return _save();
     if (!mounted) return true;
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Discard changes?'),
-        content: const Text("This question has problems, so it can't be saved yet."),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep editing')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Discard')),
-        ],
-      ),
+    return confirmDialog(
+      context,
+      title: 'Discard changes?',
+      body: "This question has problems, so it can't be saved yet.",
+      cancel: 'Keep editing',
+      confirm: 'Discard',
+      destructive: true,
     );
-    return discard == true;
   }
 
   @override
@@ -101,6 +107,7 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
   }
 
   void _fill(Question? q) {
+    _filling = true;
     _id = q?.id ?? '';
     _sectionId = q?.sectionId ?? widget.sectionId;
     _text.text = q?.question ?? '';
@@ -123,6 +130,14 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
     _image = q?.image;
     _dirty = false;
     _status = null;
+    _filling = false;
+    _seen = _draft();
+  }
+
+  /// A text field changed: count it only when the question itself changed.
+  void _fieldChanged(TextEditingValue _) {
+    if (_filling || _draft() == _seen) return;
+    _changed();
   }
 
   String? _opt(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
@@ -154,6 +169,7 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
   ];
 
   void _changed() {
+    _seen = _draft();
     setState(() {
       _dirty = true;
       _status = null;
@@ -203,16 +219,20 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
       setState(() => _image = rel);
       _changed();
     } on FormatException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      if (mounted) showToast(context, e.message);
     }
   }
+
+  FTextFieldControl _field(TextEditingController c) => .managed(controller: c, onChange: _fieldChanged);
 
   @override
   Widget build(BuildContext context) {
     final draft = _draft();
     final problems = _problems(draft);
-    final scheme = Theme.of(context).colorScheme;
+    final c = context.colours;
+    final type = context.theme.typography.body;
     final sectionTitle = widget.bank.sectionById(_sectionId)?.title ?? _sectionId;
+    final label = type.sm.copyWith(fontWeight: FontWeight.w600, color: c.text);
 
     return CallbackShortcuts(
       bindings: {
@@ -238,17 +258,18 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                           Expanded(
                             child: Text(
                               _id.isEmpty ? 'New question in $sectionTitle' : 'Question $_id',
-                              style: Theme.of(context).textTheme.titleMedium,
+                              style: type.lg.copyWith(fontWeight: FontWeight.w600, color: c.text),
                             ),
                           ),
                           if (!showPreview)
-                            IconButton(
-                              tooltip: 'Phone preview',
-                              icon: const Icon(Icons.smartphone),
-                              onPressed: () => showDialog<void>(
+                            FButton.icon(
+                              variant: .ghost,
+                              semanticsLabel: 'Phone preview',
+                              onPress: () => showFDialog<void>(
                                 context: context,
-                                builder: (_) => Dialog(
-                                  child: SizedBox(
+                                builder: (context, style, animation) => FDialog(
+                                  animation: animation,
+                                  builder: (context, style) => SizedBox(
                                     width: 340,
                                     height: 680,
                                     child: Padding(
@@ -258,12 +279,14 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                                   ),
                                 ),
                               ),
+                              child: const Icon(FLucideIcons.smartphone),
                             ),
                           if (_id.isNotEmpty)
-                            IconButton(
-                              tooltip: 'Copy id',
-                              icon: const Icon(Icons.copy, size: 18),
-                              onPressed: () => Clipboard.setData(ClipboardData(text: _id)),
+                            FButton.icon(
+                              variant: .ghost,
+                              semanticsLabel: 'Copy id',
+                              onPress: () => Clipboard.setData(ClipboardData(text: _id)),
+                              child: const Icon(FLucideIcons.copy, size: 18),
                             ),
                         ],
                       ),
@@ -274,116 +297,106 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Text(
                             _status!,
-                            style: TextStyle(color: _status == 'Saved' ? scheme.primary : scheme.error),
+                            style: TextStyle(color: _status == 'Saved' ? c.correctText : c.wrongText),
                           ),
                         ),
                       if (problems.isNotEmpty)
-                        Card(
-                          color: scheme.errorContainer,
-                          child: Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                for (final m in problems) Text(m, style: TextStyle(color: scheme.onErrorContainer)),
-                              ],
-                            ),
+                        StatusBox(
+                          status: c.wrong,
+                          padding: const EdgeInsets.all(10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [for (final m in problems) Text(m)],
                           ),
                         ),
                       const SizedBox(height: 8),
-                      TextField(
+                      FTextField.multiline(
                         key: const Key('q-text'),
-                        controller: _text,
+                        control: _field(_text),
                         focusNode: _questionFocus,
                         autofocus: _id.isEmpty,
-                        maxLines: null,
-                        decoration: const InputDecoration(labelText: 'Question', border: OutlineInputBorder()),
-                        onChanged: (_) => _changed(),
+                        label: const Text('Question'),
+                        minLines: 2,
                       ),
                       const SizedBox(height: 12),
-                      _imageField(scheme),
+                      _imageField(),
                       const SizedBox(height: 12),
-                      Text('Answers (choose the correct one)', style: Theme.of(context).textTheme.labelLarge),
-                      RadioGroup<int>(
-                        groupValue: _correct,
-                        onChanged: (v) {
-                          setState(() => _correct = v);
-                          _changed();
-                        },
-                        child: Column(
-                          children: [
-                            for (var i = 0; i < _answers.length; i++)
-                              Padding(
-                                // Room for each outlined field's floating label.
-                                padding: const EdgeInsets.symmetric(vertical: 6),
-                                child: Row(
-                                  children: [
-                                    Radio<int>(key: Key('correct-$i'), value: i),
-                                    Expanded(
-                                      child: TextField(
-                                        key: Key('answer-$i'),
-                                        controller: _answers[i],
-                                        decoration: InputDecoration(
-                                          labelText: 'Answer ${String.fromCharCode(65 + i)}',
-                                          isDense: true,
-                                        ),
-                                        onChanged: (_) => _changed(),
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Move up',
-                                      icon: const Icon(Icons.arrow_upward, size: 18),
-                                      onPressed: i == 0 ? null : () => _swap(i, i - 1),
-                                    ),
-                                    IconButton(
-                                      key: Key('remove-answer-$i'),
-                                      tooltip: 'Remove answer',
-                                      icon: const Icon(Icons.close, size: 18),
-                                      onPressed: _answers.length <= 2 ? null : () => _removeAnswer(i),
-                                    ),
-                                  ],
+                      Text('Answers (choose the correct one)', style: label),
+                      for (var i = 0; i < _answers.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(
+                            children: [
+                              FRadio(
+                                key: Key('correct-$i'),
+                                semanticsLabel: 'Answer ${String.fromCharCode(65 + i)} is correct',
+                                value: _correct == i,
+                                onChange: (_) {
+                                  setState(() => _correct = i);
+                                  _changed();
+                                },
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: FTextField(
+                                  key: Key('answer-$i'),
+                                  control: _field(_answers[i]),
+                                  hint: 'Answer ${String.fromCharCode(65 + i)}',
                                 ),
                               ),
-                          ],
+                              FButton.icon(
+                                variant: .ghost,
+                                semanticsLabel: 'Move up',
+                                onPress: i == 0 ? null : () => _swap(i, i - 1),
+                                child: const Icon(FLucideIcons.arrowUp, size: 18),
+                              ),
+                              FButton.icon(
+                                key: Key('remove-answer-$i'),
+                                variant: .ghost,
+                                semanticsLabel: 'Remove answer',
+                                onPress: _answers.length <= 2 ? null : () => _removeAnswer(i),
+                                child: const Icon(FLucideIcons.x, size: 18),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
                       if (_answers.length < 6)
                         Align(
                           alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            onPressed: () {
+                          child: FButton(
+                            variant: .ghost,
+                            mainAxisSize: MainAxisSize.min,
+                            onPress: () {
                               setState(() => _answers.add(TextEditingController()));
                               _changed();
                             },
-                            icon: const Icon(Icons.add),
-                            label: const Text('Add answer'),
+                            prefix: const Icon(FLucideIcons.plus),
+                            child: const Text('Add answer'),
                           ),
                         ),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Keep answer order'),
-                        subtitle: const Text('For answers like "All of the above"'),
+                      const SizedBox(height: 8),
+                      FSwitch(
+                        label: const Text('Keep answer order'),
+                        description: const Text('For answers like "All of the above"'),
+                        semanticsLabel: 'Keep answer order',
                         value: _keepOrder,
-                        onChanged: (v) {
+                        onChange: (v) {
                           setState(() => _keepOrder = v);
                           _changed();
                         },
                       ),
-                      TextField(
-                        controller: _hint,
-                        decoration: const InputDecoration(
-                          labelText: 'Hint (practice only)',
-                          border: OutlineInputBorder(),
-                        ),
-                        onChanged: (_) => _changed(),
-                      ),
+                      const SizedBox(height: 12),
+                      FTextField(control: _field(_hint), label: const Text('Hint (practice only)')),
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          Text('Explanation', style: Theme.of(context).textTheme.labelLarge),
+                          Text('Explanation', style: label),
                           const Spacer(),
-                          TextButton(
-                            onPressed: () => setState(() => _previewExplanation = !_previewExplanation),
+                          FButton(
+                            variant: .ghost,
+                            size: .sm,
+                            mainAxisSize: MainAxisSize.min,
+                            onPress: () => setState(() => _previewExplanation = !_previewExplanation),
                             child: Text(_previewExplanation ? 'Edit' : 'Preview'),
                           ),
                         ],
@@ -392,86 +405,61 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            border: Border.all(color: scheme.outlineVariant),
-                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: c.border),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: MarkdownBody(
                             data: _explanation.text.isEmpty ? '_(no explanation)_' : _explanation.text,
+                            styleSheet: explanationStyle(context),
                           ),
                         )
                       else
-                        TextField(
-                          controller: _explanation,
-                          maxLines: null,
+                        FTextField.multiline(
+                          control: _field(_explanation),
                           minLines: 3,
-                          decoration: const InputDecoration(
-                            hintText: 'Why the answer is right. Markdown: **bold**, _italic_, lists.',
-                            border: OutlineInputBorder(),
-                          ),
-                          onChanged: (_) => _changed(),
+                          hint: 'Why the answer is right. Markdown: **bold**, _italic_, lists.',
                         ),
                       const SizedBox(height: 12),
-                      TextField(
-                        controller: _reference,
-                        decoration: const InputDecoration(
-                          labelText: 'Reference (e.g. Reg 411.3.2)',
-                          border: OutlineInputBorder(),
+                      FTextField(control: _field(_reference), label: const Text('Reference (e.g. Reg 411.3.2)')),
+                      const SizedBox(height: 12),
+                      Text('Difficulty', style: label),
+                      const SizedBox(height: 6),
+                      Wrap(spacing: 8, runSpacing: 8, children: [
+                        for (final (d, name) in const [(null, 'Not set'), (1, '1 — Easy'), (2, '2 — Medium'), (3, '3 — Hard')])
+                          ChoicePill(
+                            label: name,
+                            selected: _difficulty == d,
+                            onPress: () {
+                              setState(() => _difficulty = d);
+                              _changed();
+                            },
+                          ),
+                      ]),
+                      const SizedBox(height: 12),
+                      FSelect<String>(
+                        label: const Text('Section'),
+                        items: {for (final s in widget.bank.flatSections) s.title: s.id},
+                        control: .lifted(
+                          value: _sectionId,
+                          onChange: (v) {
+                            if (v == null) return;
+                            setState(() => _sectionId = v);
+                            _changed();
+                          },
                         ),
-                        onChanged: (_) => _changed(),
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: DropdownButtonFormField<int?>(
-                              initialValue: _difficulty,
-                              decoration: const InputDecoration(labelText: 'Difficulty', border: OutlineInputBorder()),
-                              items: const [
-                                DropdownMenuItem(value: null, child: Text('Not set')),
-                                DropdownMenuItem(value: 1, child: Text('1 — Easy')),
-                                DropdownMenuItem(value: 2, child: Text('2 — Medium')),
-                                DropdownMenuItem(value: 3, child: Text('3 — Hard')),
-                              ],
-                              onChanged: (v) {
-                                setState(() => _difficulty = v);
-                                _changed();
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _sectionId,
-                              isExpanded: true,
-                              decoration: const InputDecoration(labelText: 'Section', border: OutlineInputBorder()),
-                              items: [
-                                for (final s in widget.bank.flatSections)
-                                  DropdownMenuItem(value: s.id, child: Text(s.title)),
-                              ],
-                              onChanged: (v) {
-                                setState(() => _sectionId = v!);
-                                _changed();
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _tags,
-                        decoration: const InputDecoration(
-                          labelText: 'Tags (comma separated)',
-                          border: OutlineInputBorder(),
-                        ),
-                        onChanged: (_) => _changed(),
-                      ),
+                      FTextField(control: _field(_tags), label: const Text('Tags (comma separated)')),
                       const SizedBox(height: 16),
                       Wrap(
                         spacing: 8,
+                        runSpacing: 8,
                         children: [
-                          FilledButton(onPressed: _save, child: const Text('Save (Ctrl+S)')),
-                          OutlinedButton(
-                            onPressed: _saveAndNew,
+                          FButton(mainAxisSize: MainAxisSize.min, onPress: _save, child: const Text('Save (Ctrl+S)')),
+                          FButton(
+                            variant: .outline,
+                            mainAxisSize: MainAxisSize.min,
+                            onPress: _saveAndNew,
                             child: const Text('Save and add another (Ctrl+Enter)'),
                           ),
                         ],
@@ -495,7 +483,8 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
     );
   }
 
-  Widget _imageField(ColorScheme scheme) {
+  Widget _imageField() {
+    final c = context.colours;
     return DropTarget(
       onDragDone: (d) {
         if (d.files.isNotEmpty) _setImage(d.files.first.path);
@@ -503,24 +492,32 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          border: Border.all(color: scheme.outlineVariant),
-          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: c.border),
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
           children: [
-            const Icon(Icons.image_outlined),
+            Icon(FLucideIcons.image, color: c.mutedText),
             const SizedBox(width: 8),
-            Expanded(child: Text(_image ?? 'No image — drop a picture here, or choose one')),
-            TextButton(
-              onPressed: () async {
+            Expanded(
+              child: Text(_image ?? 'No image — drop a picture here, or choose one', style: TextStyle(color: c.text)),
+            ),
+            FButton(
+              variant: .ghost,
+              size: .sm,
+              mainAxisSize: MainAxisSize.min,
+              onPress: () async {
                 final f = await FilePicker.pickFile(type: FileType.image);
                 if (f?.path != null) await _setImage(f!.path!);
               },
               child: const Text('Choose'),
             ),
             if (_image != null)
-              TextButton(
-                onPressed: () {
+              FButton(
+                variant: .ghost,
+                size: .sm,
+                mainAxisSize: MainAxisSize.min,
+                onPress: () {
                   setState(() => _image = null);
                   _changed();
                 },

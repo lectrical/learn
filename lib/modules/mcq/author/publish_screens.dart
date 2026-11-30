@@ -2,10 +2,13 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/app_theme.dart';
 import '../../../core/layout.dart';
 import '../../../core/settings.dart';
+import '../../../core/widgets/app_page.dart';
 import 'author_controller.dart';
 import 'git_publisher.dart';
 
@@ -70,33 +73,39 @@ class _PublishingSettingsScreenState extends ConsumerState<PublishingSettingsScr
   @override
   Widget build(BuildContext context) {
     final publisher = ref.read(gitPublisherProvider);
-    Widget field(TextEditingController c, String label, {bool obscure = false, String? helper, Widget? suffix}) => Padding(
+    final c = context.colours;
+    Widget field(TextEditingController controller, String label, {bool obscure = false, String? helper}) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: TextField(
-            controller: c,
+          child: FTextField(
+            control: .managed(controller: controller),
             obscureText: obscure,
-            decoration: InputDecoration(labelText: label, helperText: helper, suffixIcon: suffix, border: const OutlineInputBorder()),
+            label: Text(label),
+            description: helper == null ? null : Text(helper),
           ),
         );
-    return Scaffold(
-      appBar: AppBar(title: const Text('Publishing settings')),
+    return AppPage(
+      title: 'Publishing settings',
       body: ListView(
         padding: pagePadding(context, maxWidth: formWidth),
         children: [
           field(_url, 'Banks repo URL', helper: 'e.g. https://github.com/lectrical/question-banks.git'),
           field(_branch, 'Branch'),
-          field(
-            _folder,
-            'Local folder',
-            suffix: IconButton(
-              tooltip: 'Choose folder',
-              icon: const Icon(Icons.folder_open),
-              onPressed: () async {
-                final dir = await FilePicker.pickDirectory();
-                if (dir != null) setState(() => _folder.text = dir.toFilePath());
-              },
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: field(_folder, 'Local folder')),
+            const SizedBox(width: 8),
+            Padding(
+              padding: const EdgeInsets.only(top: 22),
+              child: FButton.icon(
+                variant: .outline,
+                semanticsLabel: 'Choose folder',
+                onPress: () async {
+                  final dir = await FilePicker.pickDirectory();
+                  if (dir != null) setState(() => _folder.text = dir.toFilePath());
+                },
+                child: const Icon(FLucideIcons.folderOpen),
+              ),
             ),
-          ),
+          ]),
           field(_name, 'Commit author name'),
           field(_email, 'Commit author email'),
           field(
@@ -106,22 +115,32 @@ class _PublishingSettingsScreenState extends ConsumerState<PublishingSettingsScr
             helper: _hasToken
                 ? 'A token is saved securely. Type a new one to replace it.'
                 : 'Fine-grained token with "Contents: read and write" on the banks repo only.',
-            suffix: _hasToken
-                ? IconButton(
-                    tooltip: 'Clear token',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () async {
-                      await _s.writeToken(TokenKind.publish, null);
-                      setState(() => _hasToken = false);
-                    },
-                  )
-                : null,
           ),
+          if (_hasToken)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: FButton(
+                  variant: .ghost,
+                  size: .sm,
+                  mainAxisSize: MainAxisSize.min,
+                  onPress: () async {
+                    await _s.writeToken(TokenKind.publish, null);
+                    setState(() => _hasToken = false);
+                  },
+                  prefix: const Icon(FLucideIcons.trash2),
+                  child: const Text('Clear token'),
+                ),
+              ),
+            ),
           field(_vscode, 'VS Code (code.cmd) path'),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            FilledButton(onPressed: _busy ? null : _save, child: const Text('Save')),
-            OutlinedButton(
-              onPressed: _busy
+            FButton(mainAxisSize: MainAxisSize.min, onPress: _busy ? null : _save, child: const Text('Save')),
+            FButton(
+              variant: .outline,
+              mainAxisSize: MainAxisSize.min,
+              onPress: _busy
                   ? null
                   : () => _do(() async {
                         final outcome = await publisher.clone();
@@ -131,9 +150,16 @@ class _PublishingSettingsScreenState extends ConsumerState<PublishingSettingsScr
                       }),
               child: const Text('Clone'),
             ),
-            OutlinedButton(onPressed: _busy ? null : () => _do(publisher.testConnection), child: const Text('Test connection')),
-            OutlinedButton(
-              onPressed: () async {
+            FButton(
+              variant: .outline,
+              mainAxisSize: MainAxisSize.min,
+              onPress: _busy ? null : () => _do(publisher.testConnection),
+              child: const Text('Test connection'),
+            ),
+            FButton(
+              variant: .outline,
+              mainAxisSize: MainAxisSize.min,
+              onPress: () async {
                 try {
                   await Process.start(_vscode.text.trim(), [_folder.text.trim()], runInShell: true);
                 } on ProcessException {
@@ -143,8 +169,8 @@ class _PublishingSettingsScreenState extends ConsumerState<PublishingSettingsScr
               child: const Text('Open folder in VS Code'),
             ),
           ]),
-          if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
-          if (_message != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_message!)),
+          if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: FProgress()),
+          if (_message != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_message!, style: TextStyle(color: c.text))),
         ],
       ),
     );
@@ -202,59 +228,72 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     final state = ref.watch(authorControllerProvider);
     final issues = [for (final b in state.banks) ...b.issues];
     final changes = _changes;
-    final scheme = Theme.of(context).colorScheme;
+    final c = context.colours;
+    final type = context.theme.typography.body;
     final byBank = <String, List<ChangedFile>>{};
-    for (final c in changes ?? const <ChangedFile>[]) {
-      byBank.putIfAbsent(c.bankFolder.isEmpty ? 'Other files' : c.bankFolder, () => []).add(c);
+    for (final f in changes ?? const <ChangedFile>[]) {
+      byBank.putIfAbsent(f.bankFolder.isEmpty ? 'Other files' : f.bankFolder, () => []).add(f);
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('Publish')),
+    String two(int v) => v.toString().padLeft(2, '0');
+    return AppPage(
+      title: 'Publish',
       body: ListView(
         padding: pagePadding(context, maxWidth: formWidth),
         children: [
           if (issues.isNotEmpty)
-            Card(
-              color: scheme.errorContainer,
-              child: Padding(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: StatusBox(
+                status: c.wrong,
                 padding: const EdgeInsets.all(12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Fix these before publishing', style: TextStyle(color: scheme.onErrorContainer, fontWeight: FontWeight.bold)),
-                  for (final i in issues) Text(i.toString(), style: TextStyle(color: scheme.onErrorContainer)),
+                  const Text('Fix these before publishing', style: TextStyle(fontWeight: FontWeight.bold)),
+                  for (final i in issues) Text(i.toString()),
                 ]),
               ),
             ),
-          Text('Changes', style: Theme.of(context).textTheme.titleMedium),
-          if (changes == null) const LinearProgressIndicator(),
-          if (changes != null && changes.isEmpty) const Text('No changes since the last publish.'),
+          Text('Changes', style: type.lg.copyWith(fontWeight: FontWeight.w600, color: c.text)),
+          if (changes == null) const FProgress(),
+          if (changes != null && changes.isEmpty) Text('No changes since the last publish.', style: TextStyle(color: c.mutedText)),
           for (final e in byBank.entries) ...[
-            Padding(padding: const EdgeInsets.only(top: 8), child: Text(e.key, style: const TextStyle(fontWeight: FontWeight.bold))),
-            for (final c in e.value) Text('  ${c.status.trim()}  ${c.path}', style: const TextStyle(fontFamily: 'monospace')),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(e.key, style: TextStyle(fontWeight: FontWeight.bold, color: c.text)),
+            ),
+            for (final f in e.value)
+              Text('  ${f.status.trim()}  ${f.path}', style: TextStyle(fontFamily: 'Consolas', color: c.text)),
           ],
           const SizedBox(height: 16),
-          TextField(controller: _message, decoration: const InputDecoration(labelText: 'Description of the change', border: OutlineInputBorder())),
+          FTextField(control: .managed(controller: _message), label: const Text('Description of the change')),
           const SizedBox(height: 12),
-          Wrap(spacing: 8, children: [
-            FilledButton.icon(
-              onPressed: _busy || issues.isNotEmpty ? null : () => _run(() => _publisher.publish(_message.text.trim().isEmpty ? 'Update banks' : _message.text.trim())),
-              icon: const Icon(Icons.cloud_upload),
-              label: const Text('Publish'),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            FButton(
+              mainAxisSize: MainAxisSize.min,
+              onPress: _busy || issues.isNotEmpty
+                  ? null
+                  : () => _run(() => _publisher.publish(_message.text.trim().isEmpty ? 'Update banks' : _message.text.trim())),
+              prefix: const Icon(FLucideIcons.cloudUpload),
+              child: const Text('Publish'),
             ),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : () => _run(_publisher.getLatest),
-              icon: const Icon(Icons.cloud_download),
-              label: const Text('Get latest'),
+            FButton(
+              variant: .outline,
+              mainAxisSize: MainAxisSize.min,
+              onPress: _busy ? null : () => _run(_publisher.getLatest),
+              prefix: const Icon(FLucideIcons.cloudDownload),
+              child: const Text('Get latest'),
             ),
           ]),
-          if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
+          if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: FProgress()),
           if (_outcome != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
                 _outcome!.message,
-                style: TextStyle(color: _outcome!.status == PublishStatus.published ? scheme.primary : scheme.error),
+                style: TextStyle(color: _outcome!.status == PublishStatus.published ? c.correctText : c.wrongText),
               ),
             ),
-          if (_lastPublished != null) Text('Last published: ${TimeOfDay.fromDateTime(_lastPublished!).format(context)}'),
+          if (_lastPublished != null)
+            Text('Last published: ${two(_lastPublished!.hour)}:${two(_lastPublished!.minute)}', style: TextStyle(color: c.mutedText)),
         ],
       ),
     );

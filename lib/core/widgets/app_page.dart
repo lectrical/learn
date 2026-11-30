@@ -164,3 +164,38 @@ class ChoicePill extends StatelessWidget {
         ),
       );
 }
+
+/// A "⋮" button that opens a short menu of actions.
+class ActionsMenu extends StatelessWidget {
+  const ActionsMenu({super.key, required this.label, required this.actions, this.icon = FLucideIcons.ellipsisVertical});
+
+  /// Read out by screen readers, e.g. "Section actions".
+  final String label;
+  final List<(String, VoidCallback)> actions;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => FPopoverMenu(
+        menuAnchor: Alignment.topRight,
+        childAnchor: Alignment.bottomRight,
+        menuBuilder: (context, controller, _) => [
+          FItemGroup(children: [
+            for (final (title, action) in actions)
+              FItem(
+                title: Text(title),
+                onPress: () {
+                  controller.hide();
+                  action();
+                },
+              ),
+          ]),
+        ],
+        builder: (context, controller, _) => FButton.icon(
+          variant: .ghost,
+          size: .sm,
+          semanticsLabel: label,
+          onPress: controller.toggle,
+          child: Icon(icon, size: 18),
+        ),
+      );
+}

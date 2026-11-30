@@ -1,8 +1,12 @@
 import 'package:bank_format/bank_format.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/app_theme.dart';
+import '../../../core/widgets/app_page.dart';
+import '../../../core/widgets/dialogs.dart';
 import 'author_controller.dart';
 import 'bank_tree.dart';
 
@@ -19,8 +23,9 @@ class QuestionList extends ConsumerWidget {
     final c = ref.read(authorControllerProvider.notifier);
     final result = state.current;
     final bank = result?.bank;
-    final scheme = Theme.of(context).colorScheme;
-    if (bank == null) return const Center(child: Text('Choose a bank'));
+    final colours = context.colours;
+    final type = context.theme.typography.body;
+    if (bank == null) return Center(child: Text('Choose a bank', style: TextStyle(color: colours.mutedText)));
 
     final problemsByLine = <String, int>{};
     for (final i in result!.issues) {
@@ -48,71 +53,74 @@ class QuestionList extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
           child: Row(children: [
             Expanded(
-              child: TextField(
+              child: FTextField(
                 focusNode: searchFocus,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  hintText: 'Search text, tag or id (Ctrl+F)',
-                  isDense: true,
-                  border: OutlineInputBorder(),
+                hint: 'Search text, tag or id (Ctrl+F)',
+                control: .managed(onChange: (v) => c.setSearch(v.text)),
+                prefixBuilder: (context, style, variants) => const Padding(
+                  padding: EdgeInsetsDirectional.only(start: 10),
+                  child: Icon(FLucideIcons.search, size: 16),
                 ),
-                onChanged: c.setSearch,
               ),
             ),
             const SizedBox(width: 8),
-            IconButton.filled(
-              tooltip: 'New question (Ctrl+N)',
-              icon: const Icon(Icons.add),
-              onPressed: state.sectionId == null ? null : c.newQuestion,
+            FButton.icon(
+              variant: .primary,
+              semanticsLabel: 'New question (Ctrl+N)',
+              onPress: state.sectionId == null ? null : c.newQuestion,
+              child: const Icon(FLucideIcons.plus),
             ),
           ]),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Wrap(spacing: 6, children: [
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Wrap(spacing: 6, runSpacing: 6, children: [
             for (final (f, label) in const [
               (AuthorFilter.hasErrors, 'Has errors'),
               (AuthorFilter.noExplanation, 'No explanation'),
               (AuthorFilter.noHint, 'No hint'),
             ])
-              FilterChip(label: Text(label), selected: state.filters.contains(f), onSelected: (_) => c.toggleFilter(f)),
+              ChoicePill(label: label, selected: state.filters.contains(f), onPress: () => c.toggleFilter(f)),
           ]),
         ),
         if (state.selectedIds.isNotEmpty)
           Container(
-            color: scheme.secondaryContainer,
+            color: colours.selected,
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(children: [
-              Text('${state.selectedIds.length} selected'),
+              Text('${state.selectedIds.length} selected', style: TextStyle(color: colours.text)),
               const Spacer(),
-              TextButton(onPressed: () => _move(context, ref, bank), child: const Text('Move')),
-              TextButton(onPressed: () => _tag(context, ref), child: const Text('Tag')),
-              TextButton(onPressed: () => _delete(context, ref), child: const Text('Delete')),
-              IconButton(tooltip: 'Clear selection', icon: const Icon(Icons.close), onPressed: c.clearSelection),
+              for (final (name, action) in [
+                ('Move', () => _move(context, ref, bank)),
+                ('Tag', () => _tag(context, ref)),
+                ('Delete', () => _delete(context, ref)),
+              ])
+                FButton(variant: .ghost, size: .sm, mainAxisSize: MainAxisSize.min, onPress: action, child: Text(name)),
+              FButton.icon(
+                variant: .ghost,
+                size: .sm,
+                semanticsLabel: 'Clear selection',
+                onPress: c.clearSelection,
+                child: const Icon(FLucideIcons.x),
+              ),
             ]),
           ),
-        const Divider(height: 1),
+        Container(height: 1, color: colours.border),
         Expanded(
           child: questions.isEmpty
-              ? Center(child: Text(term.isEmpty ? 'No questions in this section yet' : 'No matches'))
+              ? Center(
+                  child: Text(term.isEmpty ? 'No questions in this section yet' : 'No matches', style: TextStyle(color: colours.mutedText)),
+                )
               : ListView.builder(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   itemCount: questions.length,
                   itemBuilder: (context, i) {
                     final q = questions[i];
-                    final selected = state.selectedIds.contains(q.id);
-                    return ListTile(
-                      dense: true,
-                      selected: state.questionId == q.id,
-                      leading: selected ? Icon(Icons.check_box, color: scheme.primary) : null,
-                      title: Text(q.question.split('\n').first, maxLines: 2, overflow: TextOverflow.ellipsis),
-                      subtitle: Row(children: [
-                        Text(q.id.isEmpty ? '(no id)' : q.id, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
-                        const SizedBox(width: 8),
-                        if (hasErrors(q)) Tooltip(message: 'Has errors', child: Icon(Icons.error, size: 14, color: scheme.error)),
-                        if (q.explanation == null) const Tooltip(message: 'No explanation', child: Icon(Icons.notes, size: 14)),
-                        if (q.hint == null) const Tooltip(message: 'No hint', child: Icon(Icons.lightbulb_outline, size: 14)),
-                      ]),
-                      onTap: () {
+                    final ticked = state.selectedIds.contains(q.id);
+                    final current = state.questionId == q.id;
+                    return FTappable(
+                      selected: current,
+                      onPress: () {
                         final keys = HardwareKeyboard.instance;
                         if (keys.isControlPressed) {
                           c.toggleSelected(q.id);
@@ -124,6 +132,46 @@ class QuestionList extends ConsumerWidget {
                           c.selectQuestion(q.id);
                         }
                       },
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: current || ticked ? colours.selected : null,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Row(children: [
+                          if (ticked) ...[
+                            Icon(FLucideIcons.squareCheck, size: 18, color: colours.primaryText),
+                            const SizedBox(width: 8),
+                          ],
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(q.question.split('\n').first,
+                                  maxLines: 2, overflow: TextOverflow.ellipsis, style: type.sm.copyWith(color: colours.text)),
+                              const SizedBox(height: 2),
+                              Row(children: [
+                                Text(q.id.isEmpty ? '(no id)' : q.id, style: type.xs.copyWith(color: colours.mutedText)),
+                                const SizedBox(width: 8),
+                                if (hasErrors(q))
+                                  FTooltip(
+                                    tipBuilder: (context, _) => const Text('Has errors'),
+                                    child: Icon(FLucideIcons.circleAlert, size: 14, color: colours.wrong),
+                                  ),
+                                if (q.explanation == null)
+                                  FTooltip(
+                                    tipBuilder: (context, _) => const Text('No explanation'),
+                                    child: Icon(FLucideIcons.fileQuestion, size: 14, color: colours.mutedText),
+                                  ),
+                                if (q.hint == null)
+                                  FTooltip(
+                                    tipBuilder: (context, _) => const Text('No hint'),
+                                    child: Icon(FLucideIcons.lightbulbOff, size: 14, color: colours.mutedText),
+                                  ),
+                              ]),
+                            ]),
+                          ),
+                        ]),
+                      ),
                     );
                   },
                 ),
@@ -151,18 +199,14 @@ class QuestionList extends ConsumerWidget {
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
     final s = ref.read(authorControllerProvider);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Delete ${s.selectedIds.length} question(s)?'),
-        content: const Text('Learners keep their past results, but the questions disappear from the bank.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
-        ],
-      ),
+    final ok = await confirmDialog(
+      context,
+      title: 'Delete ${s.selectedIds.length} question(s)?',
+      body: 'Learners keep their past results, but the questions disappear from the bank.',
+      confirm: 'Delete',
+      destructive: true,
     );
-    if (ok != true) return;
+    if (!ok) return;
     final c = ref.read(authorControllerProvider.notifier);
     await c.apply((e) => e.deleteQuestions(s.folder!, s.selectedIds));
     c.clearSelection();
