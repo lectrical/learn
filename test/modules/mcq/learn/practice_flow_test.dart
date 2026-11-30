@@ -71,7 +71,7 @@ void main() {
     await settle(tester);
     await tapVisible(tester, find.text('0.4${nbsp}s'));
     await settle(tester);
-    await tapVisible(tester, find.widgetWithText(FilledButton, 'Finish'));
+    await tapVisible(tester, find.widgetWithText(FButton, 'Finish'));
     await settle(tester);
     expect(find.text('1 / 1 (100.0%)'), findsOneWidget);
   });
@@ -82,8 +82,8 @@ void main() {
     await tester.pumpWidget(h.app('/mcq/bank/bs7671/practice?filter=bookmarked'));
     await settle(tester);
     expect(find.text('No questions match these choices'), findsOneWidget);
-    final start = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Start'));
-    expect(start.onPressed, isNull);
+    final start = tester.widget<FButton>(find.widgetWithText(FButton, 'Start'));
+    expect(start.onPress, isNull);
   });
 
   testWidgets('shortfall warning shown', (tester) async {
@@ -101,7 +101,7 @@ void main() {
     final id = await tester.runAsync(() => startPractice(h, ['q-7f3a2c9e', 'q-aa11bb22']));
     await tester.pumpWidget(h.app('/mcq/session/$id'));
     await settle(tester);
-    await tapVisible(tester, find.byTooltip('Pause'));
+    await tapVisible(tester, find.bySemanticsLabel('Pause'));
     await settle(tester);
     expect(find.text('Paused'), findsOneWidget);
     await tapVisible(tester, find.text('Leave and resume later'));

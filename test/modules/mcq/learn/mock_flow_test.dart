@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forui/forui.dart';
 import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
 import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,12 +38,26 @@ void main() {
     expect(find.textContaining('Table 41.1 sets'), findsNothing);
   });
 
+  testWidgets('mock fits a narrow phone', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final h = (await tester.runAsync(Harness.create))!;
+    final id = await tester.runAsync(() => startMock(h, ['q-7f3a2c9e', 'q-aa11bb22']));
+    await tester.pumpWidget(h.app('/mcq/session/$id'));
+    await settle(tester);
+    await tapVisible(tester, find.text('0.4${nbsp}s'));
+    await settle(tester);
+    expect(find.text('Selected'), findsOneWidget);
+    expect(find.bySemanticsLabel('All questions'), findsOneWidget);
+  });
+
   testWidgets('grid jumps to question', (tester) async {
     final h = await setUpHarness(tester);
     final id = await tester.runAsync(() => startMock(h, ['q-7f3a2c9e', 'q-aa11bb22', 'q-cc33dd44']));
     await tester.pumpWidget(h.app('/mcq/session/$id'));
     await settle(tester);
-    await tester.tap(find.byTooltip('All questions'));
+    await tester.tap(find.bySemanticsLabel('All questions'));
     await settle(tester);
     await tester.tap(find.byKey(const Key('grid-3')));
     await settle(tester);
@@ -54,9 +69,9 @@ void main() {
     final id = await tester.runAsync(() => startMock(h, ['q-7f3a2c9e', 'q-aa11bb22']));
     await tester.pumpWidget(h.app('/mcq/session/$id'));
     await settle(tester);
-    await tester.tap(find.byTooltip('Flag'));
+    await tester.tap(find.bySemanticsLabel('Flag'));
     await settle(tester);
-    await tester.tap(find.byTooltip('Submit test'));
+    await tester.tap(find.bySemanticsLabel('Submit test'));
     await settle(tester);
     expect(find.text('2 unanswered, 1 flagged.'), findsOneWidget);
   });
@@ -80,9 +95,9 @@ void main() {
     await settle(tester);
     await tapVisible(tester, find.text('0.4${nbsp}s'));
     await settle(tester);
-    await tester.tap(find.byTooltip('Submit test'));
+    await tester.tap(find.bySemanticsLabel('Submit test'));
     await settle(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Submit'));
+    await tester.tap(find.descendant(of: find.byType(FDialog), matching: find.text('Submit')));
     await settle(tester);
     expect(find.text('1 / 2 (50.0%)'), findsOneWidget);
     expect(find.text('Pass'), findsOneWidget);

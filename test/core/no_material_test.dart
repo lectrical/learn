@@ -16,14 +16,6 @@ const stillMaterial = <String>{
   'lib/modules/mcq/author/tests_editor.dart',
   'lib/modules/mcq/learn/bank_source_settings.dart',
   'lib/modules/mcq/learn/mcq_settings_screen.dart',
-  'lib/modules/mcq/learn/mock_setup_screen.dart',
-  'lib/modules/mcq/learn/practice_setup_screen.dart',
-  'lib/modules/mcq/learn/progress_screen.dart',
-  'lib/modules/mcq/learn/session_screen.dart',
-  'lib/modules/mcq/learn/start_session.dart',
-  'lib/modules/mcq/learn/widgets/question_grid.dart',
-  'lib/modules/mcq/learn/widgets/question_image.dart',
-  'lib/modules/mcq/learn/widgets/section_checklist.dart',
 };
 
 /// Files that keep a Material widget for good, with the reason.

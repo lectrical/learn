@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bank_format/bank_format.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
@@ -11,6 +12,8 @@ import '../../../core/clock.dart';
 import '../../../core/layout.dart';
 import '../../../core/settings.dart';
 import '../../../core/app_theme.dart';
+import '../../../core/widgets/app_page.dart';
+import '../../../core/widgets/dialogs.dart';
 import '../data/progress_db.dart';
 import '../data/session_repository.dart';
 import '../engine/snapshot.dart';
@@ -168,9 +171,10 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
   Future<void> _openGrid() async {
     final view = _view!;
-    final target = await showModalBottomSheet<int>(
+    final target = await showFSheet<int>(
       context: context,
-      isScrollControlled: true,
+      side: .btt,
+      mainAxisMaxRatio: 0.8,
       builder: (_) => QuestionGrid(items: view.items, current: _index),
     );
     if (target != null) _pages?.jumpToPage(target);
@@ -181,18 +185,14 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final items = _view!.items;
     final unanswered = items.where((i) => i.chosenIndex == null).length;
     final flagged = items.where((i) => i.flagged).length;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Submit test?'),
-        content: Text('$unanswered unanswered, $flagged flagged.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep going')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Submit')),
-        ],
-      ),
+    final ok = await confirmDialog(
+      context,
+      title: 'Submit test?',
+      body: '$unanswered unanswered, $flagged flagged.',
+      cancel: 'Keep going',
+      confirm: 'Submit',
     );
-    if (ok == true) await _finish();
+    if (ok) await _finish();
   }
 
   Future<void> _toggleBookmark(String questionId) async {
@@ -204,22 +204,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   }
 
   Future<void> _report(QuestionSnapshot s) async {
-    final controller = TextEditingController();
-    final note = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Report a problem'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLines: 4,
-          decoration: const InputDecoration(hintText: "What's wrong with this question?"),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Send')),
-        ],
-      ),
+    final note = await textDialog(
+      context,
+      title: 'Report a problem',
+      hint: "What's wrong with this question?",
+      confirm: 'Send',
+      maxLines: 4,
     );
     if (note == null || note.isEmpty) return;
     final title = _bank?.meta.title ?? s.bankId;
@@ -235,9 +225,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   @override
   Widget build(BuildContext context) {
     final view = _view;
-    if (view == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    // Text colour on the app bar, from the chosen theme.
-    final barText = Theme.of(context).appBarTheme.foregroundColor ?? Theme.of(context).colorScheme.onPrimary;
+    if (view == null) return const LoadingPage();
     final now = _now();
 
     if (view.session.status == 'paused') {
@@ -255,112 +243,114 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final snapshot = view.snapshots[_index];
     final remaining = view.clock.remaining(now);
     final isLast = _index == n - 1;
-
-    final scheme = Theme.of(context).colorScheme;
+    final c = context.colours;
+    final type = context.theme.typography.body;
     final item = view.items[_index];
     final lowTime = remaining != null && remaining < const Duration(minutes: 5);
+    final bookmarked = _bookmarks.contains(snapshot.questionId);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Question ${_index + 1} of $n'),
-        actions: [
-          if (!_isMock)
-            IconButton(
-              tooltip: _bookmarks.contains(snapshot.questionId) ? 'Remove bookmark' : 'Bookmark',
-              icon: Icon(_bookmarks.contains(snapshot.questionId) ? Icons.star : Icons.star_border),
-              onPressed: () => _toggleBookmark(snapshot.questionId),
-            ),
-          IconButton(tooltip: 'Pause', icon: const Icon(Icons.pause), onPressed: _pause),
-          if (_isMock)
-            Tooltip(
-              message: 'Submit test',
-              child: TextButton(
-                onPressed: _confirmSubmit,
-                style: TextButton.styleFrom(foregroundColor: barText),
-                child: const Text('Submit'),
-              ),
-            )
-          else
-            PopupMenuButton<String>(
-              onSelected: (_) => _report(snapshot),
-              itemBuilder: (_) => const [PopupMenuItem(value: 'report', child: Text('Report a problem'))],
-            ),
-        ],
-        bottom: PreferredSize(
-          preferredSize: Size.fromHeight(remaining == null ? 4 : 30),
-          child: Column(
-            children: [
-              if (remaining != null)
-                Container(
-                  height: 26,
-                  color: lowTime ? context.colours.wrong : Colors.black.withValues(alpha: 0.15),
-                  alignment: Alignment.center,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.timer_outlined, size: 16, color: lowTime ? context.colours.onStatus : barText),
-                      const SizedBox(width: 6),
-                      Text(
-                        '${formatDuration(remaining)} left',
-                        style: TextStyle(color: lowTime ? context.colours.onStatus : barText, fontWeight: FontWeight.w600),
-                      ),
-                    ],
-                  ),
-                ),
-              LinearProgressIndicator(
-                value: (_index + 1) / n,
-                color: barText,
-                backgroundColor: barText.withValues(alpha: 0.2),
-              ),
-            ],
+    return AppPage(
+      title: 'Question ${_index + 1} of $n',
+      actions: [
+        if (!_isMock)
+          FHeaderAction(
+            icon: Icon(FLucideIcons.star, color: bookmarked ? c.flag : null),
+            semanticsLabel: bookmarked ? 'Remove bookmark' : 'Bookmark',
+            onPress: () => _toggleBookmark(snapshot.questionId),
           ),
-        ),
+        FHeaderAction(icon: const Icon(FLucideIcons.pause), semanticsLabel: 'Pause', onPress: _pause),
+        if (_isMock)
+          FButton(
+            variant: .ghost,
+            size: .sm,
+            mainAxisSize: MainAxisSize.min,
+            semanticsLabel: 'Submit test',
+            onPress: _confirmSubmit,
+            child: const Text('Submit'),
+          )
+        else
+          FHeaderAction(
+            icon: const Icon(FLucideIcons.messageSquareWarning),
+            semanticsLabel: 'Report a problem',
+            onPress: () => _report(snapshot),
+          ),
+      ],
+      body: Column(
+        children: [
+          if (remaining != null)
+            Container(
+              height: 28,
+              color: lowTime ? c.wrong : c.selected,
+              alignment: Alignment.center,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(FLucideIcons.timer, size: 16, color: lowTime ? c.onStatus : c.text),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${formatDuration(remaining)} left',
+                    style: type.sm.copyWith(color: lowTime ? c.onStatus : c.text, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ProgressBar(value: (_index + 1) / n, colour: c.primary, height: 4),
+          Expanded(
+            child: PageView.builder(
+              controller: _pages,
+              itemCount: n,
+              onPageChanged: _onPageChanged,
+              itemBuilder: (context, i) => _QuestionPage(
+                snapshot: view.snapshots[i],
+                item: view.items[i],
+                mock: _isMock,
+                hintOpen: _hintsOpen.contains(view.items[i].id) || view.items[i].hintUsed,
+                bankFolder: bankFolderPath(_imageRoot, _bank, view.session.bankId),
+                onAnswer: (choice) => _answer(i, choice),
+                onHint: () => _showHint(view.items[i]),
+              ),
+            ),
+          ),
+        ],
       ),
-      body: PageView.builder(
-        controller: _pages,
-        itemCount: n,
-        onPageChanged: _onPageChanged,
-        itemBuilder: (context, i) => _QuestionPage(
-          snapshot: view.snapshots[i],
-          item: view.items[i],
-          mock: _isMock,
-          hintOpen: _hintsOpen.contains(view.items[i].id) || view.items[i].hintUsed,
-          bankFolder: bankFolderPath(_imageRoot, _bank, view.session.bankId),
-          onAnswer: (choice) => _answer(i, choice),
-          onHint: () => _showHint(view.items[i]),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
+      footer: SafeArea(
+        top: false,
         child: MaxWidth(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
-                    onPressed: _index == 0 ? null : () => _goTo(_index - 1),
-                    child: const Text('Previous'),
+                  child: FButton(
+                    variant: .outline,
+                    onPress: _index == 0 ? null : () => _goTo(_index - 1),
+                    child: const ButtonLabel('Previous'),
                   ),
                 ),
                 if (_isMock) ...[
-                  IconButton(
-                    tooltip: item.flagged ? 'Unflag' : 'Flag',
-                    icon: Icon(
-                      item.flagged ? Icons.flag : Icons.outlined_flag,
-                      color: item.flagged ? scheme.error : null,
-                    ),
-                    onPressed: () => _toggleFlag(item),
+                  const SizedBox(width: 8),
+                  FButton.icon(
+                    variant: .ghost,
+                    semanticsLabel: item.flagged ? 'Unflag' : 'Flag',
+                    onPress: () => _toggleFlag(item),
+                    child: Icon(FLucideIcons.flag, color: item.flagged ? c.flag : null),
                   ),
-                  IconButton(tooltip: 'All questions', icon: const Icon(Icons.grid_view), onPressed: _openGrid),
+                  FButton.icon(
+                    variant: .ghost,
+                    semanticsLabel: 'All questions',
+                    onPress: _openGrid,
+                    child: const Icon(FLucideIcons.layoutGrid),
+                  ),
+                  const SizedBox(width: 8),
                 ] else
                   const SizedBox(width: 12),
                 Expanded(
                   child: isLast
-                      ? FilledButton(
-                          onPressed: _isMock ? _confirmSubmit : _finish,
-                          child: Text(_isMock ? 'Submit' : 'Finish'),
+                      ? FButton(
+                          onPress: _isMock ? _confirmSubmit : _finish,
+                          child: ButtonLabel(_isMock ? 'Submit' : 'Finish'),
                         )
-                      : FilledButton(onPressed: () => _goTo(_index + 1), child: const Text('Next')),
+                      : FButton(onPress: () => _goTo(_index + 1), child: const ButtonLabel('Next')),
                 ),
               ],
             ),
@@ -397,7 +387,8 @@ class _QuestionPage extends StatelessWidget {
     return ListView(
       padding: pagePadding(context, top: 20),
       children: [
-        Text(keepUnitsTogether(snapshot.question), style: Theme.of(context).textTheme.titleLarge),
+        Text(keepUnitsTogether(snapshot.question),
+            style: context.theme.typography.body.xl.copyWith(fontWeight: FontWeight.w600, color: context.colours.text)),
         QuestionImage(path: snapshot.image, bankFolderPath: bankFolder),
         const SizedBox(height: 12),
         for (var i = 0; i < snapshot.answers.length; i++)
@@ -412,10 +403,12 @@ class _QuestionPage extends StatelessWidget {
               ? HintPanel(hint: snapshot.hint!)
               : Align(
                   alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: onHint,
-                    icon: const Icon(Icons.lightbulb_outline),
-                    label: const Text('Hint'),
+                  child: FButton(
+                    variant: .ghost,
+                    mainAxisSize: MainAxisSize.min,
+                    onPress: onHint,
+                    prefix: const Icon(FLucideIcons.lightbulb),
+                    child: const Text('Hint'),
                   ),
                 ),
         if (showResult)
@@ -459,31 +452,46 @@ class PausedView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Scaffold(
-      body: SafeArea(
+    final c = context.colours;
+    final type = context.theme.typography.body;
+    return FScaffold(
+      child: SafeArea(
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.pause_circle_filled, size: 72, color: Theme.of(context).colorScheme.primary),
-                const SizedBox(height: 12),
-                Text('Paused', style: text.headlineMedium),
-                const SizedBox(height: 4),
-                Text(title, style: text.titleMedium),
-                const SizedBox(height: 16),
-                Text(progress),
-                Text('Time used: ${formatDuration(used)}'),
-                if (remaining != null) Text('Time left: ${formatDuration(remaining!)}'),
-                const SizedBox(height: 4),
-                const Text('The timer is stopped while paused.'),
-                const SizedBox(height: 24),
-                FilledButton.icon(onPressed: onResume, icon: const Icon(Icons.play_arrow), label: const Text('Resume')),
-                const SizedBox(height: 8),
-                TextButton(onPressed: onLeave, child: const Text('Leave and resume later')),
-              ],
+            child: DefaultTextStyle.merge(
+              style: type.md.copyWith(color: c.text),
+              textAlign: TextAlign.center,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(FLucideIcons.circlePause, size: 72, color: c.primaryText),
+                  const SizedBox(height: 12),
+                  Text('Paused', style: type.xl2.copyWith(fontWeight: FontWeight.w700, color: c.text)),
+                  const SizedBox(height: 4),
+                  Text(title, style: type.lg.copyWith(color: c.text)),
+                  const SizedBox(height: 16),
+                  Text(progress),
+                  Text('Time used: ${formatDuration(used)}'),
+                  if (remaining != null) Text('Time left: ${formatDuration(remaining!)}'),
+                  const SizedBox(height: 4),
+                  Text('The timer is stopped while paused.', style: TextStyle(color: c.mutedText)),
+                  const SizedBox(height: 24),
+                  FButton(
+                    mainAxisSize: MainAxisSize.min,
+                    onPress: onResume,
+                    prefix: const Icon(FLucideIcons.play),
+                    child: const ButtonLabel('Resume'),
+                  ),
+                  const SizedBox(height: 8),
+                  FButton(
+                    variant: .ghost,
+                    mainAxisSize: MainAxisSize.min,
+                    onPress: onLeave,
+                    child: const ButtonLabel('Leave and resume later'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -139,3 +139,28 @@ class ButtonLabel extends StatelessWidget {
   Widget build(BuildContext context) =>
       Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis));
 }
+
+/// An on/off choice shown as a small button: filled when chosen. Used for
+/// counts, timers, filters and similar options.
+class ChoicePill extends StatelessWidget {
+  const ChoicePill({super.key, required this.label, required this.selected, required this.onPress, this.icon});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onPress;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        selected: selected,
+        child: FButton(
+          variant: selected ? .primary : .outline,
+          size: .sm,
+          mainAxisSize: MainAxisSize.min,
+          selected: selected,
+          onPress: onPress,
+          prefix: icon != null ? Icon(icon) : (selected ? const Icon(FLucideIcons.check) : null),
+          child: Text(label),
+        ),
+      );
+}

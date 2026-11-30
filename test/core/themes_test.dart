@@ -12,7 +12,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/app_harness.dart';
-import '../modules/mcq/learn/practice_flow_test.dart' show startPractice;
 
 /// WCAG contrast ratio between two colours.
 double contrast(Color a, Color b) {
@@ -55,6 +54,17 @@ void main() {
       }
       ok(p.onStatus, p.correct, 'on correct');
       ok(p.onStatus, p.wrong, 'on wrong');
+    }
+  });
+
+  test('text uses normal line spacing at every size', () {
+    for (final desktop in [false, true]) {
+      final t = foruiTheme(auraDark, desktop: desktop).typography;
+      for (final face in [t.body, t.display]) {
+        for (final style in [face.xs, face.sm, face.md, face.lg, face.xl, face.xl2, face.xl3]) {
+          expect(style.height, inInclusiveRange(1.2, 1.45), reason: 'size ${style.fontSize}');
+        }
+      }
     }
   });
 
@@ -113,17 +123,6 @@ void main() {
     expect(h.settings.themeMode, ThemeMode.light);
     expect(find.byKey(const Key('dark-style-aura')), findsNothing);
     expect(find.byType(McqSettingsScreen), findsOneWidget);
-    await unmount(tester);
-  });
-
-  testWidgets('session app bar follows the theme, not the bank colour', (tester) async {
-    usePhoneScreen(tester);
-    final h = (await tester.runAsync(Harness.create))!;
-    final id = await tester.runAsync(() => startPractice(h, ['q-7f3a2c9e']));
-    await tester.pumpWidget(h.app('/mcq/session/$id'));
-    await settle(tester);
-    final bar = tester.widget<AppBar>(find.byType(AppBar));
-    expect(bar.backgroundColor, isNull);
     await unmount(tester);
   });
 }

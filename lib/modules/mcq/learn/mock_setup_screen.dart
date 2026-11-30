@@ -1,10 +1,13 @@
 import 'package:bank_format/bank_format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/session_repository.dart';
 import '../engine/selection.dart';
+import '../../../core/app_theme.dart';
 import '../../../core/layout.dart';
+import '../../../core/widgets/app_page.dart';
 import 'mcq_providers.dart';
 import 'start_session.dart';
 import 'widgets/section_checklist.dart';
@@ -56,17 +59,19 @@ class _MockSetupScreenState extends ConsumerState<MockSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final bank = ref.watch(bankByIdProvider(widget.bankId)).value;
-    if (bank == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (bank == null) return const LoadingPage(title: 'Mock test');
     _sections ??= {for (final s in bank.flatSections) s.id};
-    final text = Theme.of(context).textTheme;
+    final c = context.colours;
+    final type = context.theme.typography.body;
     final customAvailable = pickQuestions(bank, [SectionRequest(sectionIds: _sections!)], random: false).picked.length;
     Widget label(String s) => Padding(
           padding: const EdgeInsets.only(top: 16, bottom: 8),
-          child: Text(s, style: text.labelLarge),
+          child: Text(s, style: type.sm.copyWith(fontWeight: FontWeight.w600, color: c.text)),
         );
+    Widget pills(List<Widget> children) => Wrap(spacing: 8, runSpacing: 8, children: children);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Mock test')),
+    return AppPage(
+      title: 'Mock test',
       body: ListView(
         padding: pagePadding(context),
         children: [
@@ -75,77 +80,74 @@ class _MockSetupScreenState extends ConsumerState<MockSetupScreen> {
             Builder(builder: (context) {
               final available = pickQuestions(bank, _requestsFor(bank, t), random: false).picked.length;
               final total = t.questionCount;
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-                  child: Row(children: [
-                    const Icon(Icons.assignment_outlined),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(t.title, style: text.titleMedium),
-                        const SizedBox(height: 2),
-                        Text('$total questions · ${t.timeLimitMinutes} min · pass ${t.passMarkPercent}%',
-                            style: text.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                        if (available < total) ...[
-                          const SizedBox(height: 4),
-                          Text('Only $available of $total questions available — the test will have $available',
-                              style: text.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                        ],
-                      ]),
-                    ),
-                    const SizedBox(width: 12),
-                    FilledButton(onPressed: available == 0 ? null : () => _startTemplate(bank, t), child: const Text('Start')),
-                  ]),
-                ),
+              return AppCard(
+                padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                child: Row(children: [
+                  Icon(FLucideIcons.clipboardList, color: c.primaryText),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(t.title, style: type.lg.copyWith(fontWeight: FontWeight.w600, color: c.text)),
+                      const SizedBox(height: 2),
+                      Text('$total questions · ${t.timeLimitMinutes} min · pass ${t.passMarkPercent}%',
+                          style: type.sm.copyWith(color: c.mutedText)),
+                      if (available < total) ...[
+                        const SizedBox(height: 4),
+                        Text('Only $available of $total questions available — the test will have $available',
+                            style: type.xs.copyWith(color: c.mutedText)),
+                      ],
+                    ]),
+                  ),
+                  const SizedBox(width: 12),
+                  FButton(
+                    mainAxisSize: MainAxisSize.min,
+                    onPress: available == 0 ? null : () => _startTemplate(bank, t),
+                    child: const Text('Start'),
+                  ),
+                ]),
               );
             }),
           SectionHeading('Custom mock', first: bank.tests.isEmpty),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 16, 16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SectionChecklist(
-                  bank: bank,
-                  selected: _sections!,
-                  onChanged: (id, on) => setState(() {
-                    final ids = bank.sectionAndDescendants(id);
-                    on ? _sections!.addAll(ids) : _sections!.removeAll(ids);
-                  }),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    label('Questions'),
-                    Wrap(spacing: 8, runSpacing: 8, children: [
-                      for (final c in const [10, 20, 30, 50])
-                        ChoiceChip(label: Text('$c'), selected: _count == c, onSelected: (_) => setState(() => _count = c)),
-                    ]),
-                    label('Time limit'),
-                    Wrap(spacing: 8, runSpacing: 8, children: [
-                      for (final m in const [15, 30, 45, 60, 90])
-                        ChoiceChip(label: Text('$m min'), selected: _minutes == m, onSelected: (_) => setState(() => _minutes = m)),
-                    ]),
-                    label('Pass mark'),
-                    Wrap(spacing: 8, runSpacing: 8, children: [
-                      for (final p in const [50, 60, 70, 80])
-                        ChoiceChip(label: Text('$p%'), selected: _passMark == p, onSelected: (_) => setState(() => _passMark = p)),
-                    ]),
-                    const SizedBox(height: 16),
-                    if (customAvailable < _count) ...[
-                      AvailabilityNote(
-                        text: customAvailable == 0
-                            ? 'No questions match these choices'
-                            : 'Only $customAvailable available — the test will have $customAvailable questions',
-                        blocking: customAvailable == 0,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    FilledButton(onPressed: customAvailable == 0 ? null : () => _startCustom(bank), child: const Text('Start custom mock')),
-                  ]),
-                ),
+          AppCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SectionChecklist(
+                bank: bank,
+                selected: _sections!,
+                onChanged: (id, on) => setState(() {
+                  final ids = bank.sectionAndDescendants(id);
+                  on ? _sections!.addAll(ids) : _sections!.removeAll(ids);
+                }),
+              ),
+              label('Questions'),
+              pills([
+                for (final n in const [10, 20, 30, 50])
+                  ChoicePill(label: '$n', selected: _count == n, onPress: () => setState(() => _count = n)),
               ]),
-            ),
+              label('Time limit'),
+              pills([
+                for (final m in const [15, 30, 45, 60, 90])
+                  ChoicePill(label: '$m min', selected: _minutes == m, onPress: () => setState(() => _minutes = m)),
+              ]),
+              label('Pass mark'),
+              pills([
+                for (final p in const [50, 60, 70, 80])
+                  ChoicePill(label: '$p%', selected: _passMark == p, onPress: () => setState(() => _passMark = p)),
+              ]),
+              const SizedBox(height: 16),
+              if (customAvailable < _count) ...[
+                AvailabilityNote(
+                  text: customAvailable == 0
+                      ? 'No questions match these choices'
+                      : 'Only $customAvailable available — the test will have $customAvailable questions',
+                  blocking: customAvailable == 0,
+                ),
+                const SizedBox(height: 12),
+              ],
+              FButton(
+                onPress: customAvailable == 0 ? null : () => _startCustom(bank),
+                child: const Text('Start custom mock'),
+              ),
+            ]),
           ),
         ],
       ),

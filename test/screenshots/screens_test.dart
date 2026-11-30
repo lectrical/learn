@@ -37,11 +37,13 @@ Future<void> loadFonts() async {
   await roboto.load();
   // forui's own font and icons, as the app bundles them.
   const pub = 'C:/Users/portal/AppData/Local/Pub/Cache/hosted/pub.dev';
-  await (FontLoader('packages/forui/Inter')
-        ..addFont(Future.value(ByteData.sublistView(File('$pub/forui-0.28.0/assets/fonts/inter/Inter.ttf').readAsBytesSync()))))
+  await (FontLoader('packages/forui/Inter')..addFont(
+        Future.value(ByteData.sublistView(File('$pub/forui-0.28.0/assets/fonts/inter/Inter.ttf').readAsBytesSync())),
+      ))
       .load();
-  await (FontLoader('packages/forui_lucide/ForuiLucideIcons')
-        ..addFont(Future.value(ByteData.sublistView(File('$pub/forui_lucide-0.28.0/assets/lucide.ttf').readAsBytesSync()))))
+  await (FontLoader('packages/forui_lucide/ForuiLucideIcons')..addFont(
+        Future.value(ByteData.sublistView(File('$pub/forui_lucide-0.28.0/assets/lucide.ttf').readAsBytesSync())),
+      ))
       .load();
   final icons = FontLoader('MaterialIcons')
     ..addFont(Future.value(ByteData.sublistView(File('$fonts/materialicons-regular.otf').readAsBytesSync())));
@@ -91,30 +93,33 @@ void main() {
     final key = GlobalKey();
     var loc = location;
     if (loc.contains('{session}')) {
-      final id = (await tester.runAsync(() => h.sessions.findOpen(SessionMode.practice)))?.session.id ??
+      final id =
+          (await tester.runAsync(() => h.sessions.findOpen(SessionMode.practice)))?.session.id ??
           (await tester.runAsync(() => h.sessions.findOpen(SessionMode.mock)))?.session.id ??
           (await tester.runAsync(() => h.sessions.watchFinished().first))!.first.id;
       loc = loc.replaceAll('{session}', id);
     }
-    await tester.pumpWidget(RepaintBoundary(
-      key: key,
-      child: ProviderScope(
-        overrides: [
-          settingsProvider.overrideWithValue(h.settings),
-          progressDbProvider.overrideWithValue(h.db),
-          clockProvider.overrideWithValue(() => h.clock.now),
-          sessionRepositoryProvider.overrideWithValue(h.sessions),
-          banksProvider.overrideWith((ref) async => [bank]),
-          imageRootProvider.overrideWith((ref) async => repo),
-        ],
-        child: MaterialApp.router(
-          debugShowCheckedModeBanner: false,
-          theme: materialTheme(palette, desktop: size.width >= 1000),
-          builder: (context, child) => AppTheme(desktop: size.width >= 1000, child: child!),
-          routerConfig: buildRouter(availableModules(), initialLocation: loc),
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: ProviderScope(
+          overrides: [
+            settingsProvider.overrideWithValue(h.settings),
+            progressDbProvider.overrideWithValue(h.db),
+            clockProvider.overrideWithValue(() => h.clock.now),
+            sessionRepositoryProvider.overrideWithValue(h.sessions),
+            banksProvider.overrideWith((ref) async => [bank]),
+            imageRootProvider.overrideWith((ref) async => repo),
+          ],
+          child: MaterialApp.router(
+            debugShowCheckedModeBanner: false,
+            theme: materialTheme(palette, desktop: size.width >= 1000),
+            builder: (context, child) => AppTheme(desktop: size.width >= 1000, child: child!),
+            routerConfig: buildRouter(availableModules(), initialLocation: loc),
+          ),
         ),
       ),
-    ));
+    );
     await settle(tester, rounds: 40);
     // Let real images decode.
     for (var i = 0; i < 3; i++) {
@@ -138,7 +143,9 @@ void main() {
   }
 
   Future<String> startSession(Harness h, SessionMode mode, {int? limit}) {
-    final picked = pickQuestions(bank, [SectionRequest(sectionIds: {for (final s in bank.flatSections) s.id})], random: false).picked;
+    final picked = pickQuestions(bank, [
+      SectionRequest(sectionIds: {for (final s in bank.flatSections) s.id}),
+    ], random: false).picked;
     return h.sessions.start(
       mode: mode,
       bankId: bank.meta.id,
@@ -155,7 +162,11 @@ void main() {
       final v = await h.sessions.load(id);
       for (var i = 0; i < v.items.length; i++) {
         final right = (i + round) % 3 != 0;
-        await h.sessions.answer(v.items[i].id, right ? v.snapshots[i].correctIndex : (v.snapshots[i].correctIndex + 1) % v.snapshots[i].answers.length, timeMs: 1000);
+        await h.sessions.answer(
+          v.items[i].id,
+          right ? v.snapshots[i].correctIndex : (v.snapshots[i].correctIndex + 1) % v.snapshots[i].answers.length,
+          timeMs: 1000,
+        );
       }
       await h.sessions.finish(id);
       h.clock.advance(const Duration(days: 1));
@@ -176,45 +187,162 @@ void main() {
   const phone = Size(390, 844);
   const window = Size(1280, 800);
 
-  for (final (sizeName, size) in [('phone', phone), ('window', window)]) {
-    testWidgets('$sizeName learner screens', skip: skip, (tester) async {
-      await shoot(tester, '$sizeName-01-home', location: '/', size: size);
-      await shoot(tester, '$sizeName-02-mcq-home', location: '/mcq', size: size, seed: (h) async {
-        await finishedSessions(h);
-        final id = await startSession(h, SessionMode.practice);
-        await h.sessions.pause(id);
+  for (final palette in [auraDark, auraSoft, auraLight]) {
+    for (final (sizeName0, size) in [('phone', phone), ('window', window)]) {
+      final sizeName = '${palette.id}-$sizeName0';
+      testWidgets('$sizeName learner screens', skip: skip, (tester) async {
+        await shoot(tester, '$sizeName-01-home', location: '/', size: size, palette: palette);
+        await shoot(
+          tester,
+          '$sizeName-02-mcq-home',
+          location: '/mcq',
+          size: size,
+          palette: palette,
+          seed: (h) async {
+            await finishedSessions(h);
+            final id = await startSession(h, SessionMode.practice);
+            await h.sessions.pause(id);
+          },
+        );
+        await shoot(
+          tester,
+          '$sizeName-03-bank',
+          location: '/mcq/bank/sample-electrical',
+          size: size,
+          palette: palette,
+          seed: finishedSessions,
+        );
+        await shoot(
+          tester,
+          '$sizeName-04-practice-setup',
+          location: '/mcq/bank/sample-electrical/practice',
+          size: size,
+          palette: palette,
+        );
+        await shoot(
+          tester,
+          '$sizeName-05-session-question',
+          location: '/mcq/session/{session}',
+          size: size,
+          palette: palette,
+          seed: (h) => startSession(h, SessionMode.practice),
+        );
+        await shoot(
+          tester,
+          '$sizeName-06-session-hint',
+          location: '/mcq/session/{session}',
+          size: size,
+          palette: palette,
+          seed: (h) => startSession(h, SessionMode.practice),
+          act: (t) => tapText(t, 'Hint'),
+        );
+        await shoot(
+          tester,
+          '$sizeName-07-session-wrong',
+          location: '/mcq/session/{session}',
+          size: size,
+          palette: palette,
+          seed: (h) => startSession(h, SessionMode.practice),
+          act: (t) => tapText(t, '5${nbsp}s'),
+        );
+        await shoot(
+          tester,
+          '$sizeName-08-session-image',
+          location: '/mcq/session/{session}',
+          size: size,
+          palette: palette,
+          seed: (h) async {
+            final q = bank.allQuestions.firstWhere((q) => q.image != null);
+            await h.sessions.start(
+              mode: SessionMode.practice,
+              bankId: bank.meta.id,
+              title: 'Practice',
+              picked: [Picked(q, q.sectionId)],
+            );
+          },
+        );
+        await shoot(
+          tester,
+          '$sizeName-09-mock-question',
+          location: '/mcq/session/{session}',
+          size: size,
+          palette: palette,
+          seed: (h) => startSession(h, SessionMode.mock, limit: 900),
+          act: (t) => tapText(t, '0.4${nbsp}s'),
+        );
+        await shoot(
+          tester,
+          '$sizeName-10-mock-grid',
+          location: '/mcq/session/{session}',
+          size: size,
+          palette: palette,
+          seed: (h) => startSession(h, SessionMode.mock, limit: 240),
+          act: (t) => t.tap(find.bySemanticsLabel('All questions')),
+        );
+        await shoot(
+          tester,
+          '$sizeName-11-mock-submit',
+          location: '/mcq/session/{session}',
+          size: size,
+          palette: palette,
+          seed: (h) => startSession(h, SessionMode.mock, limit: 900),
+          act: (t) => t.tap(find.bySemanticsLabel('Submit test')),
+        );
+        await shoot(
+          tester,
+          '$sizeName-12-paused',
+          location: '/mcq/session/{session}',
+          size: size,
+          palette: palette,
+          seed: (h) async {
+            final id = await startSession(h, SessionMode.mock, limit: 900);
+            h.clock.advance(const Duration(minutes: 3));
+            await h.sessions.pause(id);
+          },
+        );
+        await shoot(
+          tester,
+          '$sizeName-13-results',
+          location: '/mcq/session/{session}/results',
+          size: size,
+          palette: palette,
+          seed: finishedSessions,
+        );
+        await shoot(
+          tester,
+          '$sizeName-14-review',
+          location: '/mcq/session/{session}/review',
+          size: size,
+          palette: palette,
+          seed: finishedSessions,
+        );
+        await shoot(
+          tester,
+          '$sizeName-15-progress',
+          location: '/mcq/progress',
+          size: size,
+          palette: palette,
+          seed: finishedSessions,
+        );
+        await shoot(tester, '$sizeName-16-settings', location: '/mcq/settings', size: size, palette: palette);
+        await shoot(
+          tester,
+          '$sizeName-17-mock-setup',
+          location: '/mcq/bank/sample-electrical/mock',
+          size: size,
+          palette: palette,
+        );
+        await shoot(
+          tester,
+          '$sizeName-18-session-dark',
+          location: '/mcq/session/{session}',
+          size: size,
+          palette: auraDark,
+          seed: (h) => startSession(h, SessionMode.practice),
+          act: (t) => tapText(t, '0.4${nbsp}s'),
+        );
       });
-      await shoot(tester, '$sizeName-03-bank', location: '/mcq/bank/sample-electrical', size: size, seed: finishedSessions);
-      await shoot(tester, '$sizeName-04-practice-setup', location: '/mcq/bank/sample-electrical/practice', size: size);
-      await shoot(tester, '$sizeName-05-session-question', location: '/mcq/session/{session}', size: size,
-          seed: (h) => startSession(h, SessionMode.practice));
-      await shoot(tester, '$sizeName-06-session-hint', location: '/mcq/session/{session}', size: size,
-          seed: (h) => startSession(h, SessionMode.practice), act: (t) => tapText(t, 'Hint'));
-      await shoot(tester, '$sizeName-07-session-wrong', location: '/mcq/session/{session}', size: size,
-          seed: (h) => startSession(h, SessionMode.practice), act: (t) => tapText(t, '5${nbsp}s'));
-      await shoot(tester, '$sizeName-08-session-image', location: '/mcq/session/{session}', size: size, seed: (h) async {
-        final q = bank.allQuestions.firstWhere((q) => q.image != null);
-        await h.sessions.start(mode: SessionMode.practice, bankId: bank.meta.id, title: 'Practice', picked: [Picked(q, q.sectionId)]);
-      });
-      await shoot(tester, '$sizeName-09-mock-question', location: '/mcq/session/{session}', size: size,
-          seed: (h) => startSession(h, SessionMode.mock, limit: 900), act: (t) => tapText(t, '0.4${nbsp}s'));
-      await shoot(tester, '$sizeName-10-mock-grid', location: '/mcq/session/{session}', size: size,
-          seed: (h) => startSession(h, SessionMode.mock, limit: 240), act: (t) => t.tap(find.byTooltip('All questions')));
-      await shoot(tester, '$sizeName-11-mock-submit', location: '/mcq/session/{session}', size: size,
-          seed: (h) => startSession(h, SessionMode.mock, limit: 900), act: (t) => t.tap(find.byTooltip('Submit test')));
-      await shoot(tester, '$sizeName-12-paused', location: '/mcq/session/{session}', size: size, seed: (h) async {
-        final id = await startSession(h, SessionMode.mock, limit: 900);
-        h.clock.advance(const Duration(minutes: 3));
-        await h.sessions.pause(id);
-      });
-      await shoot(tester, '$sizeName-13-results', location: '/mcq/session/{session}/results', size: size, seed: finishedSessions);
-      await shoot(tester, '$sizeName-14-review', location: '/mcq/session/{session}/review', size: size, seed: finishedSessions);
-      await shoot(tester, '$sizeName-15-progress', location: '/mcq/progress', size: size, seed: finishedSessions);
-      await shoot(tester, '$sizeName-16-settings', location: '/mcq/settings', size: size);
-      await shoot(tester, '$sizeName-17-mock-setup', location: '/mcq/bank/sample-electrical/mock', size: size);
-      await shoot(tester, '$sizeName-18-session-dark', location: '/mcq/session/{session}', size: size,
-          palette: auraDark, seed: (h) => startSession(h, SessionMode.practice), act: (t) => tapText(t, '0.4${nbsp}s'));
-    });
+    }
   }
 
   // The forui trial screens in every theme, for the owner to approve.
@@ -223,29 +351,69 @@ void main() {
       for (final (sizeName, size) in [('phone', phone), ('window', window)]) {
         final name = 'trial-${palette.id}-$sizeName';
         await shoot(tester, '$name-01-home', location: '/', size: size, palette: palette);
-        await shoot(tester, '$name-02-mcq-home', location: '/mcq', size: size, palette: palette, seed: (h) async {
-          await finishedSessions(h);
-          final id = await startSession(h, SessionMode.practice);
-          await h.sessions.pause(id);
-        });
-        await shoot(tester, '$name-03-bank', location: '/mcq/bank/sample-electrical', size: size, palette: palette, seed: finishedSessions);
-        await shoot(tester, '$name-13-results', location: '/mcq/session/{session}/results', size: size, palette: palette, seed: finishedSessions);
-        await shoot(tester, '$name-14-review', location: '/mcq/session/{session}/review', size: size, palette: palette, seed: finishedSessions);
+        await shoot(
+          tester,
+          '$name-02-mcq-home',
+          location: '/mcq',
+          size: size,
+          palette: palette,
+          seed: (h) async {
+            await finishedSessions(h);
+            final id = await startSession(h, SessionMode.practice);
+            await h.sessions.pause(id);
+          },
+        );
+        await shoot(
+          tester,
+          '$name-03-bank',
+          location: '/mcq/bank/sample-electrical',
+          size: size,
+          palette: palette,
+          seed: finishedSessions,
+        );
+        await shoot(
+          tester,
+          '$name-13-results',
+          location: '/mcq/session/{session}/results',
+          size: size,
+          palette: palette,
+          seed: finishedSessions,
+        );
+        await shoot(
+          tester,
+          '$name-14-review',
+          location: '/mcq/session/{session}/review',
+          size: size,
+          palette: palette,
+          seed: finishedSessions,
+        );
       }
     });
   }
 
   testWidgets('window author screens', skip: skip, (tester) async {
-    await shoot(tester, 'window-20-author', location: '/mcq/author', size: const Size(1500, 900), act: (t) async {
-      await t.tap(find.text('Part 4 — Protection for safety'));
-      await settle(t, rounds: 40);
-      await t.tap(find.textContaining('maximum disconnection time for a 230 V').first);
-    });
-    await shoot(tester, 'window-21-author-small', location: '/mcq/author', size: window, act: (t) async {
-      await t.tap(find.text('Part 4 — Protection for safety'));
-      await settle(t, rounds: 40);
-      await t.tap(find.textContaining('maximum disconnection time for a 230 V').first);
-    });
+    await shoot(
+      tester,
+      'window-20-author',
+      location: '/mcq/author',
+      size: const Size(1500, 900),
+      act: (t) async {
+        await t.tap(find.text('Part 4 — Protection for safety'));
+        await settle(t, rounds: 40);
+        await t.tap(find.textContaining('maximum disconnection time for a 230 V').first);
+      },
+    );
+    await shoot(
+      tester,
+      'window-21-author-small',
+      location: '/mcq/author',
+      size: window,
+      act: (t) async {
+        await t.tap(find.text('Part 4 — Protection for safety'));
+        await settle(t, rounds: 40);
+        await t.tap(find.textContaining('maximum disconnection time for a 230 V').first);
+      },
+    );
     await shoot(tester, 'window-22-publishing-settings', location: '/mcq/author/publishing', size: window);
     await shoot(tester, 'window-23-tests-editor', location: '/mcq/author/tests/sample-electrical', size: window);
     await shoot(tester, 'window-24-bank-settings', location: '/mcq/author/bank/sample-electrical', size: window);

@@ -32,8 +32,30 @@ FThemeData foruiTheme(AuraPalette p, {required bool desktop}) => _forui.putIfAbs
         card: p.card,
         border: p.border,
       );
-      return FThemeData(colors: colors, touch: !desktop, debugLabel: '${p.name} ${desktop ? 'desktop' : 'touch'}');
+      final type = FTypography.inherit(colors: colors, touch: !desktop);
+      return FThemeData(
+        colors: colors,
+        touch: !desktop,
+        typography: FTypography(display: _readable(type.display), body: _readable(type.body)),
+        debugLabel: '${p.name} ${desktop ? 'desktop' : 'touch'}',
+      );
     });
+
+/// forui's larger text sizes come with very loose line spacing (up to 2.5
+/// lines' worth); questions and explanations read better closer together.
+FTypeface _readable(FTypeface t) {
+  TextStyle body(TextStyle s) => s.copyWith(height: 1.4);
+  TextStyle heading(TextStyle s) => s.copyWith(height: 1.3);
+  return t.copyWith(
+    xs: body(t.xs),
+    sm: body(t.sm),
+    md: body(t.md),
+    lg: body(t.lg),
+    xl: heading(t.xl),
+    xl2: heading(t.xl2),
+    xl3: heading(t.xl3),
+  );
+}
 
 /// A Material theme matching [p], for the Material plumbing that stays
 /// (MaterialApp, charts, markdown). It also carries the palette, so any
