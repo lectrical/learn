@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme.dart';
+import '../../../core/app_theme.dart';
 import '../../../core/layout.dart';
 import 'mcq_providers.dart';
 import 'practice_setup_screen.dart';
@@ -18,7 +18,6 @@ class BankScreen extends ConsumerWidget {
     final bank = ref.watch(bankByIdProvider(bankId)).value;
     if (bank == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final stats = ref.watch(bankStatsProvider(bankId)).value;
-    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(title: Text(bank.meta.title)),
@@ -60,7 +59,7 @@ class BankScreen extends ConsumerWidget {
                         padding: const EdgeInsets.only(top: 4),
                         child: LinearProgressIndicator(
                           value: stat.percent / 100,
-                          color: stat.percent >= 60 ? scheme.correct : scheme.wrong,
+                          color: stat.percent >= 60 ? context.colours.correct : context.colours.wrong,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),

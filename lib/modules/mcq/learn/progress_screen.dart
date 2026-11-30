@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/layout.dart';
 import '../../../core/settings.dart';
-import '../../../core/theme.dart';
+import '../../../core/app_theme.dart';
 import '../data/bank_store.dart';
 import '../data/progress_db.dart';
 import '../data/session_repository.dart';
@@ -163,7 +163,6 @@ class _AccuracyRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
@@ -180,7 +179,7 @@ class _AccuracyRow extends StatelessWidget {
             value: stat.percent / 100,
             minHeight: 8,
             borderRadius: BorderRadius.circular(4),
-            color: stat.percent >= 60 ? scheme.correct : scheme.wrong,
+            color: stat.percent >= 60 ? context.colours.correct : context.colours.wrong,
           ),
         ],
       ),

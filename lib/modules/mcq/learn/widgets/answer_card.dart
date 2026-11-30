@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/theme.dart';
+import '../../../../core/app_theme.dart';
 
 /// How an answer looks:
 /// - [idle]: not answered yet.
@@ -26,13 +26,13 @@ class AnswerCard extends StatelessWidget {
     final (Color bg, Color border, Color fg, IconData? icon, String? label) = switch (state) {
       AnswerState.idle => (scheme.surfaceContainerLow, scheme.outlineVariant, scheme.onSurface, null, null),
       AnswerState.selected => (scheme.primaryContainer, scheme.primary, scheme.onPrimaryContainer, Icons.radio_button_checked, 'Selected'),
-      AnswerState.correct => (scheme.correctContainer, scheme.correct, scheme.onSurface, Icons.check_circle, 'Correct'),
-      AnswerState.revealedCorrect => (scheme.correctContainer, scheme.correct, scheme.onSurface, Icons.check_circle, 'Correct answer'),
-      AnswerState.wrong => (scheme.wrongContainer, scheme.wrong, scheme.onSurface, Icons.cancel, 'Your answer'),
+      AnswerState.correct => (context.colours.tint(context.colours.correct), context.colours.correct, scheme.onSurface, Icons.check_circle, 'Correct'),
+      AnswerState.revealedCorrect => (context.colours.tint(context.colours.correct), context.colours.correct, scheme.onSurface, Icons.check_circle, 'Correct answer'),
+      AnswerState.wrong => (context.colours.tint(context.colours.wrong), context.colours.wrong, scheme.onSurface, Icons.cancel, 'Your answer'),
     };
     final accent = switch (state) {
-      AnswerState.correct || AnswerState.revealedCorrect => scheme.correct,
-      AnswerState.wrong => scheme.wrong,
+      AnswerState.correct || AnswerState.revealedCorrect => context.colours.correct,
+      AnswerState.wrong => context.colours.wrong,
       AnswerState.selected => scheme.primary,
       AnswerState.idle => scheme.onSurfaceVariant,
     };

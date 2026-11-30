@@ -40,17 +40,6 @@ class McqSettingsScreen extends ConsumerWidget {
           children: [
             const SectionHeading('Look and feel', first: true),
             const ThemePicker(),
-            const SizedBox(height: 16),
-            SegmentedButton<ThemeMode>(
-              segments: const [
-                ButtonSegment(value: ThemeMode.system, label: Text('System')),
-                ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-                ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
-              ],
-              selected: {settings.themeMode},
-              showSelectedIcon: false,
-              onSelectionChanged: (v) => settings.setThemeMode(v.first),
-            ),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

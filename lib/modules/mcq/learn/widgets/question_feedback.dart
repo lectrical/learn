@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/theme.dart';
+import '../../../../core/app_theme.dart';
 import '../../engine/scoring.dart';
 
 /// "Question feedback" like an exam feedback sheet: one row per section, a
@@ -122,7 +122,7 @@ class _MarkChip extends StatelessWidget {
             cell(Text('${mark.number}')),
             cell(Text(mark.correct ? '1/1' : '0/1')),
             cell(
-              Icon(mark.correct ? Icons.check : Icons.close, size: 18, color: mark.correct ? scheme.correct : scheme.wrong),
+              Icon(mark.correct ? Icons.check : Icons.close, size: 18, color: mark.correct ? context.colours.correct : context.colours.wrong),
               last: true,
             ),
           ]),

@@ -4,10 +4,7 @@ import 'package:bank_format/bank_format.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lectrical_learn/core/router.dart';
 import 'package:lectrical_learn/core/settings.dart';
-import 'package:lectrical_learn/core/theme.dart';
-import 'package:lectrical_learn/modules/registry.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,10 +25,7 @@ Future<String> pumpAuthor(WidgetTester tester) async {
   });
   await tester.pumpWidget(ProviderScope(
     overrides: [settingsProvider.overrideWithValue(settings!)],
-    child: MaterialApp.router(
-      theme: lightTheme(appSeed),
-      routerConfig: buildRouter(availableModules(), initialLocation: '/mcq/author'),
-    ),
+    child: themedRouterApp(settings, '/mcq/author'),
   ));
   for (var i = 0; i < 6 && find.text('New bank').evaluate().isEmpty; i++) {
     await settle(tester, rounds: 60);

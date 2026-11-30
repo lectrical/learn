@@ -10,7 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/clock.dart';
 import '../../../core/layout.dart';
 import '../../../core/settings.dart';
-import '../../../core/theme.dart';
+import '../../../core/app_theme.dart';
 import '../data/progress_db.dart';
 import '../data/session_repository.dart';
 import '../engine/snapshot.dart';
@@ -293,16 +293,16 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               if (remaining != null)
                 Container(
                   height: 26,
-                  color: lowTime ? scheme.wrong : Colors.black.withValues(alpha: 0.15),
+                  color: lowTime ? context.colours.wrong : Colors.black.withValues(alpha: 0.15),
                   alignment: Alignment.center,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.timer_outlined, size: 16, color: lowTime ? scheme.onWrong : barText),
+                      Icon(Icons.timer_outlined, size: 16, color: lowTime ? context.colours.onStatus : barText),
                       const SizedBox(width: 6),
                       Text(
                         '${formatDuration(remaining)} left',
-                        style: TextStyle(color: lowTime ? scheme.onWrong : barText, fontWeight: FontWeight.w600),
+                        style: TextStyle(color: lowTime ? context.colours.onStatus : barText, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),

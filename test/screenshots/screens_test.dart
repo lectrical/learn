@@ -13,7 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lectrical_learn/core/clock.dart';
 import 'package:lectrical_learn/core/router.dart';
 import 'package:lectrical_learn/core/settings.dart';
-import 'package:lectrical_learn/core/themes.dart';
+import 'package:lectrical_learn/core/app_theme.dart';
+import 'package:lectrical_learn/core/aura.dart';
 import 'package:lectrical_learn/modules/mcq/data/bank_store.dart';
 import 'package:lectrical_learn/modules/mcq/data/progress_db.dart';
 import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
@@ -67,8 +68,7 @@ void main() {
     String name, {
     required String location,
     Size size = const Size(390, 844),
-    Brightness brightness = Brightness.light,
-    String theme = 'blue',
+    AuraPalette palette = auraLight,
     Future<void> Function(Harness h)? seed,
     Future<void> Function(WidgetTester tester)? act,
   }) async {
@@ -77,7 +77,6 @@ void main() {
     addTearDown(tester.view.reset);
     final h = (await tester.runAsync(() => Harness.create(banks: [bank])))!;
     await tester.runAsync(() async {
-      await h.settings.setThemeId(theme);
       await h.settings.setLocalBanksPath(repo);
       if (seed != null) await seed(h);
     });
@@ -102,9 +101,8 @@ void main() {
         ],
         child: MaterialApp.router(
           debugShowCheckedModeBanner: false,
-          theme: buildTheme(themeById(theme), Brightness.light),
-          darkTheme: buildTheme(themeById(theme), Brightness.dark),
-          themeMode: brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+          theme: materialTheme(palette, desktop: size.width >= 1000),
+          builder: (context, child) => AppTheme(desktop: size.width >= 1000, child: child!),
           routerConfig: buildRouter(availableModules(), initialLocation: loc),
         ),
       ),
@@ -207,7 +205,7 @@ void main() {
       await shoot(tester, '$sizeName-16-settings', location: '/mcq/settings', size: size);
       await shoot(tester, '$sizeName-17-mock-setup', location: '/mcq/bank/sample-electrical/mock', size: size);
       await shoot(tester, '$sizeName-18-session-dark', location: '/mcq/session/{session}', size: size,
-          brightness: Brightness.dark, seed: (h) => startSession(h, SessionMode.practice), act: (t) => tapText(t, '0.4${nbsp}s'));
+          palette: auraDark, seed: (h) => startSession(h, SessionMode.practice), act: (t) => tapText(t, '0.4${nbsp}s'));
     });
   }
 

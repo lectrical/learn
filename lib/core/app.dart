@@ -4,8 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../modules/registry.dart';
 import 'router.dart';
+import 'app_theme.dart';
+import 'aura.dart';
 import 'settings.dart';
-import 'themes.dart';
 
 /// Lets code outside the widget tree (such as the launch-time bank update) show
 /// a snackbar.
@@ -29,17 +30,17 @@ class _LectricalAppState extends ConsumerState<LectricalApp> {
       builder: (context, _) => MaterialApp.router(
         title: 'Lectrical Learn',
         debugShowCheckedModeBanner: false,
-        theme: buildTheme(themeById(settings.themeId), Brightness.light),
-        darkTheme: buildTheme(themeById(settings.themeId), Brightness.dark),
+        theme: materialTheme(auraLight, desktop: isDesktopPlatform),
+        darkTheme: materialTheme(paletteFor(Brightness.dark, settings.darkStyle), desktop: isDesktopPlatform),
         themeMode: settings.themeMode,
         routerConfig: _router,
         scaffoldMessengerKey: appMessengerKey,
-        // Some packages (charts, markdown, file picker) still use Flutter's
-        // built-in material library; the bridge passes our theme to them.
-        // It is deliberately temporary: remove it once those packages move to
-        // material_ui.
+        // Screens are forui widgets; AppTheme gives them the same palette as
+        // the Material theme above. Some packages (charts, markdown, file
+        // picker) still use Flutter's built-in material library; the bridge
+        // passes our theme to them. Remove it once they move to material_ui.
         // ignore: deprecated_member_use
-        builder: (context, child) => MaterialUiCompatibilityBridge(child: child!),
+        builder: (context, child) => AppTheme(child: MaterialUiCompatibilityBridge(child: child!)),
       ),
     );
   }

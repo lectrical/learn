@@ -2,7 +2,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/layout.dart';
-import '../../../../core/theme.dart';
+import '../../../../core/app_theme.dart';
 
 /// The practice-mode hint, once the learner asks for it.
 class HintPanel extends StatelessWidget {
@@ -15,7 +15,7 @@ class HintPanel extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8),
-      color: scheme.tertiaryContainer,
+      color: context.colours.tint(context.colours.hint),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Row(
@@ -42,7 +42,7 @@ class ExplanationPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = correct ? scheme.correct : scheme.wrong;
+    final accent = correct ? context.colours.correct : context.colours.wrong;
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8),
       shape: RoundedRectangleBorder(

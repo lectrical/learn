@@ -7,7 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lectrical_learn/core/clock.dart';
 import 'package:lectrical_learn/core/router.dart';
 import 'package:lectrical_learn/core/settings.dart';
-import 'package:lectrical_learn/core/theme.dart';
+import 'package:lectrical_learn/core/app_theme.dart';
+import 'package:lectrical_learn/core/aura.dart';
 import 'package:lectrical_learn/modules/mcq/data/bank_store.dart';
 import 'package:lectrical_learn/modules/mcq/data/progress_db.dart';
 import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
@@ -54,11 +55,24 @@ class Harness {
           banksProvider.overrideWith((ref) async => banks),
           imageRootProvider.overrideWith((ref) async => fixtureRepoPath),
         ],
-        child: MaterialApp.router(
-          theme: lightTheme(appSeed),
-          routerConfig: buildRouter(availableModules(), initialLocation: location),
-        ),
+        child: themedRouterApp(settings, location),
       );
+}
+
+/// The app's router at [location] with the app's themes, following the
+/// appearance and dark style in [settings] (as `LectricalApp` does).
+Widget themedRouterApp(SettingsRepository settings, String location) {
+  final router = buildRouter(availableModules(), initialLocation: location);
+  return ListenableBuilder(
+    listenable: settings,
+    builder: (context, _) => MaterialApp.router(
+      theme: materialTheme(auraLight, desktop: isDesktopPlatform),
+      darkTheme: materialTheme(paletteFor(Brightness.dark, settings.darkStyle), desktop: isDesktopPlatform),
+      themeMode: settings.themeMode,
+      routerConfig: router,
+      builder: (context, child) => AppTheme(child: child!),
+    ),
+  );
 }
 
 /// Pumps until async database work has settled (drift needs real async).

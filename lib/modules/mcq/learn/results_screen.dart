@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/layout.dart';
-import '../../../core/theme.dart';
+import '../../../core/app_theme.dart';
 import '../data/session_repository.dart';
 import '../engine/scoring.dart';
 import '../engine/selection.dart';
@@ -38,7 +38,6 @@ class ResultsScreen extends ConsumerWidget {
     if (view == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final bank = ref.watch(bankByIdProvider(view.session.bankId)).value;
     final s = _scoreOf(view);
-    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final passed = s.passed;
     final wrongIds = [
@@ -56,7 +55,7 @@ class ResultsScreen extends ConsumerWidget {
         children: [
           if (timeUp)
             Card(
-              color: scheme.wrongContainer,
+              color: context.colours.tint(context.colours.wrong),
               child: const ListTile(leading: Icon(Icons.timer_off), title: Text("Time's up"), subtitle: Text('The test was submitted automatically.')),
             ),
           const SizedBox(height: 8),
@@ -65,9 +64,9 @@ class ResultsScreen extends ConsumerWidget {
           if (passed != null)
             Center(
               child: Chip(
-                avatar: Icon(passed ? Icons.check_circle : Icons.cancel, color: passed ? scheme.correct : scheme.wrong),
+                avatar: Icon(passed ? Icons.check_circle : Icons.cancel, color: passed ? context.colours.correct : context.colours.wrong),
                 label: Text(passed ? 'Pass' : 'Fail'),
-                backgroundColor: passed ? scheme.correctContainer : scheme.wrongContainer,
+                backgroundColor: passed ? context.colours.tint(context.colours.correct) : context.colours.tint(context.colours.wrong),
               ),
             ),
           if (passed != null)
@@ -169,7 +168,7 @@ class ReviewScreen extends ConsumerWidget {
                             : (a == s.correctIndex ? AnswerState.revealedCorrect : AnswerState.idle),
                       ),
                     if (item.chosenIndex == null)
-                      Text('Not answered', style: TextStyle(color: Theme.of(context).colorScheme.wrong)),
+                      Text('Not answered', style: TextStyle(color: context.colours.wrongText)),
                     ExplanationPanel(correct: item.isCorrect == true, explanation: s.explanation, reference: s.reference),
                   ],
                 );
