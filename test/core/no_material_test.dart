@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 /// still waiting to be converted (this list shrinks to nothing) and in
 /// [allowedMaterial], where a reason is given.
 const stillMaterial = <String>{
-  'lib/main.dart',
   'lib/modules/mcq/author/author_shell.dart',
   'lib/modules/mcq/author/bank_settings_screen.dart',
   'lib/modules/mcq/author/bank_tree.dart',
@@ -14,8 +13,6 @@ const stillMaterial = <String>{
   'lib/modules/mcq/author/question_editor.dart',
   'lib/modules/mcq/author/question_list.dart',
   'lib/modules/mcq/author/tests_editor.dart',
-  'lib/modules/mcq/learn/bank_source_settings.dart',
-  'lib/modules/mcq/learn/mcq_settings_screen.dart',
 };
 
 /// Files that keep a Material widget for good, with the reason.

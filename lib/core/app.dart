@@ -8,9 +8,12 @@ import 'app_theme.dart';
 import 'aura.dart';
 import 'settings.dart';
 
-/// Lets code outside the widget tree (such as the launch-time bank update) show
-/// a snackbar.
-final appMessengerKey = GlobalKey<ScaffoldMessengerState>();
+/// Shows a short message from code outside the widget tree (such as the
+/// launch-time bank update). Does nothing before the app is on screen.
+void showAppToast(String message) {
+  final context = appToastKey.currentContext;
+  if (context != null) showToast(context, message);
+}
 
 class LectricalApp extends ConsumerStatefulWidget {
   const LectricalApp({super.key});
@@ -34,7 +37,6 @@ class _LectricalAppState extends ConsumerState<LectricalApp> {
         darkTheme: materialTheme(paletteFor(Brightness.dark, settings.darkStyle), desktop: isDesktopPlatform),
         themeMode: settings.themeMode,
         routerConfig: _router,
-        scaffoldMessengerKey: appMessengerKey,
         // Screens are forui widgets; AppTheme gives them the same palette as
         // the Material theme above. Some packages (charts, markdown, file
         // picker) still use Flutter's built-in material library; the bridge

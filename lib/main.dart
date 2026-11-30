@@ -56,7 +56,7 @@ Future<void> main() async {
     final result = await container.read(bankUpdaterProvider).autoUpdateIfDue();
     if (result?.status == UpdateStatus.updated) {
       container.invalidate(bankLoadProvider);
-      appMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(result!.messages.join('\n'))));
+      showAppToast(result!.messages.join('\n'));
     }
   });
 }

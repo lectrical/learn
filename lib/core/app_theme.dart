@@ -94,6 +94,14 @@ class AppTheme extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FTheme(
         data: foruiTheme(context.colours, desktop: desktop ?? isDesktopPlatform),
-        child: FToaster(child: child),
+        child: FToaster(child: KeyedSubtree(key: appToastKey, child: child)),
       );
+}
+
+/// Inside the toaster, so code outside the widget tree can show a toast.
+final appToastKey = GlobalKey(debugLabel: 'toasts');
+
+/// Shows a short message at the bottom of the screen.
+void showToast(BuildContext context, String message) {
+  showFToast(context: context, title: Text(message));
 }
