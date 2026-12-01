@@ -332,6 +332,7 @@ void main() {
           size: size,
           palette: palette,
         );
+        await shoot(tester, '$sizeName-19-history', location: '/mcq/history', size: size, palette: palette, seed: finishedSessions);
         await shoot(
           tester,
           '$sizeName-18-session-dark',

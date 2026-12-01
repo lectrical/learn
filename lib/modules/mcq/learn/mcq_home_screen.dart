@@ -78,6 +78,13 @@ class McqHomeScreen extends ConsumerWidget {
                   onPress: () => context.push('/mcq/progress'),
                 ),
                 FTile(
+                  prefix: const Icon(FLucideIcons.history),
+                  title: const Text('History'),
+                  subtitle: const Text('Past mock tests and their answers'),
+                  suffix: const Icon(FLucideIcons.chevronRight),
+                  onPress: () => context.push('/mcq/history'),
+                ),
+                FTile(
                   prefix: const Icon(FLucideIcons.settings),
                   title: const Text('Settings'),
                   suffix: const Icon(FLucideIcons.chevronRight),

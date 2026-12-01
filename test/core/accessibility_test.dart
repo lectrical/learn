@@ -41,6 +41,11 @@ final screens = <(String, Future<String> Function(Harness h))>[
     await h.sessions.finish(id);
     return '/mcq/progress';
   }),
+  ('mock history', (h) async {
+    final id = await startMock(h, [q1, q2]);
+    await h.sessions.finish(id);
+    return '/mcq/history';
+  }),
   ('settings', (h) async => '/mcq/settings'),
   ('reported problems', (h) async => '/mcq/reports'),
 ];

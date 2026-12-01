@@ -12,6 +12,7 @@ import 'author/bank_settings_screen.dart';
 import 'author/publish_screens.dart';
 import 'author/tests_editor.dart';
 import 'learn/bank_screen.dart';
+import 'learn/history_screen.dart';
 import 'learn/mcq_home_screen.dart';
 import 'learn/mcq_settings_screen.dart';
 import 'learn/mock_setup_screen.dart';
@@ -44,6 +45,7 @@ class McqModule extends LearningModule {
   List<RouteBase> get routes => [
         GoRoute(path: '/mcq', builder: (context, state) => const McqHomeScreen()),
         GoRoute(path: '/mcq/progress', builder: (context, state) => const ProgressScreen()),
+        GoRoute(path: '/mcq/history', builder: (context, state) => const MockHistoryScreen()),
         GoRoute(path: '/mcq/settings', builder: (context, state) => const McqSettingsScreen()),
         GoRoute(path: '/mcq/reports', builder: (context, state) => const ReportsScreen()),
         GoRoute(
