@@ -94,14 +94,41 @@ class AppTheme extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FTheme(
         data: foruiTheme(context.colours, desktop: desktop ?? isDesktopPlatform),
-        child: FToaster(child: KeyedSubtree(key: appToastKey, child: child)),
+        // Tapping a toast must not "expand" it: that stops its timer, and on a
+        // phone it would then never go away.
+        child: FToaster(
+          style: const .delta(expandBehavior: FToasterExpandBehavior.disabled),
+          child: KeyedSubtree(key: appToastKey, child: child),
+        ),
       );
 }
 
 /// Inside the toaster, so code outside the widget tree can show a toast.
 final appToastKey = GlobalKey(debugLabel: 'toasts');
 
-/// Shows a short message at the bottom of the screen.
+/// Shows a short message. It goes away by itself after a few seconds, and can
+/// always be closed sooner: tapped, swiped away in any direction, or closed
+/// with its ✕.
 void showToast(BuildContext context, String message) {
-  showFToast(context: context, title: Text(message));
+  showRawFToast(
+    context: context,
+    swipeToDismiss: const [AxisDirection.up, AxisDirection.down, AxisDirection.left, AxisDirection.right],
+    dismissThreshold: 0.3,
+    // forui pauses a toast's timer when it is tapped, which on a phone leaves
+    // it on screen for good. Catching the tap here closes it instead.
+    builder: (context, entry) => GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: entry.dismiss,
+      child: FToast(
+        title: Text(message),
+        suffix: FButton.icon(
+          variant: .ghost,
+          size: .sm,
+          semanticsLabel: 'Dismiss',
+          onPress: entry.dismiss,
+          child: const Icon(FLucideIcons.x, size: 16),
+        ),
+      ),
+    ),
+  );
 }
