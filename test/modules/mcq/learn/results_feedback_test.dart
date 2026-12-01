@@ -60,15 +60,73 @@ void main() {
     });
   }
 
-  testWidgets('tapping a question opens just that question', (tester) async {
+  testWidgets('tapping a question opens the review there, and Next goes on from it', (tester) async {
     usePhoneScreen(tester);
     final (h, id) = await finishedMock(tester);
     await tester.pumpWidget(h.app('/mcq/session/$id/results'));
     await settle(tester);
     await tapVisible(tester, find.byKey(const Key('feedback-4')));
     await settle(tester);
+    expect(find.text('Question 4 of 5'), findsOneWidget);
     expect(find.text('Question 4'), findsOneWidget);
     expect(find.text('Question 1'), findsNothing);
+    await tester.tap(find.text('Next'));
+    await settle(tester);
+    expect(find.text('Question 5'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('review shows one question at a time', (tester) async {
+    usePhoneScreen(tester);
+    final (h, id) = await finishedMock(tester);
+    await tester.pumpWidget(h.app('/mcq/session/$id/review'));
+    await settle(tester);
+    expect(find.text('Question 1 of 5'), findsOneWidget);
+    expect(find.text('Question 1'), findsOneWidget);
+    expect(find.text('Question 2'), findsNothing);
+    await tester.tap(find.text('Next'));
+    await settle(tester);
+    expect(find.text('Question 2 of 5'), findsOneWidget);
+    expect(find.text('Question 2'), findsOneWidget);
+    expect(find.text('Your answer'), findsOneWidget);
+    await tester.tap(find.text('Previous'));
+    await settle(tester);
+    expect(find.text('Question 1'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('review wrong steps through only the wrong ones, then Done', (tester) async {
+    usePhoneScreen(tester);
+    final (h, id) = await finishedMock(tester);
+    await tester.pumpWidget(h.app('/mcq/session/$id/review?wrong=1'));
+    await settle(tester);
+    expect(find.text('Wrong answer 1 of 2'), findsOneWidget);
+    expect(find.text('Question 2'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await settle(tester);
+    expect(find.text('Wrong answer 2 of 2'), findsOneWidget);
+    expect(find.text('Question 3'), findsOneWidget);
+    expect(find.text('Not answered'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    expect(find.text('Question feedback'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('the review grid shows right and wrong and jumps to a question', (tester) async {
+    usePhoneScreen(tester);
+    final (h, id) = await finishedMock(tester);
+    await tester.pumpWidget(h.app('/mcq/session/$id/review'));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('All questions'));
+    await settle(tester);
+    expect(find.bySemanticsLabel('Question 2, wrong'), findsOneWidget);
+    expect(find.bySemanticsLabel('Question 3, not answered'), findsOneWidget);
+    expect(find.bySemanticsLabel('Question 4, right'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('review-grid-4')));
+    await settle(tester);
+    expect(find.text('Question 4 of 5'), findsOneWidget);
+    expect(find.text('Question 4'), findsOneWidget);
     await unmount(tester);
   });
 }
