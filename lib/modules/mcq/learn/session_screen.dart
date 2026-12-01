@@ -96,6 +96,14 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       }
       if (!mounted) return;
     }
+    // While paused the question pages are off screen. When they come back
+    // they must open at the current question, not where the screen first
+    // opened (the old position would show question 1 under "Question 3").
+    final unpaused = _view?.session.status == 'paused' && view.session.status != 'paused';
+    if (unpaused) {
+      _pages?.dispose();
+      _pages = PageController(initialPage: _index);
+    }
     setState(() => _view = view);
   }
 

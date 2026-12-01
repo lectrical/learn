@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
+import 'package:lectrical_learn/core/layout.dart';
 import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
 import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,6 +64,26 @@ void main() {
     await settle(tester);
     expect(flagButton().variant, FButtonVariant.secondary);
     expect(find.bySemanticsLabel('Unflag'), findsOneWidget);
+  });
+
+  testWidgets('pause then resume shows the question you were on', (tester) async {
+    final h = await setUpHarness(tester);
+    final id = await tester.runAsync(() => startMock(h, ['q-7f3a2c9e', 'q-aa11bb22', 'q-cc33dd44']));
+    final view = (await tester.runAsync(() => h.sessions.load(id!)))!;
+    await tester.pumpWidget(h.app('/mcq/session/$id'));
+    await settle(tester);
+    await tapVisible(tester, find.text('Next'));
+    await settle(tester);
+    await tapVisible(tester, find.text('Next'));
+    await settle(tester);
+    expect(find.text('Question 3 of 3'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Pause'));
+    await settle(tester);
+    await tapVisible(tester, find.text('Resume'));
+    await settle(tester);
+    expect(find.text('Question 3 of 3'), findsOneWidget);
+    expect(find.text(keepUnitsTogether(view.snapshots[2].question)), findsOneWidget);
+    expect(find.text(keepUnitsTogether(view.snapshots[0].question)), findsNothing);
   });
 
   testWidgets('grid jumps to question', (tester) async {
