@@ -54,22 +54,23 @@ class McqSettingsScreen extends ConsumerWidget {
               ),
             ),
             const SectionHeading('Banks shown'),
-            AppCard(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            FTileGroup(
+              description: const Text('Hidden banks stay downloaded but are left off the home screen.'),
+              children: [
                 for (final b in banks)
-                  TapRow(
-                    child: FCheckbox(
-                      label: Text(b.meta.title),
-                      semanticsLabel: b.meta.title,
-                      value: !settings.hiddenBankIds.contains(b.meta.id),
-                      onChange: (show) {
-                        final hidden = {...settings.hiddenBankIds};
-                        show ? hidden.remove(b.meta.id) : hidden.add(b.meta.id);
-                        settings.setHiddenBankIds(hidden);
-                      },
-                    ),
+                  FTile(
+                    prefix: ColourDot(colour: bankColour(b.meta.colour)),
+                    title: Text(b.meta.title),
+                    suffix: settings.hiddenBankIds.contains(b.meta.id) ? const Text('Hidden') : const Icon(FLucideIcons.check),
+                    selected: !settings.hiddenBankIds.contains(b.meta.id),
+                    semanticsLabel: b.meta.title,
+                    onPress: () {
+                      final hidden = {...settings.hiddenBankIds};
+                      hidden.contains(b.meta.id) ? hidden.remove(b.meta.id) : hidden.add(b.meta.id);
+                      settings.setHiddenBankIds(hidden);
+                    },
                   ),
-              ]),
+              ],
             ),
             const BankSourceSettings(),
             const SectionHeading('Progress backup'),

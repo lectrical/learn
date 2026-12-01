@@ -137,7 +137,7 @@ class QuestionList extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         decoration: BoxDecoration(
                           color: current || ticked ? colours.selected : null,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: corners,
                         ),
                         child: Row(children: [
                           if (ticked) ...[

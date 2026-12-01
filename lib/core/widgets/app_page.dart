@@ -117,7 +117,7 @@ class StatusBox extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: c.tint(status),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: corners,
         border: Border.all(color: status, width: 1.5),
       ),
       child: Padding(

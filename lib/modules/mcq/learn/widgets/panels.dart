@@ -139,7 +139,7 @@ class ProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(height),
+        borderRadius: corners,
         child: Container(
           height: height,
           color: colour.withValues(alpha: 0.2),

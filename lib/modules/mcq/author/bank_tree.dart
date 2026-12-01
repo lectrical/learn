@@ -165,7 +165,7 @@ class _Row extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 36),
         decoration: BoxDecoration(
           color: highlighted ? c.tint(c.primary) : (selected ? c.selected : null),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: corners,
         ),
         child: Row(children: [
           leading,
@@ -202,7 +202,7 @@ class _SectionRow extends ConsumerWidget {
           decoration: BoxDecoration(
             color: colours.card,
             border: Border.all(color: colours.border),
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: corners,
           ),
           child: Text(section.title, style: type.sm.copyWith(color: colours.text, decoration: TextDecoration.none)),
         ),

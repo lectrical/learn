@@ -407,7 +407,7 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
                             border: Border.all(color: c.border),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: corners,
                           ),
                           child: MarkdownBody(
                             data: _explanation.text.isEmpty ? '_(no explanation)_' : _explanation.text,
@@ -494,7 +494,7 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           border: Border.all(color: c.border),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: corners,
         ),
         child: Row(
           children: [

@@ -122,7 +122,7 @@ class _MarkChip extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             color: c.card,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: corners,
             border: Border.fromBorderSide(border),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [

@@ -38,7 +38,7 @@ class AnswerCard extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 56),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: corners,
         border: Border.all(color: accent, width: idle ? 1 : 2),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

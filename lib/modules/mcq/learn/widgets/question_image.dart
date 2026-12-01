@@ -26,7 +26,7 @@ class QuestionImage extends StatelessWidget {
         key: const Key('image-missing'),
         height: 120,
         margin: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(color: c.selected, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: c.selected, borderRadius: corners),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -56,7 +56,7 @@ class QuestionImage extends StatelessWidget {
         // Full width and at least 48 px tall, so it is easy to tap even
         // while the picture is still loading.
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: corners,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 48, maxHeight: 260),
             child: Image.file(file, fit: BoxFit.contain),

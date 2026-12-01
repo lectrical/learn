@@ -11,6 +11,27 @@ bool get isDesktopPlatform => switch (defaultTargetPlatform) {
   _ => false,
 };
 
+/// House rule: corners are very slightly rounded — never sharp, never round.
+/// Everything uses this one radius (`test/core/corners_test.dart` checks).
+const cornerRadius = 4.0;
+
+/// [cornerRadius] on all four corners, for `BoxDecoration.borderRadius` and
+/// `ClipRRect`.
+const corners = BorderRadius.all(Radius.circular(cornerRadius));
+
+/// forui's corner sizes, all set to the one slight radius.
+const _slight = FBorderRadius(
+  xs2: corners,
+  xs: corners,
+  sm: corners,
+  md: corners,
+  lg: corners,
+  xl: corners,
+  xl2: corners,
+  xl3: corners,
+  pill: corners,
+);
+
 final _forui = <(String, bool), FThemeData>{};
 
 /// The forui theme for [p]: forui's neutral theme with Aura's colours.
@@ -34,7 +55,10 @@ FThemeData foruiTheme(AuraPalette p, {required bool desktop}) => _forui.putIfAbs
   );
   final inherited = FTypography.inherit(colors: colors, touch: !desktop);
   final typography = FTypography(display: _readable(inherited.display), body: _readable(inherited.body));
-  final style = FStyle.inherit(colors: colors, typography: typography, touch: !desktop);
+  final style = FStyle.inherit(colors: colors, typography: typography, touch: !desktop).copyWith(
+    borderRadius: _slight,
+    focusedOutlineStyle: const .delta(borderRadius: corners),
+  );
   final theme = FThemeData(
     colors: colors,
     touch: !desktop,

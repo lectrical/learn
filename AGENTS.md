@@ -51,6 +51,10 @@ Modules never import each other's internals. They may read the
   `test/core/no_material_test.dart` fails if a Material widget creeps back in.
 - Colours come from the Aura palette (`lib/core/aura.dart`), read with `context.colours`.
   Every text colour must stay readable: `test/core/themes_test.dart` checks 4.5:1 contrast.
+- Corners are very slightly rounded: never sharp, never round. Use `corners` /
+  `cornerRadius` (4 px) from `lib/core/app_theme.dart`, never your own
+  `BorderRadius.circular(...)`. Circles (dots, letter badges, radio buttons) stay circles.
+  `test/core/corners_test.dart` enforces this.
 - Every learner screen is listed in `test/core/accessibility_test.dart`, which runs Flutter's
   checks (48×48 tap targets, labels on tappable things, text contrast) in all three themes.
   Add new screens there. Popups must close by tap outside, back gesture and swipe

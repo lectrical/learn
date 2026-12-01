@@ -114,7 +114,7 @@ class DangerButton extends StatelessWidget {
       onPress: onPress,
       semanticsLabel: label,
       child: DecoratedBox(
-        decoration: BoxDecoration(color: c.wrong, borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(color: c.wrong, borderRadius: corners),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           child: Text(

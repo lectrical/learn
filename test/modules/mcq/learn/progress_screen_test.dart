@@ -27,6 +27,21 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('tapping a bank under Banks shown hides it, and again shows it', (tester) async {
+    usePhoneScreen(tester);
+    final h = (await tester.runAsync(Harness.create))!;
+    await tester.pumpWidget(h.app('/mcq/settings'));
+    await settle(tester);
+    final bank = h.banks.first.meta;
+    await tapVisible(tester, find.text(bank.title));
+    await settle(tester);
+    expect(h.settings.hiddenBankIds, {bank.id});
+    await tapVisible(tester, find.text(bank.title));
+    await settle(tester);
+    expect(h.settings.hiddenBankIds, isEmpty);
+    await unmount(tester);
+  });
+
   testWidgets('settings screen shows options', (tester) async {
     usePhoneScreen(tester);
     final h = (await tester.runAsync(Harness.create))!;
