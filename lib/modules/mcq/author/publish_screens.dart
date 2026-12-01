@@ -7,8 +7,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_theme.dart';
 import '../../../core/layout.dart';
+import '../../../core/secrets.dart';
 import '../../../core/settings.dart';
 import '../../../core/widgets/app_page.dart';
+import '../../../core/widgets/secret_field.dart';
 import 'author_controller.dart';
 import 'git_publisher.dart';
 
@@ -41,26 +43,52 @@ class _PublishingSettingsScreenState extends ConsumerState<PublishingSettingsScr
     });
   }
 
-  Future<void> _save() async {
+  /// Saves the settings, or returns why they can't be saved (and saves
+  /// nothing). A token or password in the address, an unsafe branch name or
+  /// something that isn't a GitHub token are all refused.
+  @override
+  void dispose() {
+    _token.clear();
+    for (final c in [_url, _branch, _folder, _name, _email, _vscode, _token]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<String?> _save() async {
+    final url = _url.text.trim();
+    final token = _token.text.trim();
+    final problem = publishUrlProblem(url) ??
+        (isSafeBranch(_branch.text.trim()) ? null : 'That branch name is not allowed.') ??
+        (token.isEmpty || isGitHubToken(token) ? null : "That doesn't look like a GitHub access token.");
+    if (problem != null) {
+      _token.clear();
+      if (mounted) setState(() => _message = '$problem Nothing was saved.');
+      return problem;
+    }
     final folderChanged = _folder.text.trim() != _s.localBanksPath;
-    await _s.setPublishRepoUrl(_url.text.trim());
+    await _s.setPublishRepoUrl(url);
     await _s.setPublishBranch(_branch.text.trim());
     await _s.setLocalBanksPath(_folder.text.trim());
     await _s.setAuthorName(_name.text.trim());
     await _s.setAuthorEmail(_email.text.trim());
     await _s.setVsCodePath(_vscode.text.trim());
-    if (_token.text.trim().isNotEmpty) {
-      await _s.writeToken(TokenKind.publish, _token.text.trim());
+    if (token.isNotEmpty) {
+      await _s.writeToken(TokenKind.publish, token);
       _token.clear();
       _hasToken = true;
     }
     if (folderChanged) ref.invalidate(authorControllerProvider);
     if (mounted) setState(() => _message = folderChanged ? 'Saved. Restart the app to use the new folder for learning too.' : 'Saved');
+    return null;
   }
 
   Future<void> _do(Future<String> Function() action) async {
     setState(() => _busy = true);
-    await _save();
+    if (await _save() != null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     final message = await action();
     if (mounted) {
       setState(() {
@@ -108,13 +136,15 @@ class _PublishingSettingsScreenState extends ConsumerState<PublishingSettingsScr
           ]),
           field(_name, 'Commit author name'),
           field(_email, 'Commit author email'),
-          field(
-            _token,
-            'GitHub access token',
-            obscure: true,
-            helper: _hasToken
-                ? 'A token is saved securely. Type a new one to replace it.'
-                : 'Fine-grained token with "Contents: read and write" on the banks repo only.',
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: SecretField(
+              controller: _token,
+              label: 'GitHub access token',
+              description: _hasToken
+                  ? 'A token is saved securely in Windows. Type a new one to replace it.'
+                  : 'Fine-grained token with "Contents: read and write" on the banks repo only. Set an expiry date.',
+            ),
           ),
           if (_hasToken)
             Align(

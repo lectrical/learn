@@ -64,4 +64,16 @@ Modules never import each other's internals. They may read the
 - Write a failing test first, then the code.
 - Use only plugins that support Android, iOS and Windows, or keep a Windows-only
   plugin inside `lib/modules/mcq/author/`.
-- Never put access tokens in files, logs, git config or remote URLs.
+- **Access tokens: security comes first.** Never put a token in a file, a log, a URL,
+  git's arguments or config, or anything shown on screen. In particular:
+  - Tokens live only in `SecretStore` (platform secure storage); `writeToken` refuses
+    anything not shaped like a GitHub token (`isGitHubToken` in `lib/core/secrets.dart`).
+  - Type tokens only into `SecretField` (hidden, never learned or suggested by the keyboard).
+  - A token is only sent to GitHub over https: `isSafeGitHubRemote` for git,
+    `BankUpdater.authHeaderFor` for downloads. Anywhere else gets no token.
+  - Check repo names, branches and URLs with `isSafeRepoSlug`, `isSafeBranch` and
+    `publishUrlProblem` before use; a URL with credentials in it is refused.
+  - Pass anything from git or GitHub through `redactSecrets` before showing it.
+  - The Android token store is excluded from backups (`res/xml/*_rules.xml`).
+  - Tests in `test/core/secrets_test.dart`, `token_fields_test.dart`,
+    `android_backup_test.dart` and the publisher/updater tests pin all of this.

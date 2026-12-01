@@ -9,6 +9,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/fixture_bank.dart';
 
+/// Shaped like a real GitHub token (the app refuses anything else).
+const testToken = 'ghp_0123456789abcdefghijABCDEFGHIJ012345';
+
 late Directory root;
 late String remote;
 late String app;
@@ -33,17 +36,28 @@ Future<String> clone(String name) async {
 File sectionFile(String repo) => File(p.join(repo, 'banks', 'bs7671', 'sections', 'part-6-inspection-testing.yaml'));
 File bankFile(String repo) => File(p.join(repo, 'banks', 'bs7671', 'bank.yaml'));
 
-Future<GitPublisher> publisher({String? token}) async {
+/// Records every git call and whether it carried a token.
+class SpyGit extends GitRunner {
+  final calls = <(List<String>, String?)>[];
+
+  @override
+  Future<GitResult> run(List<String> args, {required String workingDir, String? token}) {
+    calls.add((args, token));
+    return super.run(args, workingDir: workingDir, token: token);
+  }
+}
+
+Future<GitPublisher> publisher({String? token, GitRunner? runner, String? url, String branch = 'main'}) async {
   SharedPreferences.setMockInitialValues({
-    'publishRepoUrl': remote,
-    'publishBranch': 'main',
+    'publishRepoUrl': url ?? remote,
+    'publishBranch': branch,
     'localBanksPath': app,
     'authorName': 'lectrical',
     'authorEmail': '14344693+lectrical@users.noreply.github.com',
   });
   final settings = SettingsRepository(await SharedPreferences.getInstance(), MemorySecretStore());
   if (token != null) await settings.writeToken(TokenKind.publish, token);
-  return GitPublisher(GitRunner(), settings, () => loadBanksRepo(DirectorySource(app)));
+  return GitPublisher(runner ?? GitRunner(), settings, () => loadBanksRepo(DirectorySource(app)));
 }
 
 void main() {
@@ -120,19 +134,77 @@ void main() {
   });
 
   test('token never written to git config', () async {
-    final pub = await publisher(token: 'ghp_TESTTOKEN');
+    final pub = await publisher(token: 'ghp_0123456789abcdefghijABCDEFGHIJ012345');
     sectionFile(app).writeAsStringSync(sectionFile(app).readAsStringSync().replaceFirst('Polarity', 'Polarity!'));
     final out = await pub.publish('With token');
     expect(out.status, PublishStatus.published, reason: out.message);
-    expect(File(p.join(app, '.git', 'config')).readAsStringSync(), isNot(contains('ghp_TESTTOKEN')));
-    expect(out.message, isNot(contains('ghp_TESTTOKEN')));
-    final r = await GitRunner().run(['remote', '-v'], workingDir: app, token: 'ghp_TESTTOKEN');
-    expect('${r.stdout}${r.stderr}', isNot(contains('ghp_TESTTOKEN')));
+    expect(File(p.join(app, '.git', 'config')).readAsStringSync(), isNot(contains('ghp_0123456789abcdefghijABCDEFGHIJ012345')));
+    expect(out.message, isNot(contains('ghp_0123456789abcdefghijABCDEFGHIJ012345')));
+    final r = await GitRunner().run(['remote', '-v'], workingDir: app, token: 'ghp_0123456789abcdefghijABCDEFGHIJ012345');
+    expect('${r.stdout}${r.stderr}', isNot(contains('ghp_0123456789abcdefghijABCDEFGHIJ012345')));
   });
 
-  test('redact masks token in output', () {
-    expect(GitRunner.redact('fatal: https://x-access-token:ghp_ABC@github.com', 'ghp_ABC'), 'fatal: https://x-access-token:***@github.com');
+  test('git output never shows a token or a password in a URL', () {
+    expect(GitRunner.redact('fatal: https://x-access-token:$testToken@github.com', testToken), 'fatal: https://***@github.com');
+    expect(GitRunner.redact('remote: $testToken', null), 'remote: ***');
     expect(GitRunner.redact('nothing here', null), 'nothing here');
+  });
+
+  test('the token is only handed to git for an https GitHub address', () async {
+    final spy = SpyGit();
+    final pub = await publisher(token: testToken, runner: spy);
+    sectionFile(app).writeAsStringSync(sectionFile(app).readAsStringSync().replaceFirst('Polarity', 'Polarity!'));
+    final out = await pub.publish('Local remote');
+    expect(out.status, PublishStatus.published, reason: out.message);
+    expect(spy.calls, isNotEmpty);
+    expect([for (final (_, t) in spy.calls) t], everyElement(isNull), reason: 'the remote here is a folder, not GitHub');
+  });
+
+  test('a publishing address with a token in it is refused before git runs', () async {
+    final spy = SpyGit();
+    final pub = await publisher(token: testToken, runner: spy, url: 'https://$testToken@github.com/lectrical/question-banks.git');
+    Directory(app).deleteSync(recursive: true);
+    final out = await pub.clone();
+    expect(out.status, PublishStatus.failed);
+    expect(out.message, isNot(contains(testToken)));
+    expect(spy.calls, isEmpty);
+    expect(await pub.testConnection(), isNot(contains(testToken)));
+    expect(spy.calls, isEmpty);
+  });
+
+  test('a branch git could read as an option is refused before git runs', () async {
+    final spy = SpyGit();
+    final pub = await publisher(runner: spy, branch: '--upload-pack=calc');
+    sectionFile(app).writeAsStringSync(sectionFile(app).readAsStringSync().replaceFirst('Polarity', 'Polarity!'));
+    final out = await pub.publish('Bad branch');
+    expect(out.status, PublishStatus.failed);
+    expect([for (final (args, _) in spy.calls) ...args], isNot(contains(contains('upload-pack'))));
+  });
+
+  test('the token is withheld if any fetch or push address of origin is not GitHub', () async {
+    final pub = await publisher(token: testToken);
+    await git(['remote', 'set-url', 'origin', 'https://github.com/lectrical/question-banks.git'], app);
+    expect(await pub.tokenForOrigin(), testToken);
+    await git(['config', 'remote.origin.pushurl', 'https://evil.example/steal.git'], app);
+    expect(await pub.tokenForOrigin(), isNull, reason: 'a push address elsewhere');
+    await git(['config', '--unset', 'remote.origin.pushurl'], app);
+    await git(['config', '--add', 'remote.origin.url', 'https://evil.example/second.git'], app);
+    expect(await pub.tokenForOrigin(), isNull, reason: 'a second fetch address elsewhere');
+  });
+
+  test('git gets no hooks and https only while it holds a token', () {
+    final withToken = GitRunner.gitArgs(['push'], hooksDir: 'H');
+    expect(withToken, containsAllInOrder(['-c', 'credential.helper=']));
+    expect(withToken, containsAllInOrder(['-c', 'core.hooksPath=H']));
+    expect(withToken, containsAllInOrder(['-c', 'protocol.allow=never', '-c', 'protocol.https.allow=always']));
+    expect(withToken.last, 'push');
+    expect(GitRunner.gitArgs(['status']), ['-c', 'credential.helper=', 'status']);
+  });
+
+  test('a token with characters a shell would act on is never handed to git', () async {
+    final r = await GitRunner().run(['--version'], workingDir: root.path, token: 'ghp_0123456789abcdefghij&calc&BCDEFGHIJ012345');
+    expect(r.ok, isFalse);
+    expect(r.stderr, isNot(contains('calc')));
   });
 
   test('getLatest pulls remote changes', () async {

@@ -55,13 +55,21 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final secrets = MemorySecretStore();
     final s = SettingsRepository(prefs, secrets);
-    await s.writeToken(TokenKind.publish, 'ghp_SECRET');
-    expect(await s.readToken(TokenKind.publish), 'ghp_SECRET');
+    await s.writeToken(TokenKind.publish, 'ghp_0123456789abcdefghijABCDEFGHIJ012345');
+    expect(await s.readToken(TokenKind.publish), 'ghp_0123456789abcdefghijABCDEFGHIJ012345');
     expect(await s.readToken(TokenKind.phoneRead), isNull);
     for (final key in prefs.getKeys()) {
-      expect(prefs.get(key).toString(), isNot(contains('ghp_SECRET')));
+      expect(prefs.get(key).toString(), isNot(contains('ghp_0123456789abcdefghijABCDEFGHIJ012345')));
     }
     await s.writeToken(TokenKind.publish, null);
+    expect(await s.readToken(TokenKind.publish), isNull);
+  });
+  test('only something shaped like a GitHub token can be saved', () async {
+    SharedPreferences.setMockInitialValues({});
+    final s = SettingsRepository(await SharedPreferences.getInstance(), MemorySecretStore());
+    for (final bad in ['password123', 'ghp_short', 'ghp_0123456789abcdefghij&calc&BCDEFGHIJ012345', ' ghp_0123456789abcdefghijABCDEFGHIJ012345']) {
+      expect(() => s.writeToken(TokenKind.publish, bad), throwsArgumentError, reason: bad);
+    }
     expect(await s.readToken(TokenKind.publish), isNull);
   });
 }

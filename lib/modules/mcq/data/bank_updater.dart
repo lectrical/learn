@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../core/clock.dart';
+import '../../../core/secrets.dart';
 import '../../../core/settings.dart';
 import 'bank_store.dart';
 
@@ -61,19 +62,34 @@ class BankUpdater {
     }
   }
 
+  /// The Authorization header for [uri]: only for GitHub's own servers and
+  /// only over https. Anywhere else gets no token.
+  static String? authHeaderFor(Uri uri, String? token) =>
+      token != null && uri.scheme == 'https' && _tokenHosts.contains(uri.host) ? 'Bearer $token' : null;
+
+  static const _tokenHosts = {'api.github.com', 'codeload.github.com'};
+  static final _commitSha = RegExp(r'^[0-9a-f]{40}$');
+
+  Map<String, String> _headers(Uri uri, String? token) => {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': ?authHeaderFor(uri, token),
+      };
+
   Future<UpdateResult> _update() async {
     final repo = _settings.banksRepo;
     final branch = _settings.banksBranch;
+    // Checked before anything is sent, so a repo or branch can never turn the
+    // address into a different one.
+    if (!isSafeRepoSlug(repo) || !isSafeBranch(branch)) {
+      return const UpdateResult(UpdateStatus.failed, ['Check the repo (owner/name) and branch in Settings.']);
+    }
     final token = await _settings.readToken(TokenKind.phoneRead);
-    final headers = {
-      'Accept': 'application/vnd.github+json',
-      'Authorization': ?(token == null ? null : 'Bearer $token'),
-    };
 
     final String sha;
     final List<int> zipBytes;
     try {
-      final commit = await _client.get(Uri.parse('https://api.github.com/repos/$repo/commits/$branch'), headers: headers).timeout(timeout);
+      final commitUri = Uri.parse('https://api.github.com/repos/$repo/commits/$branch');
+      final commit = await _client.get(commitUri, headers: _headers(commitUri, token)).timeout(timeout);
       if (commit.statusCode == 404) {
         return UpdateResult(UpdateStatus.failed, ['Repo or branch not found: $repo@$branch']);
       }
@@ -81,11 +97,15 @@ class BankUpdater {
         return UpdateResult(UpdateStatus.failed, ['GitHub replied with an error (${commit.statusCode}). Try again later.']);
       }
       sha = (jsonDecode(commit.body) as Map<String, Object?>)['sha'] as String;
+      if (!_commitSha.hasMatch(sha)) {
+        return const UpdateResult(UpdateStatus.failed, ['GitHub sent an unexpected reply. Try again later.']);
+      }
       if (sha == _settings.installedSha) {
         await _settings.setLastUpdateCheck(_now());
         return const UpdateResult(UpdateStatus.upToDate, ['Up to date']);
       }
-      final zip = await _client.get(Uri.parse('https://codeload.github.com/$repo/zip/$sha'), headers: headers).timeout(timeout);
+      final zipUri = Uri.parse('https://codeload.github.com/$repo/zip/$sha');
+      final zip = await _client.get(zipUri, headers: _headers(zipUri, token)).timeout(timeout);
       if (zip.statusCode != 200) {
         return UpdateResult(UpdateStatus.failed, ['Download failed (${zip.statusCode}). Try again later.']);
       }

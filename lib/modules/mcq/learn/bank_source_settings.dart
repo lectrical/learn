@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_theme.dart';
 import '../../../core/layout.dart';
+import '../../../core/secrets.dart';
+import '../../../core/widgets/secret_field.dart';
 import '../../../core/settings.dart';
 import '../data/bank_store.dart';
 import '../data/bank_updater.dart';
@@ -39,25 +41,41 @@ class _BankSourceSettingsState extends ConsumerState<BankSourceSettings> {
   void dispose() {
     _repo.dispose();
     _branch.dispose();
+    _token.clear();
     _token.dispose();
     super.dispose();
   }
 
-  Future<void> _save() async {
-    if (_repo.text.trim() != _settings.banksRepo) await _settings.setBanksRepo(_repo.text.trim());
-    if (_branch.text.trim() != _settings.banksBranch) await _settings.setBanksBranch(_branch.text.trim());
-    if (_token.text.trim().isNotEmpty) {
-      await _settings.writeToken(TokenKind.phoneRead, _token.text.trim());
+  /// Saves the repo, branch and token. Nothing is saved, and the reason is
+  /// returned, if any of them isn't safe to use.
+  Future<String?> _save() async {
+    final repo = _repo.text.trim();
+    final branch = _branch.text.trim();
+    final token = _token.text.trim();
+    if (!isSafeRepoSlug(repo)) return 'The repo must be owner/name, like lectrical/question-banks.';
+    if (!isSafeBranch(branch)) return 'That branch name is not allowed.';
+    if (token.isNotEmpty && !isGitHubToken(token)) {
+      _token.clear();
+      return "That doesn't look like a GitHub access token. Nothing was saved.";
+    }
+    if (repo != _settings.banksRepo) await _settings.setBanksRepo(repo);
+    if (branch != _settings.banksBranch) await _settings.setBanksBranch(branch);
+    if (token.isNotEmpty) {
+      await _settings.writeToken(TokenKind.phoneRead, token);
       _token.clear();
       setState(() => _hasToken = true);
     }
+    return null;
   }
 
   Future<void> _update() async {
     setState(() => _busy = true);
     final UpdateResult result;
     try {
-      await _save();
+      if (await _save() case final problem?) {
+        setState(() => _messages = [problem]);
+        return;
+      }
       result = await ref.read(bankUpdaterProvider).update();
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -88,11 +106,12 @@ class _BankSourceSettingsState extends ConsumerState<BankSourceSettings> {
         const SizedBox(height: 12),
         FTextField(control: .managed(controller: _branch), label: const Text('Branch')),
         const SizedBox(height: 12),
-        FTextField(
-          control: .managed(controller: _token),
-          obscureText: true,
-          label: const Text('Access token (only for a private repo)'),
-          description: _hasToken ? const Text('A token is saved') : null,
+        SecretField(
+          controller: _token,
+          label: 'Access token (only for a private repo)',
+          description: _hasToken
+              ? 'A token is saved securely on this phone. Type a new one to replace it.'
+              : 'Fine-grained token with read-only "Contents" access to the banks repo only.',
         ),
         if (_hasToken)
           Align(

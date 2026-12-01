@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'secrets.dart';
+
 /// Where secrets (access tokens) are kept. Never shared_preferences.
 abstract class SecretStore {
   Future<String?> read(String key);
@@ -13,7 +15,11 @@ abstract class SecretStore {
 /// Secrets in the platform's secure storage (Credential Manager on Windows,
 /// Keystore on Android, Keychain on iOS).
 class SecureSecretStore implements SecretStore {
-  SecureSecretStore([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
+  SecureSecretStore([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage(iOptions: _iOS);
+
+  /// On iPhone: readable only while the phone is unlocked, and never copied to
+  /// another device or iCloud.
+  static const _iOS = IOSOptions(accessibility: KeychainAccessibility.unlocked_this_device);
 
   final FlutterSecureStorage _storage;
 
@@ -118,7 +124,13 @@ class SettingsRepository extends ChangeNotifier {
 
   Future<String?> readToken(TokenKind kind) => _secrets.read('token.${kind.name}');
 
+  /// Saves (or, with null or empty, removes) a token. Only something shaped
+  /// like a GitHub token is accepted; anything else throws [ArgumentError]
+  /// and nothing is saved.
   Future<void> writeToken(TokenKind kind, String? value) async {
+    if (value != null && value.isNotEmpty && !isGitHubToken(value)) {
+      throw ArgumentError("That doesn't look like a GitHub access token");
+    }
     await _secrets.write('token.${kind.name}', value == null || value.isEmpty ? null : value);
     notifyListeners();
   }

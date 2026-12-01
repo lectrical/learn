@@ -4,6 +4,7 @@ import 'package:bank_format/bank_format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../core/secrets.dart';
 import '../../../core/settings.dart';
 
 class GitResult {
@@ -21,13 +22,36 @@ class GitResult {
 /// Saved credentials are never used (`credential.helper` is emptied) and git
 /// never prompts. When a token is given it is handed to git for this one
 /// command through a throwaway GIT_ASKPASS script and an environment variable,
-/// so it is never written to `.git/config`, a remote URL or the output.
+/// so it is never written to `.git/config`, a remote URL, git's arguments or
+/// the output. While git holds a token it runs no hooks and talks https only.
 class GitRunner {
   GitRunner({this.executable = 'git'});
 
   final String executable;
 
+  /// The full git arguments. With [hooksDir] (only while holding a token):
+  /// hooks come from that empty folder, so none run, and only https is
+  /// allowed, so the token can't go over any other transport.
+  static List<String> gitArgs(List<String> args, {String? hooksDir}) => [
+        '-c',
+        'credential.helper=',
+        if (hooksDir != null) ...[
+          '-c',
+          'core.hooksPath=$hooksDir',
+          '-c',
+          'protocol.allow=never',
+          '-c',
+          'protocol.https.allow=always',
+        ],
+        ...args,
+      ];
+
   Future<GitResult> run(List<String> args, {required String workingDir, String? token}) async {
+    // A token is only ever letters, digits and underscores, so the helper
+    // script below can never read part of it as a command.
+    if (token != null && !isGitHubToken(token)) {
+      return const GitResult(2, '', 'The saved access token is not a valid GitHub token. Enter it again in Publishing settings.');
+    }
     final env = <String, String>{'GIT_TERMINAL_PROMPT': '0'};
     Directory? askpassDir;
     if (token != null) {
@@ -45,7 +69,7 @@ class GitRunner {
     try {
       final r = await Process.run(
         executable,
-        ['-c', 'credential.helper=', ...args],
+        gitArgs(args, hooksDir: askpassDir?.path),
         workingDirectory: workingDir,
         environment: env,
       );
@@ -57,9 +81,9 @@ class GitRunner {
     }
   }
 
-  /// [text] with every copy of [token] replaced by `***`.
-  static String redact(String text, String? token) =>
-      token == null || token.isEmpty ? text : text.replaceAll(token, '***');
+  /// [text] with [token], anything token-shaped and any password in a URL
+  /// replaced by `***`.
+  static String redact(String text, String? token) => redactSecrets(text, token: token);
 }
 
 class ChangedFile {
@@ -97,10 +121,34 @@ class GitPublisher {
   static final _authFailure = RegExp('Authentication failed|403|could not read Username|Permission denied', caseSensitive: false);
 
   String get _repo => _settings.localBanksPath;
-  Future<String?> get _token => _settings.readToken(TokenKind.publish);
+
+  /// The token, but only for an https GitHub address. Anything else (another
+  /// server, a folder, plain http) never gets it.
+  Future<String?> _tokenFor(String url) async =>
+      isSafeGitHubRemote(url) ? await _settings.readToken(TokenKind.publish) : null;
+
+  /// The token for talking to `origin`, or null unless every address git
+  /// could use for it (all fetch addresses and all push addresses, which can
+  /// differ) is an https GitHub address.
+  Future<String?> tokenForOrigin() async {
+    final fetch = await _git.run(['remote', 'get-url', '--all', 'origin'], workingDir: _repo);
+    final push = await _git.run(['remote', 'get-url', '--push', '--all', 'origin'], workingDir: _repo);
+    if (!fetch.ok || !push.ok) return null;
+    final urls = [...fetch.stdout.split('\n'), ...push.stdout.split('\n')].map((u) => u.trim()).where((u) => u.isNotEmpty);
+    if (urls.isEmpty || !urls.every(isSafeGitHubRemote)) return null;
+    return _settings.readToken(TokenKind.publish);
+  }
 
   Future<GitResult> _run(List<String> args, {bool withToken = false}) async =>
-      _git.run(args, workingDir: _repo, token: withToken ? await _token : null);
+      _git.run(args, workingDir: _repo, token: withToken ? await tokenForOrigin() : null);
+
+  /// Why the publishing settings can't be used safely, or null. Checked before
+  /// git runs at all.
+  String? _settingsProblem({bool checkUrl = false}) {
+    if (checkUrl && hasCredentials(_settings.publishRepoUrl)) return credentialsInUrlMessage;
+    if (!isSafeBranch(_settings.publishBranch)) return 'The branch name in Publishing settings is not allowed.';
+    return null;
+  }
 
   PublishOutcome _failure(GitResult r) => _authFailure.hasMatch(r.stderr)
       ? const PublishOutcome(PublishStatus.authFailed, authMessage)
@@ -108,6 +156,7 @@ class GitPublisher {
 
   /// Clones the banks repo into the local folder from settings.
   Future<PublishOutcome> clone() async {
+    if (_settingsProblem(checkUrl: true) case final problem?) return PublishOutcome(PublishStatus.failed, problem);
     final dir = Directory(_repo);
     if (await dir.exists() && !await dir.list().isEmpty) {
       return PublishOutcome(PublishStatus.failed, 'The folder $_repo already has files in it');
@@ -116,14 +165,19 @@ class GitPublisher {
     final r = await _git.run(
       ['clone', '--branch', _settings.publishBranch, _settings.publishRepoUrl, _repo],
       workingDir: dir.parent.path,
-      token: await _token,
+      token: await _tokenFor(_settings.publishRepoUrl),
     );
     return r.ok ? const PublishOutcome(PublishStatus.published, 'Cloned') : _failure(r);
   }
 
   /// Checks that the repo can be read, and that a push would be accepted.
   Future<String> testConnection() async {
-    final read = await _git.run(['ls-remote', '--heads', _settings.publishRepoUrl], workingDir: Directory.systemTemp.path, token: await _token);
+    if (_settingsProblem(checkUrl: true) case final problem?) return 'Can read ✗   $problem';
+    final read = await _git.run(
+      ['ls-remote', '--heads', _settings.publishRepoUrl],
+      workingDir: Directory.systemTemp.path,
+      token: await _tokenFor(_settings.publishRepoUrl),
+    );
     if (!read.ok) return 'Can read ✗   ${_failure(read).message}';
     if (!await Directory(p.join(_repo, '.git')).exists()) return 'Can read ✓   Local folder is not cloned yet';
     final push = await _run(['push', '--dry-run', 'origin', 'HEAD:${_settings.publishBranch}'], withToken: true);
@@ -155,6 +209,7 @@ class GitPublisher {
 
   /// Checks, commits, rebases onto the online copy and pushes. Never forces.
   Future<PublishOutcome> publish(String message) async {
+    if (_settingsProblem() case final problem?) return PublishOutcome(PublishStatus.failed, problem);
     final problems = [for (final r in await _validate()) ...r.issues];
     if (problems.isNotEmpty) {
       return PublishOutcome(PublishStatus.blockedByErrors, 'Fix the problems first: ${problems.length} problem(s)');
@@ -187,7 +242,10 @@ class GitPublisher {
   }
 
   /// Brings in changes pushed from elsewhere (e.g. by an AI assistant).
-  Future<PublishOutcome> getLatest() async => await _pullRebase() ?? const PublishOutcome(PublishStatus.published, 'Up to date with GitHub');
+  Future<PublishOutcome> getLatest() async {
+    if (_settingsProblem() case final problem?) return PublishOutcome(PublishStatus.failed, problem);
+    return await _pullRebase() ?? const PublishOutcome(PublishStatus.published, 'Up to date with GitHub');
+  }
 
   /// Null on success; otherwise what went wrong. A clash is undone so the
   /// folder is left as it was, with the local commit kept.
