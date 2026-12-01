@@ -45,18 +45,19 @@ class McqSettingsScreen extends ConsumerWidget {
             const SectionHeading('Look and feel', first: true),
             const ThemePicker(),
             const SizedBox(height: 16),
-            FSwitch(
-              label: const Text('Vibrate on answer'),
-              semanticsLabel: 'Vibrate on answer',
-              value: settings.haptics,
-              onChange: settings.setHaptics,
+            TapRow(
+              child: FSwitch(
+                label: const Text('Vibrate on answer'),
+                semanticsLabel: 'Vibrate on answer',
+                value: settings.haptics,
+                onChange: settings.setHaptics,
+              ),
             ),
             const SectionHeading('Banks shown'),
             AppCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 for (final b in banks)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+                  TapRow(
                     child: FCheckbox(
                       label: Text(b.meta.title),
                       semanticsLabel: b.meta.title,

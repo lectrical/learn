@@ -7,39 +7,73 @@ import 'aura.dart';
 /// Windows (and other desktops) get forui's compact desktop sizing; phones
 /// get the larger touch sizing.
 bool get isDesktopPlatform => switch (defaultTargetPlatform) {
-      TargetPlatform.windows || TargetPlatform.macOS || TargetPlatform.linux => true,
-      _ => false,
-    };
+  TargetPlatform.windows || TargetPlatform.macOS || TargetPlatform.linux => true,
+  _ => false,
+};
 
 final _forui = <(String, bool), FThemeData>{};
 
 /// The forui theme for [p]: forui's neutral theme with Aura's colours.
 FThemeData foruiTheme(AuraPalette p, {required bool desktop}) => _forui.putIfAbsent((p.id, desktop), () {
-      final base = p.isDark ? FColors.neutralDark : FColors.neutralLight;
-      final colors = base.copyWith(
-        background: p.background,
-        foreground: p.text,
-        primary: p.primary,
-        primaryForeground: p.onPrimary,
-        secondary: p.selected,
-        secondaryForeground: p.text,
-        muted: p.selected,
-        mutedForeground: p.mutedText,
-        destructive: p.wrong,
-        destructiveForeground: p.onStatus,
-        error: p.wrongText,
-        errorForeground: p.onStatus,
-        card: p.card,
-        border: p.border,
-      );
-      final type = FTypography.inherit(colors: colors, touch: !desktop);
-      return FThemeData(
-        colors: colors,
-        touch: !desktop,
-        typography: FTypography(display: _readable(type.display), body: _readable(type.body)),
-        debugLabel: '${p.name} ${desktop ? 'desktop' : 'touch'}',
-      );
-    });
+  final base = p.isDark ? FColors.neutralDark : FColors.neutralLight;
+  final colors = base.copyWith(
+    background: p.background,
+    foreground: p.text,
+    primary: p.primary,
+    primaryForeground: p.onPrimary,
+    secondary: p.selected,
+    secondaryForeground: p.text,
+    muted: p.selected,
+    mutedForeground: p.mutedText,
+    destructive: p.wrong,
+    destructiveForeground: p.onStatus,
+    error: p.wrongText,
+    errorForeground: p.onStatus,
+    card: p.card,
+    border: p.border,
+  );
+  final inherited = FTypography.inherit(colors: colors, touch: !desktop);
+  final typography = FTypography(display: _readable(inherited.display), body: _readable(inherited.body));
+  final style = FStyle.inherit(colors: colors, typography: typography, touch: !desktop);
+  final theme = FThemeData(
+    colors: colors,
+    touch: !desktop,
+    typography: typography,
+    style: desktop ? style : style.copyWith(sizes: _androidSizes),
+    debugLabel: '${p.name} ${desktop ? 'desktop' : 'touch'}',
+  );
+  return desktop ? theme : _androidTapTargets(theme);
+});
+
+/// On phones everything you tap is at least 48 × 48, Android's minimum
+/// (forui's phone sizes follow iOS's 44). Windows keeps the compact sizes.
+FThemeData _androidTapTargets(FThemeData theme) {
+  const tall = BoxConstraints(minWidth: 48, minHeight: 48);
+  return theme.copyWith(
+    buttonStyles: .delta([
+      .all(
+        .delta([
+          .all(
+            const FButtonStyleDelta.delta(
+              contentStyle: FButtonContentStyleDelta.delta(constraints: tall),
+              iconContentStyle: FButtonIconContentStyleDelta.delta(constraints: tall),
+            ),
+          ),
+        ]),
+      ),
+    ]),
+    // Header icons are 22 px; 13 px of padding all round makes 48.
+    headerStyles: .delta([
+      .all(
+        const FHeaderStyleDelta.delta(
+          actionStyle: FHeaderActionStyleDelta.delta(padding: EdgeInsetsGeometryDelta.value(EdgeInsets.all(13))),
+        ),
+      ),
+    ]),
+  );
+}
+
+const _androidSizes = FSizes(field: (xs: 40, sm: 48, md: 48, lg: 52), item: 48, tile: 52, calendar: 48);
 
 /// forui's larger text sizes come with very loose line spacing (up to 2.5
 /// lines' worth); questions and explanations read better closer together.
@@ -93,14 +127,14 @@ class AppTheme extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FTheme(
-        data: foruiTheme(context.colours, desktop: desktop ?? isDesktopPlatform),
-        // Tapping a toast must not "expand" it: that stops its timer, and on a
-        // phone it would then never go away.
-        child: FToaster(
-          style: const .delta(expandBehavior: FToasterExpandBehavior.disabled),
-          child: KeyedSubtree(key: appToastKey, child: child),
-        ),
-      );
+    data: foruiTheme(context.colours, desktop: desktop ?? isDesktopPlatform),
+    // Tapping a toast must not "expand" it: that stops its timer, and on a
+    // phone it would then never go away.
+    child: FToaster(
+      style: const .delta(expandBehavior: FToasterExpandBehavior.disabled),
+      child: KeyedSubtree(key: appToastKey, child: child),
+    ),
+  );
 }
 
 /// Inside the toaster, so code outside the widget tree can show a toast.

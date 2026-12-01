@@ -53,10 +53,12 @@ class QuestionImage extends StatelessWidget {
             ),
           ),
         )),
+        // Full width and at least 48 px tall, so it is easy to tap even
+        // while the picture is still loading.
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 260),
+            constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 48, maxHeight: 260),
             child: Image.file(file, fit: BoxFit.contain),
           ),
         ),

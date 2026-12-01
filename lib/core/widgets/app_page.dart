@@ -157,7 +157,6 @@ class ChoicePill extends StatelessWidget {
           variant: selected ? .primary : .outline,
           size: .sm,
           mainAxisSize: MainAxisSize.min,
-          selected: selected,
           onPress: onPress,
           prefix: icon != null ? Icon(icon) : (selected ? const Icon(FLucideIcons.check) : null),
           child: Text(label),
@@ -198,4 +197,16 @@ class ActionsMenu extends StatelessWidget {
           child: Icon(icon, size: 18),
         ),
       );
+}
+
+/// Makes a checkbox or switch row at least 48 px tall, so it is easy to tap
+/// (Android's minimum for anything you tap).
+class TapRow extends StatelessWidget {
+  const TapRow({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      ConstrainedBox(constraints: const BoxConstraints(minHeight: 48), child: child);
 }

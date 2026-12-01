@@ -3,6 +3,7 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/app_theme.dart';
+import '../../../../core/widgets/app_page.dart';
 import '../mcq_providers.dart';
 
 /// The bank's sections as a compact, indented checklist. Ticking a section
@@ -21,12 +22,14 @@ class SectionChecklist extends StatelessWidget {
     return Column(children: [
       for (final (s, depth) in sectionsWithDepth(bank))
         Padding(
-          padding: EdgeInsets.only(left: depth * 24.0, top: 4, bottom: 4),
-          child: FCheckbox(
+          padding: EdgeInsets.only(left: depth * 24.0),
+          child: TapRow(
+            child: FCheckbox(
             value: selected.contains(s.id),
             onChange: (on) => onChanged(s.id, on),
             semanticsLabel: s.title,
-            label: Text(s.title, style: (depth == 0 ? type.md.copyWith(fontWeight: FontWeight.w600) : type.md).copyWith(color: c.text)),
+              label: Text(s.title, style: (depth == 0 ? type.md.copyWith(fontWeight: FontWeight.w600) : type.md).copyWith(color: c.text)),
+            ),
           ),
         ),
     ]);
