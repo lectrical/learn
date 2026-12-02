@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../modules/registry.dart';
 import 'router.dart';
 import 'app_theme.dart';
-import 'aura.dart';
 import 'settings.dart';
+import 'themes.dart';
 
 /// Shows a short message from code outside the widget tree (such as the
 /// launch-time bank update). Does nothing before the app is on screen.
@@ -33,8 +33,8 @@ class _LectricalAppState extends ConsumerState<LectricalApp> {
       builder: (context, _) => MaterialApp.router(
         title: 'Lectrical Learn',
         debugShowCheckedModeBanner: false,
-        theme: materialTheme(auraLight, desktop: isDesktopPlatform),
-        darkTheme: materialTheme(paletteFor(Brightness.dark, settings.darkStyle), desktop: isDesktopPlatform),
+        theme: materialTheme(themeFor(settings.theme).light, desktop: isDesktopPlatform),
+        darkTheme: materialTheme(themeFor(settings.theme).dark, desktop: isDesktopPlatform),
         themeMode: settings.themeMode,
         routerConfig: _router,
         // Screens are forui widgets; AppTheme gives them the same palette as

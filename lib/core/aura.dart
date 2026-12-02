@@ -1,85 +1,12 @@
+// Based on the Aura theme by Dalton Menezes (github.com/daltonmenezes/aura-theme,
+// MIT). Values Aura doesn't have, and the light theme, are our own (see
+// docs/superpowers/specs/2026-11-30-forui-aura-design.md).
 import 'package:material_ui/material_ui.dart';
 
-/// The colours of one theme. Based on the Aura theme by Dalton Menezes
-/// (github.com/daltonmenezes/aura-theme, MIT). Values Aura doesn't have, and
-/// the light theme, are our own (see the forui/Aura design doc).
-class AuraPalette {
-  const AuraPalette({
-    required this.id,
-    required this.name,
-    required this.brightness,
-    required this.background,
-    required this.card,
-    required this.border,
-    required this.text,
-    required this.mutedText,
-    required this.disabled,
-    required this.primary,
-    required this.onPrimary,
-    required this.primaryText,
-    required this.correct,
-    required this.correctText,
-    required this.wrong,
-    required this.wrongText,
-    required this.flag,
-    required this.hint,
-    required this.selected,
-    required this.onStatus,
-  });
-
-  /// Stored in settings for the dark styles; never change it once released.
-  final String id;
-  final String name;
-  final Brightness brightness;
-
-  final Color background;
-
-  /// Cards and other raised surfaces.
-  final Color card;
-  final Color border;
-  final Color text;
-
-  /// Secondary text. Never Aura's grey, which is too faint to read.
-  final Color mutedText;
-
-  /// Disabled controls only, never text.
-  final Color disabled;
-
-  /// Buttons, selection and progress fills.
-  final Color primary;
-  final Color onPrimary;
-
-  /// [primary] when used as text (lightened where the fill is too dim).
-  final Color primaryText;
-
-  /// Right answers: fills, borders and icons.
-  final Color correct;
-  final Color correctText;
-
-  /// Wrong answers: fills, borders and icons.
-  final Color wrong;
-  final Color wrongText;
-
-  /// Flags and warnings.
-  final Color flag;
-
-  /// Hints and information.
-  final Color hint;
-
-  /// Selected or highlighted rows.
-  final Color selected;
-
-  /// Text on a solid [correct] or [wrong] fill.
-  final Color onStatus;
-
-  bool get isDark => brightness == Brightness.dark;
-
-  /// A light wash of a status colour over a card, used behind normal [text].
-  Color tint(Color status) => Color.alphaBlend(status.withValues(alpha: isDark ? 0.16 : 0.10), card);
-}
+import 'palette.dart';
 
 /// Aura Dark.
-const auraDark = AuraPalette(
+const auraDark = AppPalette(
   id: 'aura',
   name: 'Aura',
   brightness: Brightness.dark,
@@ -87,7 +14,7 @@ const auraDark = AuraPalette(
   card: Color(0xFF1D1C25),
   border: Color(0xFF29263C),
   text: Color(0xFFEDECEE),
-  mutedText: Color(0xFF9E9CA8),
+  mutedText: Color(0xFFA8A6B2),
   disabled: Color(0xFF6D6D6D),
   primary: Color(0xFFA277FF),
   onPrimary: Color(0xFF15141B),
@@ -103,7 +30,7 @@ const auraDark = AuraPalette(
 );
 
 /// Aura Dark Soft: dimmer accents and text.
-const auraSoft = AuraPalette(
+const auraSoft = AppPalette(
   id: 'aura-soft',
   name: 'Aura Soft',
   brightness: Brightness.dark,
@@ -127,7 +54,7 @@ const auraSoft = AuraPalette(
 );
 
 /// Our light version of Aura.
-const auraLight = AuraPalette(
+const auraLight = AppPalette(
   id: 'aura-light',
   name: 'Aura Light',
   brightness: Brightness.light,
@@ -149,12 +76,3 @@ const auraLight = AuraPalette(
   selected: Color(0xFFECE7FB),
   onStatus: Color(0xFFFFFFFF),
 );
-
-/// The dark styles offered in Settings, in the order shown.
-const darkStyles = [auraDark, auraSoft];
-
-/// The palette in use: Aura Light in light mode, otherwise the chosen dark style.
-AuraPalette paletteFor(Brightness brightness, String darkStyle) {
-  if (brightness == Brightness.light) return auraLight;
-  return darkStyle == auraSoft.id ? auraSoft : auraDark;
-}

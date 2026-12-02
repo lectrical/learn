@@ -15,12 +15,15 @@ import 'package:lectrical_learn/core/router.dart';
 import 'package:lectrical_learn/core/settings.dart';
 import 'package:lectrical_learn/core/app_theme.dart';
 import 'package:lectrical_learn/core/aura.dart';
+import 'package:lectrical_learn/core/palette.dart';
+import 'package:lectrical_learn/core/themes.dart';
 import 'package:lectrical_learn/modules/mcq/data/bank_store.dart';
 import 'package:lectrical_learn/modules/mcq/data/progress_db.dart';
 import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
 import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
 import 'package:lectrical_learn/modules/mcq/learn/mcq_providers.dart';
 import 'package:lectrical_learn/modules/registry.dart';
+import 'package:lectrical_learn/modules/mcq/learn/widgets/answer_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -78,7 +81,7 @@ void main() {
     String name, {
     required String location,
     Size size = const Size(390, 844),
-    AuraPalette palette = auraLight,
+    AppPalette palette = auraLight,
     Future<void> Function(Harness h)? seed,
     Future<void> Function(WidgetTester tester)? act,
   }) async {
@@ -332,7 +335,14 @@ void main() {
           size: size,
           palette: palette,
         );
-        await shoot(tester, '$sizeName-19-history', location: '/mcq/history', size: size, palette: palette, seed: finishedSessions);
+        await shoot(
+          tester,
+          '$sizeName-19-history',
+          location: '/mcq/history',
+          size: size,
+          palette: palette,
+          seed: finishedSessions,
+        );
         await shoot(
           tester,
           '$sizeName-18-session-dark',
@@ -344,6 +354,36 @@ void main() {
         );
       });
     }
+  }
+
+  // Every theme on the phone: Settings (the theme list) and an answered question.
+  for (final palette in allPalettes) {
+    testWidgets('theme ${palette.id}', skip: skip, (tester) async {
+      final theme = themes.firstWhere((t) => t.light == palette || t.dark == palette);
+      await shoot(
+        tester,
+        'theme-${palette.id}-settings',
+        location: '/mcq/settings',
+        size: phone,
+        palette: palette,
+        seed: (h) async {
+          await h.settings.setThemeMode(palette.isDark ? ThemeMode.dark : ThemeMode.light);
+          await h.settings.setTheme(theme.id);
+        },
+        act: (t) async {
+          await t.drag(find.byType(Scrollable).last, const Offset(0, -220));
+        },
+      );
+      await shoot(
+        tester,
+        'theme-${palette.id}-question',
+        location: '/mcq/session/{session}',
+        size: phone,
+        palette: palette,
+        seed: (h) => startSession(h, SessionMode.practice),
+        act: (t) => t.tap(find.byType(AnswerCard).first),
+      );
+    });
   }
 
   // The forui trial screens in every theme, for the owner to approve.

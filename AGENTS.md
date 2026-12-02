@@ -15,7 +15,7 @@ Build plan: `docs/superpowers/plans/2026-11-29-lectrical-learn-v1.md`
 
 ```
 packages/bank_format/   pure Dart: bank models, YAML parsing, validation, writer, CLI
-lib/core/               app shell: Aura themes, router, settings, home screen
+lib/core/               app shell: themes, router, settings, home screen
 lib/core/widgets/       shared forui building blocks (page, cards, dialogs, menus)
 lib/modules/            learning modules (one folder each) + registry.dart
 lib/modules/mcq/        the multiple-choice module
@@ -49,14 +49,19 @@ Modules never import each other's internals. They may read the
 - Build screens with forui (`package:forui/forui.dart`): `AppPage`, `AppCard` and the other
   shared widgets in `lib/core/widgets/`, and `confirmDialog`/`textDialog` for dialogs.
   `test/core/no_material_test.dart` fails if a Material widget creeps back in.
-- Colours come from the Aura palette (`lib/core/aura.dart`), read with `context.colours`.
+- Colours come from the chosen theme's palette (`lib/core/palette.dart`), read with
+  `context.colours`. Themes are listed in `lib/core/themes.dart` (Aura's are in `aura.dart`);
+  to add one, add it to that list with its light and dark colours.
   Every text colour must stay readable: `test/core/themes_test.dart` checks 4.5:1 contrast.
+  In every theme right is green, wrong is red, flags are amber and hints are blue.
+  A theme taken from elsewhere needs its licence in `assets/licences/`, shown by
+  `lib/core/theme_credits_screen.dart`. No themes named after other companies.
 - Corners are very slightly rounded: never sharp, never round. Use `corners` /
   `cornerRadius` (4 px) from `lib/core/app_theme.dart`, never your own
   `BorderRadius.circular(...)`. Circles (dots, letter badges, radio buttons) stay circles.
   `test/core/corners_test.dart` enforces this.
 - Every learner screen is listed in `test/core/accessibility_test.dart`, which runs Flutter's
-  checks (48×48 tap targets, labels on tappable things, text contrast) in all three themes.
+  checks (48×48 tap targets, labels on tappable things, text contrast) in every theme, light and dark.
   Add new screens there. Popups must close by tap outside, back gesture and swipe
   (`test/core/popups_test.dart`).
 - Material is only plumbing (`MaterialApp`, and packages that need it). Import it from

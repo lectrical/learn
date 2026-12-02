@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/theme_credits_screen.dart';
 import '../../core/widgets/app_page.dart';
 import '../module.dart';
 import 'author/author_shell.dart';
@@ -47,6 +48,7 @@ class McqModule extends LearningModule {
         GoRoute(path: '/mcq/progress', builder: (context, state) => const ProgressScreen()),
         GoRoute(path: '/mcq/history', builder: (context, state) => const MockHistoryScreen()),
         GoRoute(path: '/mcq/settings', builder: (context, state) => const McqSettingsScreen()),
+        GoRoute(path: '/mcq/settings/theme-credits', builder: (context, state) => const ThemeCreditsScreen()),
         GoRoute(path: '/mcq/reports', builder: (context, state) => const ReportsScreen()),
         GoRoute(
           path: '/mcq/bank/:bankId',

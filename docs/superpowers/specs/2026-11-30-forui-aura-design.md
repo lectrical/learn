@@ -1,5 +1,9 @@
 # Move the whole app to forui with the Aura theme — design
 
+> 2 Dec 2026: the app now has a list of themes (`lib/core/themes.dart`). The **Dark style**
+> choice below became **Theme**, and Aura's secondary text is `#a8a6b2`, so that it can be
+> read on the coloured answer boxes.
+
 ## Why
 
 The owner doesn't like the stock Material look. They chose the forui widget

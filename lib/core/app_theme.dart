@@ -3,6 +3,7 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'aura.dart';
+import 'palette.dart';
 
 /// Windows (and other desktops) get forui's compact desktop sizing; phones
 /// get the larger touch sizing.
@@ -34,8 +35,8 @@ const _slight = FBorderRadius(
 
 final _forui = <(String, bool), FThemeData>{};
 
-/// The forui theme for [p]: forui's neutral theme with Aura's colours.
-FThemeData foruiTheme(AuraPalette p, {required bool desktop}) => _forui.putIfAbsent((p.id, desktop), () {
+/// The forui theme for [p]: forui's neutral theme with its colours.
+FThemeData foruiTheme(AppPalette p, {required bool desktop}) => _forui.putIfAbsent((p.id, desktop), () {
   final base = p.isDark ? FColors.neutralDark : FColors.neutralLight;
   final colors = base.copyWith(
     background: p.background,
@@ -118,17 +119,17 @@ FTypeface _readable(FTypeface t) {
 /// A Material theme matching [p], for the Material plumbing that stays
 /// (MaterialApp, charts, markdown). It also carries the palette, so any
 /// widget can read it with `context.colours`.
-ThemeData materialTheme(AuraPalette p, {required bool desktop}) =>
+ThemeData materialTheme(AppPalette p, {required bool desktop}) =>
     foruiTheme(p, desktop: desktop).toApproximateMaterialTheme().copyWith(extensions: [AppColours(p)]);
 
-/// Carries the [AuraPalette] in the Material theme.
+/// Carries the [AppPalette] in the Material theme.
 class AppColours extends ThemeExtension<AppColours> {
   const AppColours(this.palette);
 
-  final AuraPalette palette;
+  final AppPalette palette;
 
   @override
-  AppColours copyWith({AuraPalette? palette}) => AppColours(palette ?? this.palette);
+  AppColours copyWith({AppPalette? palette}) => AppColours(palette ?? this.palette);
 
   @override
   AppColours lerp(AppColours? other, double t) => t < 0.5 || other == null ? this : other;
@@ -136,7 +137,7 @@ class AppColours extends ThemeExtension<AppColours> {
 
 extension AppColoursContext on BuildContext {
   /// The palette in use (Aura Light when there is no app theme, as in some tests).
-  AuraPalette get colours => Theme.of(this).extension<AppColours>()?.palette ?? auraLight;
+  AppPalette get colours => Theme.of(this).extension<AppColours>()?.palette ?? auraLight;
 }
 
 /// Puts the forui theme and toaster around the app, using the palette of the

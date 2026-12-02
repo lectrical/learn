@@ -6,19 +6,15 @@ import 'package:forui/forui.dart';
 import 'package:lectrical_learn/core/app.dart';
 import 'package:lectrical_learn/core/app_theme.dart';
 import 'package:lectrical_learn/core/aura.dart';
+import 'package:lectrical_learn/core/palette.dart';
 import 'package:lectrical_learn/core/settings.dart';
+import 'package:lectrical_learn/core/themes.dart';
 import 'package:lectrical_learn/modules/mcq/learn/mcq_settings_screen.dart';
+import 'package:lectrical_learn/modules/mcq/learn/theme_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/app_harness.dart';
-
-/// WCAG contrast ratio between two colours.
-double contrast(Color a, Color b) {
-  final la = a.computeLuminance();
-  final lb = b.computeLuminance();
-  return (max(la, lb) + 0.05) / (min(la, lb) + 0.05);
-}
 
 Future<SettingsRepository> settingsWith(Map<String, Object> values) async {
   SharedPreferences.setMockInitialValues(values);
@@ -37,24 +33,89 @@ void main() {
     expect(auraLight.primary, const Color(0xFF6C47D9));
   });
 
+  test('the themes on offer, in order', () {
+    expect(
+      [for (final t in themes) t.name],
+      [
+        'Aura',
+        'Aura Soft',
+        'Modern Minimal',
+        'Violet Bloom',
+        'Mocha Mousse',
+        'Catppuccin',
+        'Graphite',
+        'Perpetuity',
+        'Cosmic Night',
+      ],
+    );
+  });
+
+  test('every theme has its own light and dark colours', () {
+    for (final t in themes) {
+      expect(t.light.isDark, isFalse, reason: t.name);
+      expect(t.dark.isDark, isTrue, reason: t.name);
+    }
+    expect({for (final t in themes) t.id}, hasLength(themes.length));
+    // The forui theme is remembered by palette id, so no two may share one.
+    expect({for (final p in allPalettes) p.id}, hasLength(allPalettes.length));
+    expect(allPalettes, hasLength(themes.length * 2 - 1), reason: 'the two Auras share Aura Light');
+  });
+
+  test('tweakcn colours that were already readable are kept exactly', () {
+    final cosmic = themeFor('cosmic-night');
+    expect(cosmic.dark.background, const Color(0xFF0F0F1A));
+    expect(cosmic.dark.card, const Color(0xFF1A1A2E));
+    expect(cosmic.dark.primary, const Color(0xFFA48FFF));
+    expect(cosmic.light.primary, const Color(0xFF6E56CF));
+    expect(themeFor('mocha-mousse').light.background, const Color(0xFFF1F0E5));
+    expect(themeFor('perpetuity').dark.text, const Color(0xFF4DE8E8));
+  });
+
   test('every text pair is readable in every theme', () {
-    for (final p in [auraDark, auraSoft, auraLight]) {
+    for (final p in allPalettes) {
+      final name = '${p.name} ${p.brightness.name}';
       void ok(Color fg, Color bg, String what) =>
-          expect(contrast(fg, bg), greaterThanOrEqualTo(4.5), reason: '${p.name}: $what');
+          expect(contrast(fg, bg), greaterThanOrEqualTo(4.5), reason: '$name: $what');
       for (final (bg, where) in [(p.background, 'page'), (p.card, 'card')]) {
         ok(p.text, bg, 'text on $where');
         ok(p.mutedText, bg, 'muted on $where');
         ok(p.primaryText, bg, 'primary text on $where');
         ok(p.correctText, bg, 'correct text on $where');
         ok(p.wrongText, bg, 'wrong text on $where');
+        for (final s in [p.correct, p.wrong, p.flag, p.hint]) {
+          expect(contrast(s, bg), greaterThanOrEqualTo(3), reason: '$name: icon $s on $where');
+        }
       }
+      ok(p.text, p.selected, 'text on selected');
       ok(p.onPrimary, p.primary, 'on primary');
       for (final s in [p.correct, p.wrong, p.flag, p.hint]) {
         ok(p.text, p.tint(s), 'text on tint $s');
+        ok(p.mutedText, p.tint(s), 'muted on tint $s');
       }
       ok(p.onStatus, p.correct, 'on correct');
       ok(p.onStatus, p.wrong, 'on wrong');
+      ok(p.onStatus, p.flag, 'icon on flag');
     }
+  });
+
+  test('answer colours keep one meaning in every theme', () {
+    double hue(Color c) => HSVColor.fromColor(c).hue;
+    for (final p in allPalettes) {
+      final name = '${p.name} ${p.brightness.name}';
+      expect(hue(p.correct), inInclusiveRange(140, 175), reason: '$name: right is green');
+      expect(min(hue(p.wrong), 360 - hue(p.wrong)), lessThan(10), reason: '$name: wrong is red');
+      expect(hue(p.flag), inInclusiveRange(25, 45), reason: '$name: flag is amber');
+      expect(hue(p.hint), inInclusiveRange(185, 205), reason: '$name: hint is blue');
+    }
+  });
+
+  test('readable leaves good colours alone and fixes faint ones', () {
+    const white = Color(0xFFFFFFFF), black = Color(0xFF000000);
+    expect(readable(black, [white]), black);
+    final darker = readable(const Color(0xFFCCCCCC), [white]);
+    expect(contrast(darker, white), inInclusiveRange(4.5, 5.2));
+    final lighter = readable(const Color(0xFF444444), [black]);
+    expect(contrast(lighter, black), inInclusiveRange(4.5, 5.2));
   });
 
   test('text uses normal line spacing at every size', () {
@@ -68,61 +129,91 @@ void main() {
     }
   });
 
-  test('dark style picks the dark palette; light is always Aura Light', () {
-    expect(paletteFor(Brightness.dark, 'aura'), same(auraDark));
-    expect(paletteFor(Brightness.dark, 'aura-soft'), same(auraSoft));
-    expect(paletteFor(Brightness.dark, 'unknown'), same(auraDark));
-    expect(paletteFor(Brightness.light, 'aura-soft'), same(auraLight));
+  test('the theme defaults to Aura and is remembered', () async {
+    final s = await settingsWith({});
+    expect(s.theme, 'aura');
+    await s.setTheme('graphite');
+    expect(SettingsRepository(await SharedPreferences.getInstance(), MemorySecretStore()).theme, 'graphite');
   });
 
-  test('dark style defaults to aura, persists, and the old appTheme is ignored', () async {
-    final s = await settingsWith({'appTheme': 'teal'});
-    expect(s.darkStyle, 'aura');
-    await s.setDarkStyle('aura-soft');
-    expect(SettingsRepository(await SharedPreferences.getInstance(), MemorySecretStore()).darkStyle, 'aura-soft');
+  test('a dark style chosen before themes existed is kept', () async {
+    expect((await settingsWith({'darkStyle': 'aura-soft'})).theme, 'aura-soft');
+    expect((await settingsWith({'darkStyle': 'aura-soft', 'theme': 'catppuccin'})).theme, 'catppuccin');
   });
 
-  testWidgets('System appearance follows the platform into the chosen dark style', (tester) async {
-    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+  test('an unknown theme falls back to Aura', () {
+    expect(themeFor('gone'), same(themes.first));
+    expect(themes.first.dark, same(auraDark));
+    expect(themes.first.light, same(auraLight));
+    expect(themeFor('aura-soft').dark, same(auraSoft));
+    expect(themeFor('aura-soft').light, same(auraLight));
+  });
+
+  testWidgets('System appearance follows the platform into the chosen theme', (tester) async {
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-    final settings = await settingsWith({'darkStyle': 'aura-soft'});
-    await tester.pumpWidget(ProviderScope(overrides: [settingsProvider.overrideWithValue(settings)], child: const LectricalApp()));
+    final settings = await settingsWith({'theme': 'violet-bloom'});
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await tester.pumpWidget(
+      ProviderScope(overrides: [settingsProvider.overrideWithValue(settings)], child: const LectricalApp()),
+    );
     await tester.pumpAndSettle();
-    final context = tester.element(find.byType(Navigator).first);
-    expect(FTheme.of(context).colors.background, auraSoft.background);
-    expect(context.colours, same(auraSoft));
+    BuildContext ctx() => tester.element(find.byType(Navigator).first);
+    expect(FTheme.of(ctx()).colors.background, themeFor('violet-bloom').dark.background);
+    expect(ctx().colours, same(themeFor('violet-bloom').dark));
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpAndSettle();
+    expect(ctx().colours, same(themeFor('violet-bloom').light));
   });
 
-  testWidgets('the app switches palette straight away', (tester) async {
+  testWidgets('the app switches theme straight away', (tester) async {
     final settings = await settingsWith({'themeMode': 'dark'});
-    await tester.pumpWidget(ProviderScope(overrides: [settingsProvider.overrideWithValue(settings)], child: const LectricalApp()));
+    await tester.pumpWidget(
+      ProviderScope(overrides: [settingsProvider.overrideWithValue(settings)], child: const LectricalApp()),
+    );
     await tester.pumpAndSettle();
     BuildContext ctx() => tester.element(find.byType(Navigator).first);
     expect(ctx().colours, same(auraDark));
-    await settings.setDarkStyle('aura-soft');
+    await settings.setTheme('mocha-mousse');
     await tester.pumpAndSettle();
-    expect(ctx().colours, same(auraSoft));
+    expect(ctx().colours, same(themeFor('mocha-mousse').dark));
     await settings.setThemeMode(ThemeMode.light);
     await tester.pumpAndSettle();
-    expect(ctx().colours, same(auraLight));
+    expect(ctx().colours, same(themeFor('mocha-mousse').light));
   });
 
-  testWidgets('Settings offers Appearance and Dark style', (tester) async {
+  testWidgets('Settings lists every theme with a preview, in light and dark', (tester) async {
     usePhoneScreen(tester);
     final h = (await tester.runAsync(Harness.create))!;
     await tester.pumpWidget(h.app('/mcq/settings'));
     await settle(tester);
-    await tapVisible(tester, find.byKey(const Key('appearance-dark')));
+    for (final mode in ['dark', 'light']) {
+      await tapVisible(tester, find.byKey(Key('appearance-$mode')));
+      await settle(tester);
+      expect(h.settings.themeMode.name, mode);
+      for (final t in themes) {
+        final tile = find.byKey(Key('theme-${t.id}'));
+        await tester.ensureVisible(tile);
+        final preview = tester.widget<ThemePreview>(find.descendant(of: tile, matching: find.byType(ThemePreview)));
+        expect(preview.palette, same(mode == 'dark' ? t.dark : t.light));
+      }
+    }
+    await tapVisible(tester, find.byKey(const Key('theme-catppuccin')));
     await settle(tester);
-    expect(h.settings.themeMode, ThemeMode.dark);
-    await tapVisible(tester, find.byKey(const Key('dark-style-aura-soft')));
+    expect(h.settings.theme, 'catppuccin');
+    expect(tester.element(find.byType(McqSettingsScreen)).colours, same(themeFor('catppuccin').light));
+    await unmount(tester);
+  });
+
+  testWidgets('Settings leads to the theme licences', (tester) async {
+    usePhoneScreen(tester);
+    final h = (await tester.runAsync(Harness.create))!;
+    await tester.pumpWidget(h.app('/mcq/settings'));
     await settle(tester);
-    expect(h.settings.darkStyle, 'aura-soft');
-    await tapVisible(tester, find.byKey(const Key('appearance-light')));
+    await tapVisible(tester, find.byKey(const Key('theme-credits')));
     await settle(tester);
-    expect(h.settings.themeMode, ThemeMode.light);
-    expect(find.byKey(const Key('dark-style-aura')), findsNothing);
-    expect(find.byType(McqSettingsScreen), findsOneWidget);
+    for (final words in ['Copyright (c) 2021 - * Dalton Menezes', 'Copyright (c) 2021 Catppuccin', 'Apache License']) {
+      expect(find.textContaining(words, skipOffstage: false), findsWidgets, reason: words);
+    }
     await unmount(tester);
   });
 }

@@ -67,10 +67,10 @@ class SettingsRepository extends ChangeNotifier {
         'dark' => ThemeMode.dark,
         _ => ThemeMode.system,
       };
-  /// The dark style chosen in Settings: `aura` or `aura-soft` (see aura.dart).
-  /// The old `appTheme` colour setting is no longer read.
-  String get darkStyle => _prefs.getString('darkStyle') ?? 'aura';
-  Future<void> setDarkStyle(String v) => _setString('darkStyle', v);
+  /// The id of the chosen theme (see themes.dart). Before there were themes,
+  /// `darkStyle` held `aura` or `aura-soft`, which are now theme ids.
+  String get theme => _prefs.getString('theme') ?? _prefs.getString('darkStyle') ?? 'aura';
+  Future<void> setTheme(String v) => _setString('theme', v);
 
   bool get haptics => _prefs.getBool('haptics') ?? true;
   Set<String> get hiddenBankIds => (_prefs.getStringList('hiddenBankIds') ?? const []).toSet();

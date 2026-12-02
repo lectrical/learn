@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
 import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
@@ -47,8 +48,10 @@ void main() {
     final h = (await tester.runAsync(Harness.create))!;
     await tester.pumpWidget(h.app('/mcq/settings'));
     await settle(tester);
-    expect(find.text('Vibrate on answer'), findsOneWidget);
-    expect(find.text('BS 7671 Wiring Regulations'), findsOneWidget);
+    // The theme list comes first, so these are further down the page.
+    final page = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('Vibrate on answer'), 200, scrollable: page);
+    await tester.scrollUntilVisible(find.text('BS 7671 Wiring Regulations'), 200, scrollable: page);
     await unmount(tester);
   });
 }
