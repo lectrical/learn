@@ -164,6 +164,20 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
       'CHECK ("passed" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _endedEarlyMeta = const VerificationMeta(
+    'endedEarly',
+  );
+  @override
+  late final GeneratedColumn<bool> endedEarly = GeneratedColumn<bool>(
+    'ended_early',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("ended_early" IN (0, 1))',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -181,6 +195,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     finishedAt,
     scorePercent,
     passed,
+    endedEarly,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -308,6 +323,12 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         passed.isAcceptableOrUnknown(data['passed']!, _passedMeta),
       );
     }
+    if (data.containsKey('ended_early')) {
+      context.handle(
+        _endedEarlyMeta,
+        endedEarly.isAcceptableOrUnknown(data['ended_early']!, _endedEarlyMeta),
+      );
+    }
     return context;
   }
 
@@ -377,6 +398,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         DriftSqlType.bool,
         data['${effectivePrefix}passed'],
       ),
+      endedEarly: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}ended_early'],
+      ),
     );
   }
 
@@ -410,6 +435,10 @@ class Session extends DataClass implements Insertable<Session> {
   final DateTime? finishedAt;
   final double? scorePercent;
   final bool? passed;
+
+  /// True when the learner ended a practice session by starting another.
+  /// Empty means no.
+  final bool? endedEarly;
   const Session({
     required this.id,
     required this.mode,
@@ -426,6 +455,7 @@ class Session extends DataClass implements Insertable<Session> {
     this.finishedAt,
     this.scorePercent,
     this.passed,
+    this.endedEarly,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -458,6 +488,9 @@ class Session extends DataClass implements Insertable<Session> {
     }
     if (!nullToAbsent || passed != null) {
       map['passed'] = Variable<bool>(passed);
+    }
+    if (!nullToAbsent || endedEarly != null) {
+      map['ended_early'] = Variable<bool>(endedEarly);
     }
     return map;
   }
@@ -493,6 +526,9 @@ class Session extends DataClass implements Insertable<Session> {
       passed: passed == null && nullToAbsent
           ? const Value.absent()
           : Value(passed),
+      endedEarly: endedEarly == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endedEarly),
     );
   }
 
@@ -517,6 +553,7 @@ class Session extends DataClass implements Insertable<Session> {
       finishedAt: serializer.fromJson<DateTime?>(json['finishedAt']),
       scorePercent: serializer.fromJson<double?>(json['scorePercent']),
       passed: serializer.fromJson<bool?>(json['passed']),
+      endedEarly: serializer.fromJson<bool?>(json['endedEarly']),
     );
   }
   @override
@@ -538,6 +575,7 @@ class Session extends DataClass implements Insertable<Session> {
       'finishedAt': serializer.toJson<DateTime?>(finishedAt),
       'scorePercent': serializer.toJson<double?>(scorePercent),
       'passed': serializer.toJson<bool?>(passed),
+      'endedEarly': serializer.toJson<bool?>(endedEarly),
     };
   }
 
@@ -557,6 +595,7 @@ class Session extends DataClass implements Insertable<Session> {
     Value<DateTime?> finishedAt = const Value.absent(),
     Value<double?> scorePercent = const Value.absent(),
     Value<bool?> passed = const Value.absent(),
+    Value<bool?> endedEarly = const Value.absent(),
   }) => Session(
     id: id ?? this.id,
     mode: mode ?? this.mode,
@@ -575,6 +614,7 @@ class Session extends DataClass implements Insertable<Session> {
     finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
     scorePercent: scorePercent.present ? scorePercent.value : this.scorePercent,
     passed: passed.present ? passed.value : this.passed,
+    endedEarly: endedEarly.present ? endedEarly.value : this.endedEarly,
   );
   Session copyWithCompanion(SessionsCompanion data) {
     return Session(
@@ -605,6 +645,9 @@ class Session extends DataClass implements Insertable<Session> {
           ? data.scorePercent.value
           : this.scorePercent,
       passed: data.passed.present ? data.passed.value : this.passed,
+      endedEarly: data.endedEarly.present
+          ? data.endedEarly.value
+          : this.endedEarly,
     );
   }
 
@@ -625,7 +668,8 @@ class Session extends DataClass implements Insertable<Session> {
           ..write('currentIndex: $currentIndex, ')
           ..write('finishedAt: $finishedAt, ')
           ..write('scorePercent: $scorePercent, ')
-          ..write('passed: $passed')
+          ..write('passed: $passed, ')
+          ..write('endedEarly: $endedEarly')
           ..write(')'))
         .toString();
   }
@@ -647,6 +691,7 @@ class Session extends DataClass implements Insertable<Session> {
     finishedAt,
     scorePercent,
     passed,
+    endedEarly,
   );
   @override
   bool operator ==(Object other) =>
@@ -666,7 +711,8 @@ class Session extends DataClass implements Insertable<Session> {
           other.currentIndex == this.currentIndex &&
           other.finishedAt == this.finishedAt &&
           other.scorePercent == this.scorePercent &&
-          other.passed == this.passed);
+          other.passed == this.passed &&
+          other.endedEarly == this.endedEarly);
 }
 
 class SessionsCompanion extends UpdateCompanion<Session> {
@@ -685,6 +731,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
   final Value<DateTime?> finishedAt;
   final Value<double?> scorePercent;
   final Value<bool?> passed;
+  final Value<bool?> endedEarly;
   final Value<int> rowid;
   const SessionsCompanion({
     this.id = const Value.absent(),
@@ -702,6 +749,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.finishedAt = const Value.absent(),
     this.scorePercent = const Value.absent(),
     this.passed = const Value.absent(),
+    this.endedEarly = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SessionsCompanion.insert({
@@ -720,6 +768,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.finishedAt = const Value.absent(),
     this.scorePercent = const Value.absent(),
     this.passed = const Value.absent(),
+    this.endedEarly = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        mode = Value(mode),
@@ -743,6 +792,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Expression<DateTime>? finishedAt,
     Expression<double>? scorePercent,
     Expression<bool>? passed,
+    Expression<bool>? endedEarly,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -761,6 +811,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (finishedAt != null) 'finished_at': finishedAt,
       if (scorePercent != null) 'score_percent': scorePercent,
       if (passed != null) 'passed': passed,
+      if (endedEarly != null) 'ended_early': endedEarly,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -781,6 +832,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Value<DateTime?>? finishedAt,
     Value<double?>? scorePercent,
     Value<bool?>? passed,
+    Value<bool?>? endedEarly,
     Value<int>? rowid,
   }) {
     return SessionsCompanion(
@@ -799,6 +851,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       finishedAt: finishedAt ?? this.finishedAt,
       scorePercent: scorePercent ?? this.scorePercent,
       passed: passed ?? this.passed,
+      endedEarly: endedEarly ?? this.endedEarly,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -851,6 +904,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     if (passed.present) {
       map['passed'] = Variable<bool>(passed.value);
     }
+    if (endedEarly.present) {
+      map['ended_early'] = Variable<bool>(endedEarly.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -875,6 +931,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
           ..write('finishedAt: $finishedAt, ')
           ..write('scorePercent: $scorePercent, ')
           ..write('passed: $passed, ')
+          ..write('endedEarly: $endedEarly, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1016,6 +1073,28 @@ class $SessionItemsTable extends SessionItems
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _answeredAtMeta = const VerificationMeta(
+    'answeredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> answeredAt = GeneratedColumn<DateTime>(
+    'answered_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _firstChosenIndexMeta = const VerificationMeta(
+    'firstChosenIndex',
+  );
+  @override
+  late final GeneratedColumn<int> firstChosenIndex = GeneratedColumn<int>(
+    'first_chosen_index',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1029,6 +1108,8 @@ class $SessionItemsTable extends SessionItems
     flagged,
     hintUsed,
     timeMs,
+    answeredAt,
+    firstChosenIndex,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1121,6 +1202,21 @@ class $SessionItemsTable extends SessionItems
         timeMs.isAcceptableOrUnknown(data['time_ms']!, _timeMsMeta),
       );
     }
+    if (data.containsKey('answered_at')) {
+      context.handle(
+        _answeredAtMeta,
+        answeredAt.isAcceptableOrUnknown(data['answered_at']!, _answeredAtMeta),
+      );
+    }
+    if (data.containsKey('first_chosen_index')) {
+      context.handle(
+        _firstChosenIndexMeta,
+        firstChosenIndex.isAcceptableOrUnknown(
+          data['first_chosen_index']!,
+          _firstChosenIndexMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1174,6 +1270,14 @@ class $SessionItemsTable extends SessionItems
         DriftSqlType.int,
         data['${effectivePrefix}time_ms'],
       )!,
+      answeredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}answered_at'],
+      ),
+      firstChosenIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}first_chosen_index'],
+      ),
     );
   }
 
@@ -1199,6 +1303,14 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
   final bool flagged;
   final bool hintUsed;
   final int timeMs;
+
+  /// When the question was answered (the latest change, in a mock test).
+  /// Empty for answers given before version 2.
+  final DateTime? answeredAt;
+
+  /// The first answer picked. In a mock test the answer can change, so this
+  /// may differ from [chosenIndex]. Empty for answers given before version 2.
+  final int? firstChosenIndex;
   const SessionItem({
     required this.id,
     required this.sessionId,
@@ -1211,6 +1323,8 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
     required this.flagged,
     required this.hintUsed,
     required this.timeMs,
+    this.answeredAt,
+    this.firstChosenIndex,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1232,6 +1346,12 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
     map['flagged'] = Variable<bool>(flagged);
     map['hint_used'] = Variable<bool>(hintUsed);
     map['time_ms'] = Variable<int>(timeMs);
+    if (!nullToAbsent || answeredAt != null) {
+      map['answered_at'] = Variable<DateTime>(answeredAt);
+    }
+    if (!nullToAbsent || firstChosenIndex != null) {
+      map['first_chosen_index'] = Variable<int>(firstChosenIndex);
+    }
     return map;
   }
 
@@ -1254,6 +1374,12 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
       flagged: Value(flagged),
       hintUsed: Value(hintUsed),
       timeMs: Value(timeMs),
+      answeredAt: answeredAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(answeredAt),
+      firstChosenIndex: firstChosenIndex == null && nullToAbsent
+          ? const Value.absent()
+          : Value(firstChosenIndex),
     );
   }
 
@@ -1274,6 +1400,8 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
       flagged: serializer.fromJson<bool>(json['flagged']),
       hintUsed: serializer.fromJson<bool>(json['hintUsed']),
       timeMs: serializer.fromJson<int>(json['timeMs']),
+      answeredAt: serializer.fromJson<DateTime?>(json['answeredAt']),
+      firstChosenIndex: serializer.fromJson<int?>(json['firstChosenIndex']),
     );
   }
   @override
@@ -1291,6 +1419,8 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
       'flagged': serializer.toJson<bool>(flagged),
       'hintUsed': serializer.toJson<bool>(hintUsed),
       'timeMs': serializer.toJson<int>(timeMs),
+      'answeredAt': serializer.toJson<DateTime?>(answeredAt),
+      'firstChosenIndex': serializer.toJson<int?>(firstChosenIndex),
     };
   }
 
@@ -1306,6 +1436,8 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
     bool? flagged,
     bool? hintUsed,
     int? timeMs,
+    Value<DateTime?> answeredAt = const Value.absent(),
+    Value<int?> firstChosenIndex = const Value.absent(),
   }) => SessionItem(
     id: id ?? this.id,
     sessionId: sessionId ?? this.sessionId,
@@ -1318,6 +1450,10 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
     flagged: flagged ?? this.flagged,
     hintUsed: hintUsed ?? this.hintUsed,
     timeMs: timeMs ?? this.timeMs,
+    answeredAt: answeredAt.present ? answeredAt.value : this.answeredAt,
+    firstChosenIndex: firstChosenIndex.present
+        ? firstChosenIndex.value
+        : this.firstChosenIndex,
   );
   SessionItem copyWithCompanion(SessionItemsCompanion data) {
     return SessionItem(
@@ -1338,6 +1474,12 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
       flagged: data.flagged.present ? data.flagged.value : this.flagged,
       hintUsed: data.hintUsed.present ? data.hintUsed.value : this.hintUsed,
       timeMs: data.timeMs.present ? data.timeMs.value : this.timeMs,
+      answeredAt: data.answeredAt.present
+          ? data.answeredAt.value
+          : this.answeredAt,
+      firstChosenIndex: data.firstChosenIndex.present
+          ? data.firstChosenIndex.value
+          : this.firstChosenIndex,
     );
   }
 
@@ -1354,7 +1496,9 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
           ..write('isCorrect: $isCorrect, ')
           ..write('flagged: $flagged, ')
           ..write('hintUsed: $hintUsed, ')
-          ..write('timeMs: $timeMs')
+          ..write('timeMs: $timeMs, ')
+          ..write('answeredAt: $answeredAt, ')
+          ..write('firstChosenIndex: $firstChosenIndex')
           ..write(')'))
         .toString();
   }
@@ -1372,6 +1516,8 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
     flagged,
     hintUsed,
     timeMs,
+    answeredAt,
+    firstChosenIndex,
   );
   @override
   bool operator ==(Object other) =>
@@ -1387,7 +1533,9 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
           other.isCorrect == this.isCorrect &&
           other.flagged == this.flagged &&
           other.hintUsed == this.hintUsed &&
-          other.timeMs == this.timeMs);
+          other.timeMs == this.timeMs &&
+          other.answeredAt == this.answeredAt &&
+          other.firstChosenIndex == this.firstChosenIndex);
 }
 
 class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
@@ -1402,6 +1550,8 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
   final Value<bool> flagged;
   final Value<bool> hintUsed;
   final Value<int> timeMs;
+  final Value<DateTime?> answeredAt;
+  final Value<int?> firstChosenIndex;
   final Value<int> rowid;
   const SessionItemsCompanion({
     this.id = const Value.absent(),
@@ -1415,6 +1565,8 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
     this.flagged = const Value.absent(),
     this.hintUsed = const Value.absent(),
     this.timeMs = const Value.absent(),
+    this.answeredAt = const Value.absent(),
+    this.firstChosenIndex = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SessionItemsCompanion.insert({
@@ -1429,6 +1581,8 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
     this.flagged = const Value.absent(),
     this.hintUsed = const Value.absent(),
     this.timeMs = const Value.absent(),
+    this.answeredAt = const Value.absent(),
+    this.firstChosenIndex = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        sessionId = Value(sessionId),
@@ -1447,6 +1601,8 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
     Expression<bool>? flagged,
     Expression<bool>? hintUsed,
     Expression<int>? timeMs,
+    Expression<DateTime>? answeredAt,
+    Expression<int>? firstChosenIndex,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1461,6 +1617,8 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
       if (flagged != null) 'flagged': flagged,
       if (hintUsed != null) 'hint_used': hintUsed,
       if (timeMs != null) 'time_ms': timeMs,
+      if (answeredAt != null) 'answered_at': answeredAt,
+      if (firstChosenIndex != null) 'first_chosen_index': firstChosenIndex,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1477,6 +1635,8 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
     Value<bool>? flagged,
     Value<bool>? hintUsed,
     Value<int>? timeMs,
+    Value<DateTime?>? answeredAt,
+    Value<int?>? firstChosenIndex,
     Value<int>? rowid,
   }) {
     return SessionItemsCompanion(
@@ -1491,6 +1651,8 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
       flagged: flagged ?? this.flagged,
       hintUsed: hintUsed ?? this.hintUsed,
       timeMs: timeMs ?? this.timeMs,
+      answeredAt: answeredAt ?? this.answeredAt,
+      firstChosenIndex: firstChosenIndex ?? this.firstChosenIndex,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1531,6 +1693,12 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
     if (timeMs.present) {
       map['time_ms'] = Variable<int>(timeMs.value);
     }
+    if (answeredAt.present) {
+      map['answered_at'] = Variable<DateTime>(answeredAt.value);
+    }
+    if (firstChosenIndex.present) {
+      map['first_chosen_index'] = Variable<int>(firstChosenIndex.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1551,6 +1719,8 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
           ..write('flagged: $flagged, ')
           ..write('hintUsed: $hintUsed, ')
           ..write('timeMs: $timeMs, ')
+          ..write('answeredAt: $answeredAt, ')
+          ..write('firstChosenIndex: $firstChosenIndex, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2223,6 +2393,7 @@ typedef $$SessionsTableCreateCompanionBuilder = SessionsCompanion Function({
   Value<DateTime?> finishedAt,
   Value<double?> scorePercent,
   Value<bool?> passed,
+  Value<bool?> endedEarly,
   Value<int> rowid,
 });
 typedef $$SessionsTableUpdateCompanionBuilder = SessionsCompanion Function({
@@ -2241,6 +2412,7 @@ typedef $$SessionsTableUpdateCompanionBuilder = SessionsCompanion Function({
   Value<DateTime?> finishedAt,
   Value<double?> scorePercent,
   Value<bool?> passed,
+  Value<bool?> endedEarly,
   Value<int> rowid,
 });
 
@@ -2325,6 +2497,11 @@ class $$SessionsTableFilterComposer
 
   ColumnFilters<bool> get passed => $composableBuilder(
     column: $table.passed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get endedEarly => $composableBuilder(
+    column: $table.endedEarly,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2412,6 +2589,11 @@ class $$SessionsTableOrderingComposer
     column: $table.passed,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get endedEarly => $composableBuilder(
+    column: $table.endedEarly,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SessionsTableAnnotationComposer
@@ -2479,6 +2661,11 @@ class $$SessionsTableAnnotationComposer
 
   GeneratedColumn<bool> get passed =>
       $composableBuilder(column: $table.passed, builder: (column) => column);
+
+  GeneratedColumn<bool> get endedEarly => $composableBuilder(
+    column: $table.endedEarly,
+    builder: (column) => column,
+  );
 }
 
 class $$SessionsTableTableManager
@@ -2524,6 +2711,7 @@ class $$SessionsTableTableManager
                 Value<DateTime?> finishedAt = const Value.absent(),
                 Value<double?> scorePercent = const Value.absent(),
                 Value<bool?> passed = const Value.absent(),
+                Value<bool?> endedEarly = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionsCompanion(
                 id: id,
@@ -2541,6 +2729,7 @@ class $$SessionsTableTableManager
                 finishedAt: finishedAt,
                 scorePercent: scorePercent,
                 passed: passed,
+                endedEarly: endedEarly,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2560,6 +2749,7 @@ class $$SessionsTableTableManager
                 Value<DateTime?> finishedAt = const Value.absent(),
                 Value<double?> scorePercent = const Value.absent(),
                 Value<bool?> passed = const Value.absent(),
+                Value<bool?> endedEarly = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionsCompanion.insert(
                 id: id,
@@ -2577,6 +2767,7 @@ class $$SessionsTableTableManager
                 finishedAt: finishedAt,
                 scorePercent: scorePercent,
                 passed: passed,
+                endedEarly: endedEarly,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -2623,6 +2814,8 @@ typedef $$SessionItemsTableCreateCompanionBuilder =
       Value<bool> flagged,
       Value<bool> hintUsed,
       Value<int> timeMs,
+      Value<DateTime?> answeredAt,
+      Value<int?> firstChosenIndex,
       Value<int> rowid,
     });
 typedef $$SessionItemsTableUpdateCompanionBuilder =
@@ -2638,6 +2831,8 @@ typedef $$SessionItemsTableUpdateCompanionBuilder =
       Value<bool> flagged,
       Value<bool> hintUsed,
       Value<int> timeMs,
+      Value<DateTime?> answeredAt,
+      Value<int?> firstChosenIndex,
       Value<int> rowid,
     });
 
@@ -2702,6 +2897,16 @@ class $$SessionItemsTableFilterComposer
 
   ColumnFilters<int> get timeMs => $composableBuilder(
     column: $table.timeMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get answeredAt => $composableBuilder(
+    column: $table.answeredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get firstChosenIndex => $composableBuilder(
+    column: $table.firstChosenIndex,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2769,6 +2974,16 @@ class $$SessionItemsTableOrderingComposer
     column: $table.timeMs,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get answeredAt => $composableBuilder(
+    column: $table.answeredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get firstChosenIndex => $composableBuilder(
+    column: $table.firstChosenIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SessionItemsTableAnnotationComposer
@@ -2818,6 +3033,16 @@ class $$SessionItemsTableAnnotationComposer
 
   GeneratedColumn<int> get timeMs =>
       $composableBuilder(column: $table.timeMs, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get answeredAt => $composableBuilder(
+    column: $table.answeredAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get firstChosenIndex => $composableBuilder(
+    column: $table.firstChosenIndex,
+    builder: (column) => column,
+  );
 }
 
 class $$SessionItemsTableTableManager
@@ -2862,6 +3087,8 @@ class $$SessionItemsTableTableManager
                 Value<bool> flagged = const Value.absent(),
                 Value<bool> hintUsed = const Value.absent(),
                 Value<int> timeMs = const Value.absent(),
+                Value<DateTime?> answeredAt = const Value.absent(),
+                Value<int?> firstChosenIndex = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionItemsCompanion(
                 id: id,
@@ -2875,6 +3102,8 @@ class $$SessionItemsTableTableManager
                 flagged: flagged,
                 hintUsed: hintUsed,
                 timeMs: timeMs,
+                answeredAt: answeredAt,
+                firstChosenIndex: firstChosenIndex,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2890,6 +3119,8 @@ class $$SessionItemsTableTableManager
                 Value<bool> flagged = const Value.absent(),
                 Value<bool> hintUsed = const Value.absent(),
                 Value<int> timeMs = const Value.absent(),
+                Value<DateTime?> answeredAt = const Value.absent(),
+                Value<int?> firstChosenIndex = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionItemsCompanion.insert(
                 id: id,
@@ -2903,6 +3134,8 @@ class $$SessionItemsTableTableManager
                 flagged: flagged,
                 hintUsed: hintUsed,
                 timeMs: timeMs,
+                answeredAt: answeredAt,
+                firstChosenIndex: firstChosenIndex,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

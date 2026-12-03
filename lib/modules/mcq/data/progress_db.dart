@@ -30,6 +30,10 @@ class Sessions extends Table {
   RealColumn get scorePercent => real().nullable()();
   BoolColumn get passed => boolean().nullable()();
 
+  /// True when the learner ended a practice session by starting another.
+  /// Empty means no.
+  BoolColumn get endedEarly => boolean().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -51,6 +55,14 @@ class SessionItems extends Table {
   BoolColumn get flagged => boolean().withDefault(const Constant(false))();
   BoolColumn get hintUsed => boolean().withDefault(const Constant(false))();
   IntColumn get timeMs => integer().withDefault(const Constant(0))();
+
+  /// When the question was answered (the latest change, in a mock test).
+  /// Empty for answers given before version 2.
+  DateTimeColumn get answeredAt => dateTime().nullable()();
+
+  /// The first answer picked. In a mock test the answer can change, so this
+  /// may differ from [chosenIndex]. Empty for answers given before version 2.
+  IntColumn get firstChosenIndex => integer().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -85,7 +97,18 @@ class ProgressDb extends _$ProgressDb {
   ProgressDb.open() : super(driftDatabase(name: 'lectrical_progress'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(sessions, sessions.endedEarly);
+            await m.addColumn(sessionItems, sessionItems.answeredAt);
+            await m.addColumn(sessionItems, sessionItems.firstChosenIndex);
+          }
+        },
+      );
 }
 
 final progressDbProvider = Provider<ProgressDb>((ref) {

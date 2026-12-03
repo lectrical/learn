@@ -125,6 +125,52 @@ void main() {
     expect(v!.session.status, 'paused');
   });
 
+  group('starting practice with one already paused', () {
+    const asks = 'You have a paused practice session. End it and start a new one?';
+
+    Future<(Harness, String)> paused(WidgetTester tester, {required bool answered}) async {
+      usePhoneScreen(tester);
+      final h = (await tester.runAsync(Harness.create))!;
+      final id = await tester.runAsync(() async {
+        final id = await startPractice(h, ['q-7f3a2c9e', 'q-aa11bb22']);
+        final v = await h.sessions.load(id);
+        if (answered) await h.sessions.answer(v.items.first.id, v.snapshots.first.correctIndex, timeMs: 1);
+        await h.sessions.pause(id);
+        return id;
+      });
+      await tester.pumpWidget(h.app('/mcq/bank/bs7671/practice'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('start-practice')));
+      await settle(tester);
+      return (h, id!);
+    }
+
+    testWidgets('asks to end it, and keeps its answers', (tester) async {
+      final (h, id) = await paused(tester, answered: true);
+      expect(find.text('Unfinished practice session'), findsOneWidget);
+      expect(find.text('$asks Your answers so far will count.'), findsOneWidget);
+      expect(find.text('Keep it'), findsOneWidget);
+      await tester.tap(find.text('End it'));
+      await settle(tester);
+      final old = (await tester.runAsync(() => h.sessions.load(id)))!;
+      expect(old.session.endedEarly, isTrue);
+      expect(old.items, hasLength(1));
+      final open = await tester.runAsync(() => h.sessions.findOpen(SessionMode.practice));
+      expect(open!.session.id, isNot(id));
+      await unmount(tester);
+    });
+
+    testWidgets('says nothing about answers when there are none', (tester) async {
+      final (h, id) = await paused(tester, answered: false);
+      expect(find.text(asks), findsOneWidget);
+      await tester.tap(find.text('Keep it'));
+      await settle(tester);
+      final open = await tester.runAsync(() => h.sessions.findOpen(SessionMode.practice));
+      expect(open!.session.id, id);
+      await unmount(tester);
+    });
+  });
+
   testWidgets('results render from snapshot after bank change', (tester) async {
     usePhoneScreen(tester);
     final h = (await tester.runAsync(Harness.create))!;

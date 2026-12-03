@@ -61,6 +61,28 @@ void main() {
     temp.deleteSync(recursive: true);
   });
 
+  test('a backup from version 1 of the app imports', () async {
+    await seed();
+    final file = await backup().export();
+    final data = jsonDecode(utf8.decode(ZipDecoder().decodeBytes(file.readAsBytesSync()).findFile('progress.json')!.content))
+        as Map<String, Object?>;
+    data['schemaVersion'] = 1;
+    final tables = data['tables'] as Map<String, Object?>;
+    for (final row in (tables['sessions'] as List).cast<Map<String, Object?>>()) {
+      row.remove('endedEarly');
+    }
+    for (final row in (tables['sessionItems'] as List).cast<Map<String, Object?>>()) {
+      row
+        ..remove('answeredAt')
+        ..remove('firstChosenIndex');
+    }
+    await backup().import(writeZip('v1.zip', {'progress.json': utf8.encode(jsonEncode(data))}));
+    final items = await db.select(db.sessionItems).get();
+    expect(items, hasLength(3));
+    expect(items.every((i) => i.answeredAt == null && i.firstChosenIndex == null), isTrue);
+    expect((await db.select(db.sessions).getSingle()).endedEarly, isNull);
+  });
+
   test('export then import round-trips all tables', () async {
     await seed();
     final before = {

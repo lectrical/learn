@@ -109,6 +109,10 @@ class SessionRepository {
       chosenIndex: Value(chosenIndex),
       isCorrect: Value(chosenIndex == snapshot.correctIndex),
       timeMs: Value(timeMs),
+      answeredAt: Value(_now()),
+      // An answer given before version 2 has no saved first choice: it is the
+      // one being changed now.
+      firstChosenIndex: Value(item.firstChosenIndex ?? item.chosenIndex ?? chosenIndex),
     ));
   }
 
@@ -158,6 +162,29 @@ class SessionRepository {
       passed: Value(result.passed),
     ));
     return result;
+  }
+
+  /// Ends an unfinished practice session, keeping its answers: the questions
+  /// not answered are dropped and the rest are scored. With no answers the
+  /// session is deleted.
+  Future<void> endEarly(String sessionId) async {
+    final session = await _session(sessionId);
+    if (session.status == 'finished') return;
+    if (!await hasAnswers(sessionId)) return discard(sessionId);
+    await _db.transaction(() async {
+      await (_db.delete(_db.sessionItems)..where((t) => t.sessionId.equals(sessionId) & t.chosenIndex.isNull())).go();
+      await (_db.update(_db.sessions)..where((t) => t.id.equals(sessionId)))
+          .write(const SessionsCompanion(endedEarly: Value(true)));
+      await finish(sessionId);
+    });
+  }
+
+  Future<bool> hasAnswers(String sessionId) async => (await load(sessionId)).items.any((i) => i.chosenIndex != null);
+
+  /// How many of a session's questions were right, out of how many.
+  Future<({int right, int total})> tally(String sessionId) async {
+    final items = (await load(sessionId)).items;
+    return (right: items.where((i) => i.isCorrect == true).length, total: items.length);
   }
 
   /// The open (active or paused) session for [mode], if any.
@@ -223,6 +250,11 @@ class SessionRepository {
     } else {
       await _db.into(_db.bookmarks).insert(BookmarksCompanion.insert(bankId: bankId, questionId: questionId, createdAt: _now()));
     }
+  }
+
+  Future<Set<String>> bookmarks(String bankId) async {
+    final rows = await (_db.select(_db.bookmarks)..where((t) => t.bankId.equals(bankId))).get();
+    return {for (final r in rows) r.questionId};
   }
 
   Stream<Set<String>> watchBookmarks(String bankId) => (_db.select(_db.bookmarks)..where((t) => t.bankId.equals(bankId)))

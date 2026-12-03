@@ -28,6 +28,30 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('history says when a session was ended early', (tester) async {
+    usePhoneScreen(tester);
+    final h = (await tester.runAsync(Harness.create))!;
+    await tester.runAsync(() async {
+      final bank = h.banks.first;
+      final id = await h.sessions.start(
+        mode: SessionMode.practice,
+        bankId: 'bs7671',
+        title: 'Practice run',
+        picked: [for (final q in bank.allQuestions) Picked(q, q.sectionId)],
+      );
+      final v = await h.sessions.load(id);
+      await h.sessions.answer(v.items[0].id, v.snapshots[0].correctIndex, timeMs: 1);
+      await h.sessions.answer(v.items[1].id, v.snapshots[1].correctIndex == 0 ? 1 : 0, timeMs: 1);
+      await h.sessions.endEarly(id);
+    });
+    await tester.pumpWidget(h.app('/mcq/progress'));
+    await settle(tester);
+    await tester.scrollUntilVisible(find.text('Practice run'), 200);
+    await settle(tester);
+    expect(find.text('Ended early · 1 of 2 right'), findsOneWidget);
+    await unmount(tester);
+  });
+
   testWidgets('tapping a bank under Banks shown hides it, and again shows it', (tester) async {
     usePhoneScreen(tester);
     final h = (await tester.runAsync(Harness.create))!;

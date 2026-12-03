@@ -151,6 +151,66 @@ void main() {
     expect((await repo.load(id)).session.finishedAt, finishedAt);
   });
 
+  test('an answer saves when it was given and the first choice', () async {
+    final id = await startWith(mode: SessionMode.mock, limitSeconds: 600);
+    final item = (await repo.load(id)).items.first;
+    await repo.answer(item.id, 0, timeMs: 1);
+    clock.advance(const Duration(seconds: 40));
+    await repo.answer(item.id, 1, timeMs: 1);
+    final after = (await repo.load(id)).items.first;
+    expect(after.firstChosenIndex, 0);
+    expect(after.chosenIndex, 1);
+    expect(after.answeredAt!.toUtc(), clock.now);
+  });
+
+  group('ending a practice session early', () {
+    test('keeps the answers and scores only those', () async {
+      final bank = syntheticBank(perSection: 20);
+      final picked = pickQuestions(bank, [const SectionRequest(sectionIds: {'b'})], random: false).picked;
+      final id = await repo.start(mode: SessionMode.practice, bankId: 'synthetic', title: 'P', picked: picked);
+      final v = await repo.load(id);
+      for (var i = 0; i < 8; i++) {
+        final right = v.snapshots[i].correctIndex;
+        await repo.answer(v.items[i].id, i < 5 ? right : 1 - right, timeMs: 1);
+      }
+      await repo.endEarly(id);
+      final after = await repo.load(id);
+      expect(after.session.status, 'finished');
+      expect(after.session.endedEarly, isTrue);
+      expect(after.session.scorePercent, 62.5);
+      expect(after.items, hasLength(8));
+      expect(await repo.tally(id), (right: 5, total: 8));
+      expect(await repo.findOpen(SessionMode.practice), isNull);
+    });
+
+    test('with no answers deletes the session', () async {
+      final id = await startWith();
+      await repo.endEarly(id);
+      expect(await db.select(db.sessions).get(), isEmpty);
+      expect(await db.select(db.sessionItems).get(), isEmpty);
+    });
+
+    test('counts no paused time', () async {
+      final id = await startWith();
+      final v = await repo.load(id);
+      await repo.answer(v.items.first.id, 0, timeMs: 1);
+      clock.advance(const Duration(seconds: 30));
+      await repo.pause(id);
+      clock.advance(const Duration(days: 2));
+      await repo.endEarly(id);
+      expect((await repo.load(id)).session.elapsedMs, 30000);
+    });
+
+    test('a finished session is left alone', () async {
+      final id = await startWith();
+      await repo.finish(id);
+      await repo.endEarly(id);
+      final after = await repo.load(id);
+      expect(after.session.endedEarly, isNull);
+      expect(after.items, hasLength(2));
+    });
+  });
+
   test('history wrongLastTime uses latest finished answer', () async {
     // First sitting: question 0 wrong, question 1 right.
     var id = await startWith();
@@ -183,6 +243,7 @@ void main() {
     await repo.toggleBookmark('synthetic', 'q-00000001');
     expect(await repo.watchBookmarks('synthetic').first, {'q-00000001'});
     expect((await repo.history('synthetic')).bookmarked, {'q-00000001'});
+    expect(await repo.bookmarks('synthetic'), {'q-00000001'});
     await repo.toggleBookmark('synthetic', 'q-00000001');
     expect(await repo.watchBookmarks('synthetic').first, isEmpty);
   });

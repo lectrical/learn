@@ -21,6 +21,10 @@ final _finishedProvider = StreamProvider.autoDispose<List<Session>>(
   (ref) => ref.watch(sessionRepositoryProvider).watchFinished(),
 );
 
+final _tallyProvider = FutureProvider.autoDispose.family<({int right, int total}), String>(
+  (ref, sessionId) => ref.watch(sessionRepositoryProvider).tally(sessionId),
+);
+
 /// Progress for one bank: coverage, weakest sections, accuracy by section,
 /// mock scores over time and session history.
 class ProgressScreen extends ConsumerStatefulWidget {
@@ -142,7 +146,10 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                   FTile(
                     prefix: Icon(s.mode == SessionMode.mock.name ? FLucideIcons.timer : FLucideIcons.graduationCap),
                     title: Text(s.title),
-                    subtitle: Text(_date(s.finishedAt)),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [Text(_date(s.finishedAt)), if (s.endedEarly == true) _EndedEarly(sessionId: s.id)],
+                    ),
                     details: Text('${s.scorePercent?.toStringAsFixed(1) ?? '–'}%'),
                     suffix: const Icon(FLucideIcons.chevronRight),
                     onPress: () => context.push('/mcq/session/${s.id}/results'),
@@ -159,6 +166,19 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
     final l = d.toLocal();
     String two(int v) => v.toString().padLeft(2, '0');
     return '${two(l.day)}/${two(l.month)}/${l.year} ${two(l.hour)}:${two(l.minute)}';
+  }
+}
+
+/// How a practice session ended early went, e.g. "Ended early · 5 of 8 right".
+class _EndedEarly extends ConsumerWidget {
+  const _EndedEarly({required this.sessionId});
+
+  final String sessionId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tally = ref.watch(_tallyProvider(sessionId)).value;
+    return Text(tally == null ? 'Ended early' : 'Ended early · ${tally.right} of ${tally.total} right');
   }
 }
 

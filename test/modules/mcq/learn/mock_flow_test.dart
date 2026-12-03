@@ -39,6 +39,25 @@ void main() {
     expect(find.textContaining('Table 41.1 sets'), findsNothing);
   });
 
+  testWidgets('starting over a paused mock still discards it', (tester) async {
+    final h = await setUpHarness(tester);
+    final id = await tester.runAsync(() async {
+      final id = await startMock(h, ['q-7f3a2c9e']);
+      await h.sessions.pause(id);
+      return id;
+    });
+    await tester.pumpWidget(h.app('/mcq/bank/bs7671/mock'));
+    await settle(tester);
+    await tapVisible(tester, find.text('Start custom mock'));
+    await settle(tester);
+    expect(find.text('You have a paused mock test. Discard it and start a new one?'), findsOneWidget);
+    await tester.tap(find.text('Discard'));
+    await settle(tester);
+    final rows = (await tester.runAsync(() => h.db.select(h.db.sessions).get()))!;
+    expect(rows.map((s) => s.id), isNot(contains(id)));
+    await unmount(tester);
+  });
+
   testWidgets('mock fits a narrow phone', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;

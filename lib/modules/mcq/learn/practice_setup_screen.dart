@@ -209,6 +209,7 @@ class _PracticeSetupScreenState extends ConsumerState<PracticeSetupScreen> {
                 ],
                 const SizedBox(height: 12),
                 FButton(
+                  key: const Key('start-practice'),
                   onPress: available == 0 ? null : () => _start(bank, history),
                   child: const Text('Start'),
                 ),
