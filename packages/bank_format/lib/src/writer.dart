@@ -4,8 +4,13 @@ import 'models.dart';
 // fixed key order, optional fields left out, wrong answers as plain strings,
 // multi-line text as `|` blocks, and quotes only where YAML needs them.
 
-/// `bank.yaml`: the bank's details and section tree.
-String writeBankYaml(BankMeta meta, List<SectionDef> sections) {
+/// `bank.yaml`: the bank's details, topics, skills and section tree.
+String writeBankYaml(
+  BankMeta meta,
+  List<SectionDef> sections, {
+  List<TagDef> topics = const [],
+  List<TagDef> skills = const [],
+}) {
   final b = StringBuffer()
     ..writeln('id: ${_inline(meta.id)}')
     ..writeln('title: ${_inline(meta.title)}');
@@ -15,6 +20,8 @@ String writeBankYaml(BankMeta meta, List<SectionDef> sections) {
     ..writeln('icon: ${_inline(meta.icon)}');
   if (meta.authors.isNotEmpty) b.writeln('authors: ${_flowList(meta.authors)}');
   if (_has(meta.licence)) b.writeln('licence: ${_inline(meta.licence!)}');
+  _writeTags(b, 'topics', topics, 0);
+  _writeTags(b, 'skills', skills, 0);
   if (sections.isEmpty) {
     b.writeln('sections: []');
   } else {
@@ -22,6 +29,18 @@ String writeBankYaml(BankMeta meta, List<SectionDef> sections) {
     _writeSections(b, sections, 2);
   }
   return b.toString();
+}
+
+void _writeTags(StringBuffer b, String key, List<TagDef> tags, int indent) {
+  if (tags.isEmpty) return;
+  final pad = ' ' * indent;
+  b.writeln('$pad$key:');
+  for (final t in tags) {
+    b
+      ..writeln('$pad  - id: ${_inline(t.id)}')
+      ..writeln('$pad    title: ${_inline(t.title)}');
+    _writeTags(b, 'children', t.children, indent + 4);
+  }
 }
 
 void _writeSections(StringBuffer b, List<SectionDef> sections, int indent) {
@@ -66,6 +85,7 @@ String writeSectionYaml(String sectionId, List<Question> questions) {
     if (_has(q.reference)) _field(b, 'reference', q.reference!, 4);
     if (q.difficulty != null) b.writeln('    difficulty: ${q.difficulty}');
     if (q.tags.isNotEmpty) b.writeln('    tags: ${_flowList(q.tags)}');
+    if (q.labels.isNotEmpty) b.writeln('    labels: ${_flowList(q.labels)}');
   }
   return b.toString();
 }

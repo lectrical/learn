@@ -29,6 +29,7 @@ class Question {
     this.reference,
     this.difficulty,
     this.tags = const [],
+    this.labels = const [],
   });
 
   /// Stable id (`q-` + 8 hex). Empty when the file has no id yet.
@@ -44,7 +45,11 @@ class Question {
   final String? explanation;
   final String? reference;
   final int? difficulty;
+  /// Ids of the bank's topics and skills (see [TagDef]).
   final List<String> tags;
+
+  /// The author's own notes, such as `paper-q16`. Never shown to learners.
+  final List<String> labels;
 
   /// The correct answer. Only call on a valid question.
   Answer get correctAnswer => answers.firstWhere((a) => a.correct);
@@ -61,6 +66,7 @@ class Question {
     String? Function()? reference,
     int? Function()? difficulty,
     List<String>? tags,
+    List<String>? labels,
   }) => Question(
     id: id ?? this.id,
     sectionId: sectionId ?? this.sectionId,
@@ -73,6 +79,7 @@ class Question {
     reference: reference != null ? reference() : this.reference,
     difficulty: difficulty != null ? difficulty() : this.difficulty,
     tags: tags ?? this.tags,
+    labels: labels ?? this.labels,
   );
 
   @override
@@ -88,7 +95,8 @@ class Question {
       other.explanation == explanation &&
       other.reference == reference &&
       other.difficulty == difficulty &&
-      _listEq(other.tags, tags);
+      _listEq(other.tags, tags) &&
+      _listEq(other.labels, labels);
 
   @override
   int get hashCode => Object.hash(
@@ -103,6 +111,7 @@ class Question {
     reference,
     difficulty,
     Object.hashAll(tags),
+    Object.hashAll(labels),
   );
 
   @override
@@ -137,6 +146,26 @@ class SectionDef {
 
   @override
   int get hashCode => Object.hash(id, title, file, Object.hashAll(children));
+}
+
+/// A topic or skill that questions can be tagged with. Topics can have
+/// smaller topics inside them; only the smallest ones go on questions.
+class TagDef {
+  const TagDef({required this.id, required this.title, this.children = const []});
+
+  final String id;
+  final String title;
+  final List<TagDef> children;
+
+  TagDef copyWith({String? title, List<TagDef>? children}) =>
+      TagDef(id: id, title: title ?? this.title, children: children ?? this.children);
+
+  @override
+  bool operator ==(Object other) =>
+      other is TagDef && other.id == id && other.title == title && _listEq(other.children, children);
+
+  @override
+  int get hashCode => Object.hash(id, title, Object.hashAll(children));
 }
 
 /// The bank's own details, from `bank.yaml`.
@@ -247,6 +276,8 @@ class Bank {
     required this.questionsBySection,
     required this.tests,
     required this.folder,
+    this.topics = const [],
+    this.skills = const [],
   });
 
   final BankMeta meta;
@@ -259,6 +290,25 @@ class Bank {
 
   /// Repo-relative folder, e.g. `banks/bs7671`.
   final String folder;
+
+  /// The topics and skills questions can be tagged with, in display order.
+  final List<TagDef> topics;
+  final List<TagDef> skills;
+
+  /// Whether this bank lists its topics or skills. If it doesn't, the tags on
+  /// its questions are free text.
+  bool get hasTagLists => topics.isNotEmpty || skills.isNotEmpty;
+
+  /// The topic (at either level) or skill with [id].
+  TagDef? tagById(String id) {
+    for (final t in [...topics, ...skills]) {
+      if (t.id == id) return t;
+      for (final child in t.children) {
+        if (child.id == id) return child;
+      }
+    }
+    return null;
+  }
 
   /// Every section, depth-first in display order.
   List<SectionDef> get flatSections {

@@ -132,6 +132,9 @@ class _BankLoader {
       licence: _string(root, 'licence'),
     );
 
+    final topics = _tagList(bankFile, root, 'topics');
+    final skills = _tagList(bankFile, root, 'skills');
+
     final sectionIds = <String>{};
     final sectionsNode = root.nodes['sections'];
     final sections = sectionsNode is YamlList ? _sections(bankFile, sectionsNode, sectionIds) : <SectionDef>[];
@@ -154,8 +157,55 @@ class _BankLoader {
       questionsBySection: questionsBySection,
       tests: tests,
       folder: folder,
+      topics: topics,
+      skills: skills,
     );
     return LoadResult(folder: folder, bank: bank, issues: issues);
+  }
+
+  /// Every topic and skill, at both levels, by id.
+  final _tagDefs = <String, TagDef>{};
+
+  /// The bank's `topics` or `skills`.
+  List<TagDef> _tagList(String file, YamlMap root, String key) {
+    final node = root.nodes[key];
+    if (node == null || node.value == null) return const [];
+    if (node is! YamlList) {
+      _issue(file, node, 'Missing field: $key must be a list');
+      return const [];
+    }
+    return _tags(file, node, key);
+  }
+
+  List<TagDef> _tags(String file, YamlList list, String key, {bool nested = false}) {
+    final out = <TagDef>[];
+    for (final node in list.nodes) {
+      final id = node is YamlMap ? _string(node, 'id') : null;
+      if (node is! YamlMap || id == null) {
+        _issue(file, node, 'Missing field: id');
+        continue;
+      }
+      if (!isKebab(id)) _issue(file, node.nodes['id'], 'Tag id must be lowercase-kebab: $id');
+      if (_tagDefs.containsKey(id)) _issue(file, node.nodes['id'], 'Duplicate tag id: $id');
+      final title = _string(node, 'title');
+      if (title == null || title.trim().isEmpty) _issue(file, node, 'Missing field: title');
+      final children = node.nodes['children'];
+      if (children is YamlList && children.isNotEmpty) {
+        if (key == 'skills') {
+          _issue(file, children, "Skills can't have smaller skills: $id");
+        } else if (nested) {
+          _issue(file, children, 'Topics can only have one level of smaller topics: $id');
+        }
+      }
+      final tag = TagDef(
+        id: id,
+        title: title ?? id,
+        children: children is YamlList ? _tags(file, children, key, nested: true) : const [],
+      );
+      _tagDefs[id] = tag;
+      out.add(tag);
+    }
+    return out;
   }
 
   List<SectionDef> _sections(String file, YamlList list, Set<String> seen) {
@@ -259,7 +309,9 @@ class _BankLoader {
       reference: _string(node, 'reference'),
       difficulty: difficultyValue is int ? difficultyValue : (difficultyValue == null ? null : 0),
       tags: _stringList(node['tags']),
+      labels: _stringList(node['labels']),
     );
+    _checkTags(file, node, q.tags);
     for (final m in questionProblems(q)) {
       _issue(file, node, m);
     }
@@ -280,6 +332,19 @@ class _BankLoader {
       }
     }
     return q;
+  }
+
+  /// Tags must be in the bank's lists, when it has any.
+  void _checkTags(String file, YamlMap node, List<String> tags) {
+    if (_tagDefs.isEmpty) return;
+    for (final t in tags) {
+      final def = _tagDefs[t];
+      if (def == null) {
+        _issue(file, node.nodes['tags'], 'Unknown tag: $t');
+      } else if (def.children.isNotEmpty) {
+        _issue(file, node.nodes['tags'], 'Tag "$t" has smaller topics: use one of those');
+      }
+    }
   }
 
   Future<List<TestTemplate>> _tests(Set<String> sectionIds) async {
