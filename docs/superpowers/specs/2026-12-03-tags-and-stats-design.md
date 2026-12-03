@@ -1,6 +1,6 @@
 # Tags and stats: design
 
-Status: waiting for the owner's approval.
+Status: approved by the owner on 2026-12-03.
 
 Mockups the owner approved (git-ignored, on the owner's PC only):
 `.superpowers/brainstorm/2013-1796334060/content/open-in-place-3.html` (version 2, three tabs)
