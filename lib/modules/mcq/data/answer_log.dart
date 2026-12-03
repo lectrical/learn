@@ -56,9 +56,9 @@ class AnswerLog {
 
   /// The answers to any of [ids], oldest first.
   List<LoggedAnswer> forQuestions(Set<String> ids) => [
-        for (final a in answers)
-          if (ids.contains(a.questionId)) a,
-      ];
+    for (final a in answers)
+      if (ids.contains(a.questionId)) a,
+  ];
 }
 
 /// Reads the saved answers.
@@ -73,15 +73,15 @@ class AnswerLogRepository {
   /// unfinished practice (where an answer can't change). Unfinished mock tests
   /// and blank answers don't count.
   Future<AnswerLog> forBank(Bank bank) async {
-    final rows = await (_db.select(_db.sessionItems).join([
-      innerJoin(_db.sessions, _db.sessions.id.equalsExp(_db.sessionItems.sessionId)),
-    ])
-          ..where(
-            _db.sessions.bankId.equals(bank.meta.id) &
-                _db.sessionItems.chosenIndex.isNotNull() &
-                (_db.sessions.status.equals('finished') | _db.sessions.mode.equals(SessionMode.practice.name)),
-          ))
-        .get();
+    final rows =
+        await (_db.select(_db.sessionItems).join([
+              innerJoin(_db.sessions, _db.sessions.id.equalsExp(_db.sessionItems.sessionId)),
+            ])..where(
+              _db.sessions.bankId.equals(bank.meta.id) &
+                  _db.sessionItems.chosenIndex.isNotNull() &
+                  (_db.sessions.status.equals('finished') | _db.sessions.mode.equals(SessionMode.practice.name)),
+            ))
+            .get();
     final questions = {for (final q in bank.allQuestions) q.id: q};
     final found = <(LoggedAnswer, int)>[];
     for (final row in rows) {
@@ -105,7 +105,10 @@ class AnswerLogRepository {
     String? textAt(int? index) =>
         index == null || index < 0 || index >= snapshot.answers.length ? null : snapshot.answers[index];
     final chosen = textAt(item.chosenIndex);
-    final matches = [for (final a in question.answers) if (a.text == chosen) a];
+    final matches = [
+      for (final a in question.answers)
+        if (a.text == chosen) a,
+    ];
     if (chosen == null || matches.length != 1) return null;
     final mode = SessionMode.values.byName(session.mode);
     final timed = mode == SessionMode.practice && item.timeMs > 0 && item.timeMs <= longestTimeMs;

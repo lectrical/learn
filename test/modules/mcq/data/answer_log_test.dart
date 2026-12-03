@@ -14,19 +14,19 @@ late SessionRepository sessions;
 late DateTime now;
 
 Question question(String id, List<String> answers, {int correct = 0}) => Question(
-      id: id,
-      sectionId: 's',
-      question: id,
-      answers: [for (var i = 0; i < answers.length; i++) Answer(text: answers[i], correct: i == correct)],
-    );
+  id: id,
+  sectionId: 's',
+  question: id,
+  answers: [for (var i = 0; i < answers.length; i++) Answer(text: answers[i], correct: i == correct)],
+);
 
 Bank bankOf(List<Question> questions) => Bank(
-      meta: const BankMeta(id: 'b', title: 'B'),
-      sections: const [SectionDef(id: 's', title: 'S', file: 's.yaml')],
-      questionsBySection: {'s': questions},
-      tests: const [],
-      folder: 'banks/b',
-    );
+  meta: const BankMeta(id: 'b', title: 'B'),
+  sections: const [SectionDef(id: 's', title: 'S', file: 's.yaml')],
+  questionsBySection: {'s': questions},
+  tests: const [],
+  folder: 'banks/b',
+);
 
 final q1 = question('q1', ['16 A', '10 A', '6 A'], correct: 1);
 final q2 = question('q2', ['a', 'b']);
@@ -93,20 +93,36 @@ void main() {
     final v = await begin([q1]);
     await pick(v, 0, '10 A');
     expect((await log()).answers.single.correct, isTrue);
-    final corrected = bankOf([question('q1', ['16 A', '10 A', '6 A'])]);
+    final corrected = bankOf([
+      question('q1', ['16 A', '10 A', '6 A']),
+    ]);
     expect((await log(corrected)).answers.single.correct, isFalse);
   });
 
   test('an answer whose text has gone is left out', () async {
     final v = await begin([q1]);
     await pick(v, 0, '10 A');
-    expect((await log(bankOf([question('q1', ['16 A', '20 A'])]))).answers, isEmpty);
+    expect(
+      (await log(
+        bankOf([
+          question('q1', ['16 A', '20 A']),
+        ]),
+      )).answers,
+      isEmpty,
+    );
   });
 
   test('an answer that could be either of two is left out', () async {
     final v = await begin([q1]);
     await pick(v, 0, '10 A');
-    expect((await log(bankOf([question('q1', ['10 A', '10 A'])]))).answers, isEmpty);
+    expect(
+      (await log(
+        bankOf([
+          question('q1', ['10 A', '10 A']),
+        ]),
+      )).answers,
+      isEmpty,
+    );
   });
 
   test('a deleted question is left out', () async {
@@ -125,7 +141,11 @@ void main() {
   });
 
   test('only practice answers of up to 5 minutes are timed', () async {
-    var v = await begin([q1, q2, question('q3', ['a', 'b'])]);
+    var v = await begin([
+      q1,
+      q2,
+      question('q3', ['a', 'b']),
+    ]);
     await pick(v, 0, '10 A', timeMs: 300000);
     await pick(v, 1, 'a', timeMs: 300001);
     await sessions.finish(v.session.id);
