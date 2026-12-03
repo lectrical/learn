@@ -87,7 +87,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     if (first) {
       _bank = await ref.read(bankByIdProvider(view.session.bankId).future);
       _imageRoot = await ref.read(imageRootProvider.future);
-      _bookmarks = (await _repo.history(view.session.bankId)).bookmarked;
+      _bookmarks = await _repo.bookmarks(view.session.bankId);
       _index = view.session.currentIndex.clamp(0, view.items.length - 1);
       _pages = PageController(initialPage: _index);
       _shownAt = _now();

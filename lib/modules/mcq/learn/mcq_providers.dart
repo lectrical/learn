@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../data/answer_log.dart';
 import '../data/bank_store.dart';
 import '../data/session_repository.dart';
 import '../data/stats_repository.dart';
@@ -20,8 +21,24 @@ final bankByIdProvider = FutureProvider.family<Bank?, String>((ref, bankId) asyn
 });
 
 final historyProvider = FutureProvider.autoDispose.family<LearnerHistory, String>(
-  (ref, bankId) => ref.watch(sessionRepositoryProvider).history(bankId),
+  (ref, bankId) async {
+    final log = await ref.watch(answerLogProvider(bankId).future);
+    return LearnerHistory(
+      answered: {for (final a in log.answers) a.questionId},
+      wrongLastTime: {
+        for (final a in log.answers)
+          if (!log.forQuestion(a.questionId).last.correct) a.questionId,
+      },
+      bookmarked: await ref.watch(sessionRepositoryProvider).bookmarks(bankId),
+    );
+  },
 );
+
+/// Every answer given to a bank's questions. Empty if the bank is missing.
+final answerLogProvider = FutureProvider.autoDispose.family<AnswerLog, String>((ref, bankId) async {
+  final bank = await ref.watch(bankByIdProvider(bankId).future);
+  return bank == null ? AnswerLog(const []) : ref.watch(answerLogRepositoryProvider).forBank(bank);
+});
 
 final openSessionProvider = FutureProvider.autoDispose.family<SessionView?, SessionMode>(
   (ref, mode) => ref.watch(sessionRepositoryProvider).findOpen(mode),

@@ -1,0 +1,128 @@
+import 'dart:convert';
+
+import 'package:bank_format/bank_format.dart';
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../engine/snapshot.dart';
+import 'progress_db.dart';
+import 'session_repository.dart';
+
+/// One answer the learner gave, marked against the bank as it is now.
+class LoggedAnswer {
+  const LoggedAnswer({
+    required this.questionId,
+    required this.sessionId,
+    required this.mode,
+    required this.chosenText,
+    required this.correct,
+    required this.at,
+    this.hintUsed = false,
+    this.timeMs,
+    this.firstText,
+  });
+
+  final String questionId;
+  final String sessionId;
+  final SessionMode mode;
+  final String chosenText;
+  final bool correct;
+  final DateTime at;
+  final bool hintUsed;
+
+  /// How long it took. Only practice answers of up to 5 minutes have one: a
+  /// mock test only saves the last visit to a question.
+  final int? timeMs;
+
+  /// The first answer picked in a mock test, when known. It differs from
+  /// [chosenText] if the learner changed their mind.
+  final String? firstText;
+}
+
+/// Every answer the learner gave to a bank's questions, oldest first. Every
+/// score, label and stats tag in the app comes from this.
+class AnswerLog {
+  AnswerLog(this.answers) {
+    for (final a in answers) {
+      _byQuestion.putIfAbsent(a.questionId, () => []).add(a);
+    }
+  }
+
+  final List<LoggedAnswer> answers;
+  final _byQuestion = <String, List<LoggedAnswer>>{};
+
+  /// The answers to one question, oldest first.
+  List<LoggedAnswer> forQuestion(String questionId) => _byQuestion[questionId] ?? const [];
+
+  /// The answers to any of [ids], oldest first.
+  List<LoggedAnswer> forQuestions(Set<String> ids) => [
+        for (final a in answers)
+          if (ids.contains(a.questionId)) a,
+      ];
+}
+
+/// Reads the saved answers.
+class AnswerLogRepository {
+  AnswerLogRepository(this._db);
+
+  final ProgressDb _db;
+
+  static const longestTimeMs = 5 * 60 * 1000;
+
+  /// The answers to [bank]'s questions from finished sessions, and from
+  /// unfinished practice (where an answer can't change). Unfinished mock tests
+  /// and blank answers don't count.
+  Future<AnswerLog> forBank(Bank bank) async {
+    final rows = await (_db.select(_db.sessionItems).join([
+      innerJoin(_db.sessions, _db.sessions.id.equalsExp(_db.sessionItems.sessionId)),
+    ])
+          ..where(
+            _db.sessions.bankId.equals(bank.meta.id) &
+                _db.sessionItems.chosenIndex.isNotNull() &
+                (_db.sessions.status.equals('finished') | _db.sessions.mode.equals(SessionMode.practice.name)),
+          ))
+        .get();
+    final questions = {for (final q in bank.allQuestions) q.id: q};
+    final found = <(LoggedAnswer, int)>[];
+    for (final row in rows) {
+      final item = row.readTable(_db.sessionItems);
+      final question = questions[item.questionId];
+      if (question == null) continue;
+      final answer = _logged(question, item, row.readTable(_db.sessions));
+      if (answer != null) found.add((answer, item.position));
+    }
+    found.sort((a, b) {
+      final byTime = a.$1.at.compareTo(b.$1.at);
+      return byTime != 0 ? byTime : a.$2.compareTo(b.$2);
+    });
+    return AnswerLog([for (final (a, _) in found) a]);
+  }
+
+  /// The answer in [item], or null when it can't be marked because the answer
+  /// picked is no longer (or not clearly) one of the question's answers.
+  LoggedAnswer? _logged(Question question, SessionItem item, Session session) {
+    final snapshot = QuestionSnapshot.fromJson(jsonDecode(item.snapshotJson) as Map<String, Object?>);
+    String? textAt(int? index) =>
+        index == null || index < 0 || index >= snapshot.answers.length ? null : snapshot.answers[index];
+    final chosen = textAt(item.chosenIndex);
+    final matches = [for (final a in question.answers) if (a.text == chosen) a];
+    if (chosen == null || matches.length != 1) return null;
+    final mode = SessionMode.values.byName(session.mode);
+    final timed = mode == SessionMode.practice && item.timeMs > 0 && item.timeMs <= longestTimeMs;
+    return LoggedAnswer(
+      questionId: question.id,
+      sessionId: session.id,
+      mode: mode,
+      chosenText: chosen,
+      correct: matches.single.correct,
+      at: item.answeredAt ?? session.finishedAt ?? session.createdAt,
+      hintUsed: item.hintUsed,
+      timeMs: timed ? item.timeMs : null,
+      firstText: mode == SessionMode.mock ? textAt(item.firstChosenIndex) : null,
+    );
+  }
+}
+
+final answerLogRepositoryProvider = Provider<AnswerLogRepository>(
+  (ref) => AnswerLogRepository(ref.watch(progressDbProvider)),
+);

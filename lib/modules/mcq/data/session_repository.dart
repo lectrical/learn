@@ -218,29 +218,6 @@ class SessionRepository {
         ..orderBy([(t) => OrderingTerm(expression: t.finishedAt, mode: OrderingMode.desc)]))
       .watch();
 
-  /// What the learner has done in [bankId], from finished sessions only.
-  Future<LearnerHistory> history(String bankId) async {
-    final rows = await (_db.select(_db.sessionItems).join([
-      innerJoin(_db.sessions, _db.sessions.id.equalsExp(_db.sessionItems.sessionId)),
-    ])
-          ..where(_db.sessions.bankId.equals(bankId) & _db.sessions.status.equals('finished'))
-          ..orderBy([OrderingTerm(expression: _db.sessions.createdAt), OrderingTerm(expression: _db.sessionItems.position)]))
-        .get();
-    final answered = <String>{};
-    final latestCorrect = <String, bool>{};
-    for (final row in rows) {
-      final item = row.readTable(_db.sessionItems);
-      if (item.chosenIndex != null) answered.add(item.questionId);
-      latestCorrect[item.questionId] = item.isCorrect == true;
-    }
-    final bookmarked = await (_db.select(_db.bookmarks)..where((t) => t.bankId.equals(bankId))).get();
-    return LearnerHistory(
-      answered: answered,
-      wrongLastTime: {for (final e in latestCorrect.entries) if (!e.value) e.key},
-      bookmarked: {for (final b in bookmarked) b.questionId},
-    );
-  }
-
   Future<void> toggleBookmark(String bankId, String questionId) async {
     final existing = await (_db.select(_db.bookmarks)
           ..where((t) => t.bankId.equals(bankId) & t.questionId.equals(questionId)))

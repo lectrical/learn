@@ -1,7 +1,7 @@
 import 'package:bank_format/bank_format.dart';
-import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'answer_log.dart';
 import 'progress_db.dart';
 
 class SectionStat {
@@ -42,8 +42,8 @@ class BankStats {
   double get coverage => total == 0 ? 0 : everCorrect / total;
 }
 
-/// Progress figures from finished sessions. Only questions that are still in
-/// the bank count, grouped by the section each question is in now.
+/// Progress figures from the answer log. Only questions that are still in the
+/// bank count, grouped by the section each question is in now.
 class StatsRepository {
   StatsRepository(this._db);
 
@@ -52,25 +52,18 @@ class StatsRepository {
   static const weakestMinAnswers = 5;
 
   Future<BankStats> forBank(Bank bank) async {
-    final rows = await (_db.select(_db.sessionItems).join([
-      innerJoin(_db.sessions, _db.sessions.id.equalsExp(_db.sessionItems.sessionId)),
-    ])
-          ..where(_db.sessions.bankId.equals(bank.meta.id) & _db.sessions.status.equals('finished')))
-        .get();
-
+    final log = await AnswerLogRepository(_db).forBank(bank);
     final sectionOf = {for (final q in bank.allQuestions) q.id: q.sectionId};
     final seen = <String>{};
     final everCorrect = <String>{};
     final correctBySection = <String, int>{};
     final answeredBySection = <String, int>{};
-    for (final row in rows) {
-      final item = row.readTable(_db.sessionItems);
-      final section = sectionOf[item.questionId];
-      if (section == null || item.chosenIndex == null) continue;
-      seen.add(item.questionId);
+    for (final a in log.answers) {
+      final section = sectionOf[a.questionId]!;
+      seen.add(a.questionId);
       answeredBySection[section] = (answeredBySection[section] ?? 0) + 1;
-      if (item.isCorrect == true) {
-        everCorrect.add(item.questionId);
+      if (a.correct) {
+        everCorrect.add(a.questionId);
         correctBySection[section] = (correctBySection[section] ?? 0) + 1;
       }
     }

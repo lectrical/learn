@@ -104,13 +104,33 @@ void main() {
     expect(s.weakest.first.percent, 0);
   });
 
-  test('unfinished sessions excluded', () async {
+  test('unfinished practice counts', () async {
     final bank = syntheticBank(perSection: 2);
     final q = bank.allQuestions.first;
     final id = await sessions.start(mode: SessionMode.practice, bankId: 'synthetic', title: 't', picked: [Picked(q, 'a')]);
     final v = await sessions.load(id);
     await sessions.answer(v.items.first.id, v.snapshots.first.correctIndex, timeMs: 1);
     final s = await stats.forBank(bank);
-    expect(s.seen, 0);
+    expect(s.seen, 1);
+    expect(s.everCorrect, 1);
+  });
+
+  test('a corrected question is marked again', () async {
+    final bank = syntheticBank(perSection: 1);
+    final q = bank.questionsBySection['b']!.single;
+    await sit(bank, [(q, true)]);
+    final corrected = Bank(
+      meta: bank.meta,
+      sections: bank.sections,
+      questionsBySection: {
+        ...bank.questionsBySection,
+        'b': [q.copyWith(answers: const [Answer(text: 'right'), Answer(text: 'wrong', correct: true)])],
+      },
+      tests: const [],
+      folder: bank.folder,
+    );
+    final s = await stats.forBank(corrected);
+    expect(s.seen, 1);
+    expect(s.everCorrect, 0);
   });
 }

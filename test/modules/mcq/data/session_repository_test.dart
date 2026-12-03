@@ -211,38 +211,9 @@ void main() {
     });
   });
 
-  test('history wrongLastTime uses latest finished answer', () async {
-    // First sitting: question 0 wrong, question 1 right.
-    var id = await startWith();
-    var v = await repo.load(id);
-    await repo.answer(v.items[0].id, 1 - v.snapshots[0].correctIndex, timeMs: 1);
-    await repo.answer(v.items[1].id, v.snapshots[1].correctIndex, timeMs: 1);
-    await repo.finish(id);
-    clock.advance(const Duration(minutes: 1));
-    // Second sitting: question 0 right, question 1 left unanswered.
-    id = await startWith();
-    v = await repo.load(id);
-    await repo.answer(v.items[0].id, v.snapshots[0].correctIndex, timeMs: 1);
-    await repo.finish(id);
-    final h = await repo.history('synthetic');
-    final q0 = v.snapshots[0].questionId;
-    final q1 = v.snapshots[1].questionId;
-    expect(h.answered, {q0, q1});
-    expect(h.wrongLastTime, {q1});
-  });
-
-  test('history ignores open sessions', () async {
-    final id = await startWith();
-    final v = await repo.load(id);
-    await repo.answer(v.items[0].id, 1 - v.snapshots[0].correctIndex, timeMs: 1);
-    final h = await repo.history('synthetic');
-    expect(h.answered, isEmpty);
-  });
-
-  test('bookmarks toggle and appear in history', () async {
+  test('bookmarks toggle', () async {
     await repo.toggleBookmark('synthetic', 'q-00000001');
     expect(await repo.watchBookmarks('synthetic').first, {'q-00000001'});
-    expect((await repo.history('synthetic')).bookmarked, {'q-00000001'});
     expect(await repo.bookmarks('synthetic'), {'q-00000001'});
     await repo.toggleBookmark('synthetic', 'q-00000001');
     expect(await repo.watchBookmarks('synthetic').first, isEmpty);
