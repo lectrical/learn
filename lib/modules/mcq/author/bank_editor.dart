@@ -3,6 +3,19 @@ import 'dart:io';
 import 'package:bank_format/bank_format.dart';
 import 'package:path/path.dart' as p;
 
+enum TagKind { topic, skill }
+
+/// How many questions use the topic or skill [id], or anything inside it.
+int tagUses(Bank bank, String id) {
+  final tag = bank.tagById(id);
+  final ids = {id, for (final c in tag?.children ?? const <TagDef>[]) c.id};
+  return bank.allQuestions.where((q) => q.tags.any(ids.contains)).length;
+}
+
+/// How many different free-text tags a bank has. None once it lists its
+/// topics or skills.
+int oldTagCount(Bank bank) => bank.hasTagLists ? 0 : {for (final q in bank.allQuestions) ...q.tags}.length;
+
 class SectionNotEmptyException implements Exception {
   const SectionNotEmptyException(this.sectionId);
 
@@ -74,9 +87,32 @@ class BankEditor {
     return i.message.startsWith('YAML error') ? 'Fix the YAML error in $where first' : 'Fix "${i.message}" in $where first';
   }
 
-  Future<void> _writeBankYaml(String folder, BankMeta meta, List<SectionDef> sections) {
+  /// Writes `bank.yaml` from [bank], with any of its parts replaced.
+  Future<void> _writeBankYaml(
+    String folder,
+    Bank bank, {
+    BankMeta? meta,
+    List<SectionDef>? sections,
+    List<TagDef>? topics,
+    List<TagDef>? skills,
+  }) {
     _guard(folder, 'bank.yaml');
-    return _file(folder, 'bank.yaml').writeAsString(writeBankYaml(meta, sections));
+    return _file(folder, 'bank.yaml').writeAsString(
+      writeBankYaml(
+        meta ?? bank.meta,
+        sections ?? bank.sections,
+        topics: topics ?? bank.topics,
+        skills: skills ?? bank.skills,
+      ),
+    );
+  }
+
+  /// Checks every file a change to tags could write, before writing any.
+  void _guardAll(String folder, Bank bank) {
+    _guard(folder, 'bank.yaml');
+    for (final s in bank.flatSections) {
+      if (s.file != null) _guard(folder, s.file!);
+    }
   }
 
   Future<void> _writeSection(String folder, SectionDef section, List<Question> questions) async {
@@ -98,7 +134,14 @@ class BankEditor {
     final folder = 'banks/$id';
     await Directory(p.join(repoPath, 'banks', id, 'sections')).create(recursive: true);
     await Directory(p.join(repoPath, 'banks', id, 'images')).create(recursive: true);
-    await _writeBankYaml(folder, BankMeta(id: id, title: title), const []);
+    final bank = Bank(
+      meta: BankMeta(id: id, title: title),
+      sections: const [],
+      questionsBySection: const {},
+      tests: const [],
+      folder: folder,
+    );
+    await _writeBankYaml(folder, bank);
     await _file(folder, 'tests.yaml').writeAsString(writeTestsYaml(const []));
     return load(folder);
   }
@@ -106,15 +149,19 @@ class BankEditor {
   /// Saves the bank's details. The id never changes.
   Future<LoadResult> saveMeta(String folder, BankMeta meta) async {
     final bank = await _bank(folder);
-    await _writeBankYaml(folder, BankMeta(
-      id: bank.meta.id,
-      title: meta.title,
-      description: meta.description,
-      colour: meta.colour,
-      icon: meta.icon,
-      authors: meta.authors,
-      licence: meta.licence,
-    ), bank.sections);
+    await _writeBankYaml(
+      folder,
+      bank,
+      meta: BankMeta(
+        id: bank.meta.id,
+        title: meta.title,
+        description: meta.description,
+        colour: meta.colour,
+        icon: meta.icon,
+        authors: meta.authors,
+        licence: meta.licence,
+      ),
+    );
     return load(folder);
   }
 
@@ -128,14 +175,18 @@ class BankEditor {
         ? [...bank.sections, section]
         : _mapTree(bank.sections, (s) => s.id == parentId ? s.copyWith(children: [...s.children, section]) : s);
     await _writeSection(folder, section, const []);
-    await _writeBankYaml(folder, bank.meta, sections);
+    await _writeBankYaml(folder, bank, sections: sections);
     return load(folder);
   }
 
   /// Renames a section. Its id and file stay the same, so nothing else moves.
   Future<LoadResult> renameSection(String folder, String sectionId, String title) async {
     final bank = await _bank(folder);
-    await _writeBankYaml(folder, bank.meta, _mapTree(bank.sections, (s) => s.id == sectionId ? s.copyWith(title: title) : s));
+    await _writeBankYaml(
+      folder,
+      bank,
+      sections: _mapTree(bank.sections, (s) => s.id == sectionId ? s.copyWith(title: title) : s),
+    );
     return load(folder);
   }
 
@@ -156,7 +207,7 @@ class BankEditor {
     final sections = newParentId == null
         ? insert(without)
         : _mapTree(without, (s) => s.id == newParentId ? s.copyWith(children: insert(s.children)) : s);
-    await _writeBankYaml(folder, bank.meta, sections);
+    await _writeBankYaml(folder, bank, sections: sections);
     return load(folder);
   }
 
@@ -173,7 +224,7 @@ class BankEditor {
       final file = bank.sectionById(id)?.file;
       if (file != null) _guard(folder, file);
     }
-    await _writeBankYaml(folder, bank.meta, _removeFromTree(bank.sections, sectionId));
+    await _writeBankYaml(folder, bank, sections: _removeFromTree(bank.sections, sectionId));
     for (final id in ids) {
       final file = bank.sectionById(id)?.file;
       if (file != null) {
@@ -253,6 +304,101 @@ class BankEditor {
     return load(folder);
   }
 
+  // ---- Topics and skills ---------------------------------------------------
+
+  /// Adds a topic (inside [parentId] when given) or a skill. Its id comes from
+  /// the title and never changes.
+  ///
+  /// The first one in a bank turns the questions' free-text tags into labels.
+  /// The first smaller topic inside a topic takes over that topic's questions.
+  Future<LoadResult> addTag(String folder, TagKind kind, String title, {String? parentId}) async {
+    final bank = await _bank(folder);
+    _guardAll(folder, bank);
+    final taken = {
+      for (final t in [...bank.topics, ...bank.skills]) ...[t.id, for (final c in t.children) c.id],
+    };
+    final tag = TagDef(id: slugify(title, taken), title: title);
+    if (!bank.hasTagLists) {
+      await _writeQuestions(
+        folder,
+        bank,
+        (q) => q.tags.isEmpty
+            ? q
+            : q.copyWith(
+                tags: const [],
+                labels: [
+                  ...q.labels,
+                  for (final t in q.tags)
+                    if (!q.labels.contains(t)) t,
+                ],
+              ),
+      );
+    }
+    if (parentId != null) {
+      final first = bank.tagById(parentId)!.children.isEmpty;
+      await _writeBankYaml(folder, bank, topics: [
+        for (final t in bank.topics) t.id == parentId ? t.copyWith(children: [...t.children, tag]) : t,
+      ]);
+      if (first) {
+        await _writeQuestions(
+          folder,
+          bank,
+          (q) => q.copyWith(tags: [for (final t in q.tags) t == parentId ? tag.id : t]),
+        );
+      }
+    } else if (kind == TagKind.topic) {
+      await _writeBankYaml(folder, bank, topics: [...bank.topics, tag]);
+    } else {
+      await _writeBankYaml(folder, bank, skills: [...bank.skills, tag]);
+    }
+    return load(folder);
+  }
+
+  Future<LoadResult> renameTag(String folder, String id, String title) =>
+      _editTags(folder, (list) => [for (final t in list) t.id == id ? t.copyWith(title: title) : t]);
+
+  /// Moves a topic or skill to [index] inside its own list.
+  Future<LoadResult> moveTag(String folder, String id, int index) => _editTags(folder, (list) {
+        final moving = list.where((t) => t.id == id).firstOrNull;
+        if (moving == null) return list;
+        final out = [for (final t in list) if (t.id != id) t];
+        return out..insert(index.clamp(0, out.length), moving);
+      });
+
+  /// Deletes a topic (with its smaller topics) or a skill, and takes them off
+  /// every question.
+  Future<LoadResult> deleteTag(String folder, String id) async {
+    final bank = await _bank(folder);
+    _guardAll(folder, bank);
+    final gone = {id, for (final c in bank.tagById(id)?.children ?? const <TagDef>[]) c.id};
+    await _writeQuestions(
+      folder,
+      bank,
+      (q) => q.tags.any(gone.contains) ? q.copyWith(tags: [for (final t in q.tags) if (!gone.contains(t)) t]) : q,
+    );
+    return _editTags(folder, (list) => [for (final t in list) if (t.id != id) t]);
+  }
+
+  /// Applies [edit] to the topics, to each topic's smaller topics, and to the
+  /// skills.
+  Future<LoadResult> _editTags(String folder, List<TagDef> Function(List<TagDef>) edit) async {
+    final bank = await _bank(folder);
+    List<TagDef> apply(List<TagDef> list) => [for (final t in edit(list)) t.copyWith(children: edit(t.children))];
+    await _writeBankYaml(folder, bank, topics: apply(bank.topics), skills: apply(bank.skills));
+    return load(folder);
+  }
+
+  /// Applies [edit] to every question, writing only the sections that changed.
+  Future<void> _writeQuestions(String folder, Bank bank, Question Function(Question) edit) async {
+    final changed = <String, List<Question>>{};
+    for (final s in bank.flatSections) {
+      final before = bank.questionsBySection[s.id] ?? const <Question>[];
+      final after = [for (final q in before) edit(q)];
+      if (!_sameList(before, after)) changed[s.id] = after;
+    }
+    await _writeChanged(folder, bank, changed);
+  }
+
   // ---- Tests --------------------------------------------------------------
 
   Future<LoadResult> saveTests(String folder, List<TestTemplate> tests) async {
@@ -292,7 +438,7 @@ class BankEditor {
     if (section.file != null) return bank;
     final file = 'sections/$sectionId.yaml';
     final sections = _mapTree(bank.sections, (s) => s.id == sectionId ? s.copyWith(file: () => file) : s);
-    await _writeBankYaml(folder, bank.meta, sections);
+    await _writeBankYaml(folder, bank, sections: sections);
     await _writeSection(folder, section.copyWith(file: () => file), const []);
     return _bank(folder);
   }

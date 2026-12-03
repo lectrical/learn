@@ -19,15 +19,21 @@ class CsvImportResult {
 
 const csvHeader = ['section', 'question', 'a', 'b', 'c', 'd', 'e', 'f', 'correct', 'hint', 'explanation', 'reference', 'tags', 'image'];
 
+/// An extra last column that may be left out.
+const csvLabels = 'labels';
+
 /// Adds questions from a spreadsheet saved as CSV. Rows with problems are
 /// skipped and reported; the rest are added.
 ///
 /// Columns: section (id or title), question, answers a–f (c–f may be blank),
 /// correct (a letter), hint, explanation, reference, tags (separated by `;`),
-/// image (a file path, copied into the bank).
+/// image (a file path, copied into the bank), and optionally labels
+/// (separated by `;`). When the bank lists topics or skills, tags are their ids.
 Future<CsvImportResult> importCsv(BankEditor editor, String folder, String csvText) async {
   final rows = csv.decode(csvText.replaceAll('\r\n', '\n'));
-  if (rows.isEmpty || rows.first.map((c) => '$c'.trim().toLowerCase()).join(',') != csvHeader.join(',')) {
+  const header = [...csvHeader, csvLabels];
+  final first = rows.isEmpty ? '' : rows.first.map((c) => '$c'.trim().toLowerCase()).join(',');
+  if (first != csvHeader.join(',') && first != header.join(',')) {
     return CsvImportResult(0, ['The first row must be: ${csvHeader.join(',')}']);
   }
   final loaded = await editor.load(folder);
@@ -39,9 +45,10 @@ Future<CsvImportResult> importCsv(BankEditor editor, String folder, String csvTe
   var added = 0;
   for (var r = 1; r < rows.length; r++) {
     final rowNumber = r + 1;
-    final cells = [for (var i = 0; i < csvHeader.length; i++) i < rows[r].length ? '${rows[r][i]}'.trim() : ''];
+    final cells = [for (var i = 0; i < header.length; i++) i < rows[r].length ? '${rows[r][i]}'.trim() : ''];
     if (cells.every((c) => c.isEmpty)) continue;
-    String cell(String name) => cells[csvHeader.indexOf(name)];
+    String cell(String name) => cells[header.indexOf(name)];
+    List<String> list(String name) => [for (final t in cell(name).split(';')) if (t.trim().isNotEmpty) t.trim()];
     String? optional(String name) => cell(name).isEmpty ? null : cell(name);
 
     final sectionText = cell('section');
@@ -67,6 +74,13 @@ Future<CsvImportResult> importCsv(BankEditor editor, String folder, String csvTe
         if (cell(l).isNotEmpty) Answer(text: cell(l), correct: l == correct),
     ];
 
+    final tags = list('tags');
+    final tagProblem = _tagProblem(bank, tags);
+    if (tagProblem != null) {
+      errors.add('Row $rowNumber: $tagProblem');
+      continue;
+    }
+
     String? image;
     if (optional('image') case final path?) {
       try {
@@ -89,7 +103,8 @@ Future<CsvImportResult> importCsv(BankEditor editor, String folder, String csvTe
       hint: optional('hint'),
       explanation: optional('explanation'),
       reference: optional('reference'),
-      tags: [for (final t in cell('tags').split(';')) if (t.trim().isNotEmpty) t.trim()],
+      tags: tags,
+      labels: list(csvLabels),
     );
     final problems = questionProblems(question);
     if (problems.isNotEmpty) {
@@ -105,6 +120,17 @@ Future<CsvImportResult> importCsv(BankEditor editor, String folder, String csvTe
     added++;
   }
   return CsvImportResult(added, errors);
+}
+
+/// Why [tags] can't be used in [bank], or null when they can.
+String? _tagProblem(Bank bank, List<String> tags) {
+  if (!bank.hasTagLists) return null;
+  for (final t in tags) {
+    final tag = bank.tagById(t);
+    if (tag == null) return 'unknown tag "$t"';
+    if (tag.children.isNotEmpty) return 'tag "$t" has smaller topics: use one of those';
+  }
+  return null;
 }
 
 /// Reads a CSV file and imports it. Excel's default "CSV (Comma delimited)"
