@@ -2,12 +2,14 @@
 // theme: big enough tap targets (48×48), a label on everything tappable, and
 // readable text on the real rendered screen.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lectrical_learn/core/palette.dart';
 import 'package:lectrical_learn/core/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/app_harness.dart';
 import '../modules/mcq/learn/mock_flow_test.dart' show startMock;
 import '../modules/mcq/learn/practice_flow_test.dart' show startPractice;
+import '../modules/mcq/learn/practice_setup_test.dart' show answered, practiceBank;
 
 const q1 = 'q-7f3a2c9e';
 const q2 = 'q-aa11bb22';
@@ -66,23 +68,61 @@ final screens = <(String, Future<String> Function(Harness h))>[
   ('reported problems', (h) async => '/mcq/reports'),
 ];
 
+/// The Practise screen in different states: its name, and what to tap first.
+final practiseScreens = <(String, List<String>)>[
+  ('topic open', ['Earthing and bonding', 'Bonding']),
+  ('skills', ['Skills', 'Tables']),
+  ('your stats', ['Your stats', 'Not seen yet']),
+  ('options', ['Up to 20 · Random · No timer']),
+];
+
+Future<void> setTheme(Harness h, AppPalette palette) async {
+  await h.settings.setThemeMode(palette.isDark ? ThemeMode.dark : ThemeMode.light);
+  await h.settings.setTheme(themes.firstWhere((t) => t.light == palette || t.dark == palette).id);
+}
+
+Future<void> check(WidgetTester tester) async {
+  await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+  await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+  await expectLater(tester, meetsGuideline(textContrastGuideline));
+}
+
 void main() {
   for (final palette in allPalettes) {
+    for (final (name, taps) in practiseScreens) {
+      testWidgets('practise: $name is accessible in ${palette.name} ${palette.brightness.name}', (tester) async {
+        usePhoneScreen(tester);
+        final semantics = tester.ensureSemantics();
+        final h = (await tester.runAsync(() => Harness.create(banks: [practiceBank(difficulty: 1)])))!;
+        await tester.runAsync(() async {
+          await setTheme(h, palette);
+          for (var i = 0; i < 5; i++) {
+            await answered(h, {'b1': false, 'c1': true});
+          }
+        });
+        await tester.pumpWidget(h.app('/mcq/bank/b/practice?sections=s'));
+        await settle(tester);
+        for (final t in taps) {
+          await tester.tap(find.text(t));
+          await settle(tester, rounds: 5);
+        }
+        await check(tester);
+        await unmount(tester);
+        semantics.dispose();
+      });
+    }
     for (final (name, route) in screens) {
       testWidgets('$name is accessible in ${palette.name} ${palette.brightness.name}', (tester) async {
         usePhoneScreen(tester);
         final semantics = tester.ensureSemantics();
         final h = (await tester.runAsync(Harness.create))!;
         final location = (await tester.runAsync(() async {
-          await h.settings.setThemeMode(palette.isDark ? ThemeMode.dark : ThemeMode.light);
-          await h.settings.setTheme(themes.firstWhere((t) => t.light == palette || t.dark == palette).id);
+          await setTheme(h, palette);
           return route(h);
         }))!;
         await tester.pumpWidget(h.app(location));
         await settle(tester);
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await check(tester);
         await unmount(tester);
         semantics.dispose();
       });

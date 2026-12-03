@@ -45,40 +45,19 @@ void main() {
     expect(practice.picked.map((p) => p.sectionId).toSet(), {'a', 'a-child'});
   });
 
-  test('onlyWrongLastTime filter', () {
+  test('only: keeps to the given questions', () {
     final bank = syntheticBank();
-    final wrong = {bank.questionsBySection['b']![2].id};
-    final r = pickQuestions(bank, [SectionRequest(sectionIds: {'a', 'a-child', 'b'})],
-        filter: const QuestionFilter(onlyWrongLastTime: true),
-        history: LearnerHistory(answered: wrong, wrongLastTime: wrong, bookmarked: const {}),
-        rng: Random(1));
-    expect(r.picked.map((p) => p.question.id), wrong);
+    final only = {bank.questionsBySection['b']![2].id, bank.questionsBySection['a']![0].id};
+    final r = pickQuestions(bank, [SectionRequest(sectionIds: {'a', 'a-child', 'b'})], only: only, rng: Random(1));
+    expect(r.picked.map((p) => p.question.id).toSet(), only);
+    final inB = pickQuestions(bank, [SectionRequest(sectionIds: {'b'}, count: 5)], only: only, rng: Random(1));
+    expect(inB.picked.single.question.id, bank.questionsBySection['b']![2].id);
+    expect(inB.shortfalls.single.available, 1);
   });
 
-  test('onlyUnanswered and onlyBookmarked filters', () {
-    final bank = syntheticBank(perSection: 2);
-    final all = bank.allQuestions.map((q) => q.id).toList();
-    final history = LearnerHistory(answered: all.take(5).toSet(), wrongLastTime: const {}, bookmarked: {all.first});
-    final unanswered = pickQuestions(bank, [SectionRequest(sectionIds: {'a', 'a-child', 'b'})],
-        filter: const QuestionFilter(onlyUnanswered: true), history: history, random: false);
-    expect(unanswered.picked.map((p) => p.question.id), [all.last]);
-    final bookmarked = pickQuestions(bank, [SectionRequest(sectionIds: {'a', 'a-child', 'b'})],
-        filter: const QuestionFilter(onlyBookmarked: true), history: history, random: false);
-    expect(bookmarked.picked.map((p) => p.question.id), [all.first]);
-  });
-
-  test('tags filter matches any', () {
+  test('only: an empty set picks nothing', () {
     final bank = syntheticBank();
-    final r = pickQuestions(bank, [SectionRequest(sectionIds: {'a', 'a-child', 'b'})],
-        filter: const QuestionFilter(tags: {'earthing', 'rcd'}), random: false);
-    expect(r.picked.map((p) => p.question.question), ['a question 0', 'a-child question 1']);
-  });
-
-  test('difficulty filter', () {
-    final bank = syntheticBank();
-    final r = pickQuestions(bank, [SectionRequest(sectionIds: {'a'})],
-        filter: const QuestionFilter(difficulties: {3}), random: false);
-    expect(r.picked.map((p) => p.question.question), ['a question 1', 'a question 3']);
+    expect(pickQuestions(bank, [SectionRequest(sectionIds: {'b'})], only: const {}).picked, isEmpty);
   });
 
   test('ordered mode keeps bank order', () async {

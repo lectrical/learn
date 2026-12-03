@@ -7,7 +7,8 @@ import '../data/answer_log.dart';
 import '../data/bank_store.dart';
 import '../data/session_repository.dart';
 import '../data/stats_repository.dart';
-import '../engine/selection.dart';
+import '../tags/tag.dart';
+import '../tags/topic_label.dart';
 
 /// The folder that bank folders (and so their images) live in.
 final imageRootProvider = FutureProvider<String>((ref) => ref.watch(bankStoreProvider).sourceRoot());
@@ -20,19 +21,32 @@ final bankByIdProvider = FutureProvider.family<Bank?, String>((ref, bankId) asyn
   return null;
 });
 
-final historyProvider = FutureProvider.autoDispose.family<LearnerHistory, String>(
-  (ref, bankId) async {
-    final log = await ref.watch(answerLogProvider(bankId).future);
-    return LearnerHistory(
-      answered: {for (final a in log.answers) a.questionId},
-      wrongLastTime: {
-        for (final a in log.answers)
-          if (!log.forQuestion(a.questionId).last.correct) a.questionId,
-      },
-      bookmarked: await ref.watch(sessionRepositoryProvider).bookmarks(bankId),
-    );
-  },
-);
+/// What the Practise screen shows for a bank.
+class PracticeData {
+  PracticeData(this.bank, this.log, this.tags);
+
+  final Bank bank;
+  final AnswerLog log;
+
+  /// Every topic, skill, difficulty and stats tag, in display order.
+  final List<Tag> tags;
+
+  /// How well the learner is doing on each topic (big and small) and skill.
+  late final Map<Tag, TopicLabel> labels = {
+    for (final t in tags)
+      if (t.group == TagGroup.topics || t.group == TagGroup.skills)
+        for (final row in [t, ...t.children]) row: scoreOf(row.questionIds, log).label,
+  };
+}
+
+/// Null if the bank is missing.
+final practiceDataProvider = FutureProvider.autoDispose.family<PracticeData?, String>((ref, bankId) async {
+  final sessions = ref.watch(sessionRepositoryProvider);
+  final bank = await ref.watch(bankByIdProvider(bankId).future);
+  if (bank == null) return null;
+  final log = await ref.watch(answerLogProvider(bankId).future);
+  return PracticeData(bank, log, allTags(bank, log, await sessions.bookmarks(bankId)));
+});
 
 /// Every answer given to a bank's questions. Empty if the bank is missing.
 final answerLogProvider = FutureProvider.autoDispose.family<AnswerLog, String>((ref, bankId) async {

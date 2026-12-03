@@ -121,6 +121,43 @@ void main() {
     });
   });
 
+  group('the practice options', () {
+    Future<void> openOptions(WidgetTester tester) async {
+      usePhoneScreen(tester);
+      final h = (await tester.runAsync(Harness.create))!;
+      await tester.pumpWidget(h.app('/mcq/bank/bs7671/practice'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('practice-options')));
+      await settle(tester);
+      expect(find.text('How many'), findsOneWidget);
+    }
+
+    testWidgets('close when swiped down', (tester) async {
+      await openOptions(tester);
+      await tester.drag(find.text('How many'), const Offset(0, 500));
+      await settle(tester);
+      expect(find.text('How many'), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('close when you tap outside them', (tester) async {
+      await openOptions(tester);
+      await tester.tapAt(const Offset(195, 100));
+      await settle(tester);
+      expect(find.text('How many'), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets("close with the phone's back gesture", (tester) async {
+      await openOptions(tester);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(find.text('How many'), findsNothing);
+      expect(find.text('Practise'), findsOneWidget);
+      await unmount(tester);
+    });
+  });
+
   for (final (name, offset) in [('down', Offset(0, 300)), ('left', Offset(-300, 0)), ('right', Offset(300, 0))]) {
     testWidgets('a toast can be swiped away $name', (tester) async {
       await showLaunchToast(tester);

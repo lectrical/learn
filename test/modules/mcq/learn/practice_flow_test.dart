@@ -76,25 +76,6 @@ void main() {
     expect(find.text('1 / 1 (100.0%)'), findsOneWidget);
   });
 
-  testWidgets('start disabled when nothing matches', (tester) async {
-    usePhoneScreen(tester);
-    final h = (await tester.runAsync(Harness.create))!;
-    await tester.pumpWidget(h.app('/mcq/bank/bs7671/practice?filter=bookmarked'));
-    await settle(tester);
-    expect(find.text('No questions match these choices'), findsOneWidget);
-    final start = tester.widget<FButton>(find.widgetWithText(FButton, 'Start'));
-    expect(start.onPress, isNull);
-  });
-
-  testWidgets('shortfall warning shown', (tester) async {
-    usePhoneScreen(tester);
-    final h = (await tester.runAsync(Harness.create))!;
-    await tester.pumpWidget(h.app('/mcq/bank/bs7671/practice'));
-    await settle(tester);
-    // The fixture bank has 4 questions; the default count is 20.
-    expect(find.text('Only 4 available — the session will have 4 questions'), findsOneWidget);
-  });
-
   testWidgets('a bookmarked question shows a different icon, not just a colour', (tester) async {
     usePhoneScreen(tester);
     final h = (await tester.runAsync(Harness.create))!;

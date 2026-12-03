@@ -28,6 +28,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers/app_harness.dart';
+import '../modules/mcq/learn/practice_setup_test.dart' show answered, practiceBank;
 
 final shotsDir = Platform.environment['SHOTS_DIR'];
 const fonts = 'C:/dev/flutter/bin/cache/artifacts/material_fonts';
@@ -84,11 +85,12 @@ void main() {
     AppPalette palette = auraLight,
     Future<void> Function(Harness h)? seed,
     Future<void> Function(WidgetTester tester)? act,
+    Bank? useBank,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final h = (await tester.runAsync(() => Harness.create(banks: [bank])))!;
+    final h = (await tester.runAsync(() => Harness.create(banks: [useBank ?? bank])))!;
     await tester.runAsync(() async {
       await h.settings.setLocalBanksPath(repo);
       if (seed != null) await seed(h);
@@ -111,7 +113,7 @@ void main() {
             progressDbProvider.overrideWithValue(h.db),
             clockProvider.overrideWithValue(() => h.clock.now),
             sessionRepositoryProvider.overrideWithValue(h.sessions),
-            banksProvider.overrideWith((ref) async => [bank]),
+            banksProvider.overrideWith((ref) async => h.banks),
             imageRootProvider.overrideWith((ref) async => repo),
           ],
           child: MaterialApp.router(
@@ -222,6 +224,32 @@ void main() {
           size: size,
           palette: palette,
         );
+        for (final (name, taps) in [
+          ('topics', ['Heat and fire', 'Earthing and bonding', 'Bonding', 'Colours']),
+          ('skills', ['Skills', 'Tables']),
+          ('stats', ['Your stats', 'Wrong last time']),
+          ('options', ['Up to 20 · Random · No timer']),
+        ]) {
+          await shoot(
+            tester,
+            '$sizeName-04-practise-$name',
+            location: '/mcq/bank/b/practice${name == 'topics' ? '?sections=s' : ''}',
+            size: size,
+            palette: palette,
+            useBank: practiceBank(difficulty: 1),
+            seed: (h) async {
+              for (var i = 0; i < 5; i++) {
+                await answered(h, {'b1': false, 'b2': i == 0, 'c1': true, 'e1': i.isEven});
+              }
+            },
+            act: (t) async {
+              for (final text in taps) {
+                await t.tap(find.text(text));
+                await settle(t);
+              }
+            },
+          );
+        }
         await shoot(
           tester,
           '$sizeName-05-session-question',

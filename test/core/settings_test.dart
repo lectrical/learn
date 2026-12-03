@@ -50,6 +50,22 @@ void main() {
     expect(again.banksRepo, 'someone/banks');
   });
 
+  test('practice options are remembered, and All and no timer can be chosen again', () async {
+    final s = await makeSettings();
+    expect((s.practiceCount, s.practiceRandom, s.practiceTimer), (20, true, null));
+    await s.setPracticeCount(null);
+    await s.setPracticeRandom(false);
+    await s.setPracticeTimer(30);
+    final again = SettingsRepository(await SharedPreferences.getInstance(), MemorySecretStore());
+    expect((again.practiceCount, again.practiceRandom, again.practiceTimer), (null, false, 30));
+    var notified = 0;
+    again.addListener(() => notified++);
+    await again.setPracticeCount(50);
+    await again.setPracticeTimer(null);
+    expect((again.practiceCount, again.practiceTimer), (50, null));
+    expect(notified, 2);
+  });
+
   test('tokens live only in the secret store', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();

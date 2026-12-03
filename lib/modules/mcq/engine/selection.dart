@@ -2,48 +2,6 @@ import 'dart:math';
 
 import 'package:bank_format/bank_format.dart';
 
-/// Optional limits on which questions a session can use.
-class QuestionFilter {
-  const QuestionFilter({
-    this.onlyUnanswered = false,
-    this.onlyWrongLastTime = false,
-    this.onlyBookmarked = false,
-    this.difficulties = const {},
-    this.tags = const {},
-  });
-
-  final bool onlyUnanswered;
-  final bool onlyWrongLastTime;
-  final bool onlyBookmarked;
-
-  /// Empty means any difficulty.
-  final Set<int> difficulties;
-
-  /// Empty means any; otherwise a question needs at least one of these tags.
-  final Set<String> tags;
-
-  bool allows(Question q, LearnerHistory? history) {
-    final h = history ?? LearnerHistory.empty;
-    if (onlyUnanswered && h.answered.contains(q.id)) return false;
-    if (onlyWrongLastTime && !h.wrongLastTime.contains(q.id)) return false;
-    if (onlyBookmarked && !h.bookmarked.contains(q.id)) return false;
-    if (difficulties.isNotEmpty && !difficulties.contains(q.difficulty)) return false;
-    if (tags.isNotEmpty && !q.tags.any(tags.contains)) return false;
-    return true;
-  }
-}
-
-/// What the learner has done before, keyed by question id.
-class LearnerHistory {
-  const LearnerHistory({required this.answered, required this.wrongLastTime, required this.bookmarked});
-
-  static const empty = LearnerHistory(answered: {}, wrongLastTime: {}, bookmarked: {});
-
-  final Set<String> answered;
-  final Set<String> wrongLastTime;
-  final Set<String> bookmarked;
-}
-
 /// Questions wanted from some sections. [sectionIds] is already expanded to
 /// include child sections. [count] null means all of them.
 class SectionRequest {
@@ -79,24 +37,23 @@ class PickResult {
 }
 
 /// Picks questions for a session. Requests are handled in order and a
-/// question is never picked twice. With [random] false, questions keep the
+/// question is never picked twice. With [only], no other questions are used.
+/// With [random] false, questions keep the
 /// bank's order (sections depth-first, then file order).
 PickResult pickQuestions(
   Bank bank,
   List<SectionRequest> requests, {
-  QuestionFilter? filter,
-  LearnerHistory? history,
+  Set<String>? only,
   bool random = true,
   Random? rng,
 }) {
   final used = <String>{};
   final picked = <Picked>[];
   final shortfalls = <Shortfall>[];
-  final f = filter ?? const QuestionFilter();
   for (final req in requests) {
     final candidates = [
       for (final q in bank.allQuestions)
-        if (req.sectionIds.contains(q.sectionId) && !used.contains(q.id) && f.allows(q, history)) q,
+        if (req.sectionIds.contains(q.sectionId) && !used.contains(q.id) && (only?.contains(q.id) ?? true)) q,
     ];
     if (random) candidates.shuffle(rng ?? Random());
     final count = req.count;

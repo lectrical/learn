@@ -91,6 +91,27 @@ class SettingsRepository extends ChangeNotifier {
   /// Written every second while a session runs, so listeners are not told.
   Future<void> setLastSeenAt(DateTime v) => _prefs.setString('lastSeenAt', v.toUtc().toIso8601String());
 
+  /// How many questions to practise at most. Null means all (saved as 0).
+  int? get practiceCount {
+    final n = _prefs.getInt('practiceCount') ?? 20;
+    return n == 0 ? null : n;
+  }
+
+  bool get practiceRandom => _prefs.getBool('practiceRandom') ?? true;
+
+  /// Minutes, or null for no timer (saved as 0).
+  int? get practiceTimer {
+    final n = _prefs.getInt('practiceTimer') ?? 0;
+    return n == 0 ? null : n;
+  }
+
+  Future<void> setPracticeCount(int? v) => _setInt('practiceCount', v ?? 0);
+  Future<void> setPracticeTimer(int? v) => _setInt('practiceTimer', v ?? 0);
+  Future<void> setPracticeRandom(bool v) async {
+    await _prefs.setBool('practiceRandom', v);
+    notifyListeners();
+  }
+
   // Windows publishing settings.
   String get publishRepoUrl => _prefs.getString('publishRepoUrl') ?? 'https://github.com/lectrical/question-banks.git';
   String get publishBranch => _prefs.getString('publishBranch') ?? 'main';
@@ -132,6 +153,11 @@ class SettingsRepository extends ChangeNotifier {
       throw ArgumentError("That doesn't look like a GitHub access token");
     }
     await _secrets.write('token.${kind.name}', value == null || value.isEmpty ? null : value);
+    notifyListeners();
+  }
+
+  Future<void> _setInt(String key, int value) async {
+    await _prefs.setInt(key, value);
     notifyListeners();
   }
 
