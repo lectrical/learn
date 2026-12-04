@@ -6,11 +6,21 @@ import 'package:lectrical_learn/modules/mcq/engine/snapshot.dart';
 import '../../../helpers/fixture_bank.dart';
 
 void main() {
-  test('keepOrder keeps answers in place', () async {
+  test('answers stay in the bank order unless shuffling is asked for', () async {
+    final bank = await fixtureBank();
+    final q = bank.questionById('q-7f3a2c9e')!;
+    for (var seed = 0; seed < 10; seed++) {
+      final s = snapshotOf('bs7671', q, Random(seed));
+      expect(s.answers, q.answers.map((a) => a.text).toList());
+      expect(s.correctIndex, q.answers.indexWhere((a) => a.correct));
+    }
+  });
+
+  test('keepOrder keeps answers in place even when shuffling', () async {
     final bank = await fixtureBank();
     final q = bank.questionById('q-1b2c3d4e')!;
     for (var seed = 0; seed < 10; seed++) {
-      final s = snapshotOf('bs7671', q, Random(seed));
+      final s = snapshotOf('bs7671', q, Random(seed), shuffle: true);
       expect(s.answers, q.answers.map((a) => a.text).toList());
       expect(s.correctIndex, 2);
     }
@@ -21,7 +31,7 @@ void main() {
     final q = bank.questionById('q-7f3a2c9e')!;
     final orders = <String>{};
     for (var seed = 0; seed < 20; seed++) {
-      final s = snapshotOf('bs7671', q, Random(seed));
+      final s = snapshotOf('bs7671', q, Random(seed), shuffle: true);
       expect(s.answers.toSet(), {'0.2 s', '0.4 s', '1 s', '5 s'});
       expect(s.answers[s.correctIndex], '0.4 s');
       orders.add(s.answers.join('|'));

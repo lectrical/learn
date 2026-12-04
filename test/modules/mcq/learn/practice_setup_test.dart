@@ -244,19 +244,35 @@ void main() {
 
   testWidgets('options popup changes count, order and timer, and is remembered', (tester) async {
     final h = await open(tester);
-    await tapText(tester, 'Up to 20 · Random · No timer');
+    await tapText(tester, 'Up to 20 · Random · Answers fixed · No timer');
     for (final t in ['10', 'In order', '30 min']) {
       await tapText(tester, t);
     }
     await tester.binding.handlePopRoute();
     await settle(tester);
-    expect(find.text('Up to 10 · In order · 30 min'), findsOneWidget);
+    expect(find.text('Up to 10 · In order · Answers fixed · 30 min'), findsOneWidget);
     expect((h.settings.practiceCount, h.settings.practiceRandom, h.settings.practiceTimer), (10, false, 30));
-    await tapText(tester, 'Up to 10 · In order · 30 min');
+    await tapText(tester, 'Up to 10 · In order · Answers fixed · 30 min');
     await tapText(tester, 'All');
     await tester.binding.handlePopRoute();
     await settle(tester);
-    expect(find.text('All questions · In order · 30 min'), findsOneWidget);
+    expect(find.text('All questions · In order · Answers fixed · 30 min'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('options popup chooses the answer order, and it is remembered', (tester) async {
+    final h = await open(tester);
+    await tapText(tester, 'Up to 20 · Random · Answers fixed · No timer');
+    expect(find.text('Question order'), findsOneWidget);
+    expect(find.text('Answer order'), findsOneWidget);
+    await tapText(tester, 'Shuffled');
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(h.settings.shuffleAnswers, isTrue);
+    expect(find.text('Up to 20 · Random · Answers shuffled · No timer'), findsOneWidget);
+    await tapText(tester, 'Up to 20 · Random · Answers shuffled · No timer');
+    await tapText(tester, 'Fixed');
+    expect(h.settings.shuffleAnswers, isFalse);
     await unmount(tester);
   });
 
@@ -402,6 +418,11 @@ void main() {
     final v = await tester.runAsync(() => h.sessions.findOpen(SessionMode.practice));
     expect(v!.items.map((i) => i.questionId), ['e1', 'b1', 'b2']);
     expect(v.session.limitSeconds, 600);
+    // Answers fixed, the first time: as written in the bank.
+    final bank = h.banks.first;
+    for (final (i, item) in v.items.indexed) {
+      expect(v.snapshots[i].answers, bank.questionById(item.questionId)!.answers.map((a) => a.text).toList());
+    }
     await unmount(tester);
   });
 

@@ -55,6 +55,26 @@ void main() {
     expect(v.clock.isRunning, isTrue);
   });
 
+  test('answers keep the bank order unless the session shuffles them', () async {
+    final bank = await fixtureBank();
+    final q = bank.questionById('q-7f3a2c9e')!;
+    final written = q.answers.map((a) => a.text).toList();
+    Future<List<String>> shown({required bool shuffle, required SessionMode mode}) async {
+      final id = await repo.start(
+        mode: mode,
+        bankId: 'bs7671',
+        title: 'Test',
+        picked: [for (var i = 0; i < 8; i++) Picked(q, q.sectionId)],
+        limitSeconds: mode == SessionMode.mock ? 600 : null,
+        shuffleAnswers: shuffle,
+      );
+      return [for (final s in (await repo.load(id)).snapshots) s.answers.join('|')];
+    }
+
+    expect((await shown(shuffle: false, mode: SessionMode.practice)).toSet(), {written.join('|')});
+    expect((await shown(shuffle: true, mode: SessionMode.mock)).toSet().length, greaterThan(1));
+  });
+
   test('start rejects second open session per mode', () async {
     await startWith();
     expect(() => startWith(), throwsA(isA<StateError>().having((e) => e.message, 'message', 'session-exists')));

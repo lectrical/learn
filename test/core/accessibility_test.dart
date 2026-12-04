@@ -80,7 +80,7 @@ final practiseScreens = <(String, List<String>)>[
   ('topic open', ['Earthing and bonding', 'Bonding']),
   ('skills', ['Skills', 'Tables']),
   ('your stats', ['Your stats', 'Not seen yet']),
-  ('options', ['Up to 20 · Random · No timer']),
+  ('options', ['Up to 20 · Random · Answers fixed · No timer']),
 ];
 
 Future<void> setTheme(Harness h, AppPalette palette) async {

@@ -79,11 +79,11 @@ class QuestionSnapshot {
       Object.hashAll(answers), correctIndex);
 }
 
-/// Takes a snapshot of [q], shuffling the answers unless the question says
-/// to keep their order.
-QuestionSnapshot snapshotOf(String bankId, Question q, Random random) {
+/// Takes a snapshot of [q]. The answers stay in the bank's order unless
+/// [shuffle] is on, and are never shuffled if the question says to keep them.
+QuestionSnapshot snapshotOf(String bankId, Question q, Random random, {bool shuffle = false}) {
   final order = List<int>.generate(q.answers.length, (i) => i);
-  if (!q.keepOrder) order.shuffle(random);
+  if (shuffle && !q.keepOrder) order.shuffle(random);
   return QuestionSnapshot(
     bankId: bankId,
     questionId: q.id,

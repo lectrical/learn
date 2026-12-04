@@ -58,6 +58,23 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('mock setup chooses the answer order, and the mock follows it', (tester) async {
+    final h = await setUpHarness(tester);
+    await tester.pumpWidget(h.app('/mcq/bank/bs7671/mock'));
+    await settle(tester);
+    expect(find.text('Answer order'), findsOneWidget);
+    await tapVisible(tester, find.text('Shuffled'));
+    await settle(tester);
+    expect(h.settings.shuffleAnswers, isTrue);
+    await tapVisible(tester, find.text('Start custom mock'));
+    await settle(tester);
+    final v = (await tester.runAsync(() => h.sessions.findOpen(SessionMode.mock)))!;
+    final bank = h.banks.first;
+    String written(int i) => bank.questionById(v.items[i].questionId)!.answers.map((a) => a.text).join('|');
+    expect([for (var i = 0; i < v.items.length; i++) v.snapshots[i].answers.join('|') != written(i)], contains(true));
+    await unmount(tester);
+  });
+
   testWidgets('mock fits a narrow phone', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;

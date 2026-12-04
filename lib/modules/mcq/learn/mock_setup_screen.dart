@@ -7,9 +7,11 @@ import '../data/session_repository.dart';
 import '../engine/selection.dart';
 import '../../../core/app_theme.dart';
 import '../../../core/layout.dart';
+import '../../../core/settings.dart';
 import '../../../core/widgets/app_page.dart';
 import 'mcq_providers.dart';
 import 'start_session.dart';
+import 'widgets/practice_options.dart';
 import 'widgets/section_checklist.dart';
 
 /// Choosing a mock test: one of the bank's papers, or a custom mock.
@@ -75,7 +77,9 @@ class _MockSetupScreenState extends ConsumerState<MockSetupScreen> {
       body: ListView(
         padding: pagePadding(context),
         children: [
-          if (bank.tests.isNotEmpty) const SectionHeading('Papers', first: true),
+          const SectionHeading('Answer order', first: true),
+          AnswerOrderPills(settings: ref.watch(settingsProvider)),
+          if (bank.tests.isNotEmpty) const SectionHeading('Papers'),
           for (final t in bank.tests)
             Builder(builder: (context) {
               final available = pickQuestions(bank, _requestsFor(bank, t), random: false).picked.length;
@@ -107,7 +111,7 @@ class _MockSetupScreenState extends ConsumerState<MockSetupScreen> {
                 ]),
               );
             }),
-          SectionHeading('Custom mock', first: bank.tests.isEmpty),
+          const SectionHeading('Custom mock'),
           AppCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SectionChecklist(

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/settings.dart';
 import '../../../core/widgets/dialogs.dart';
 
 import '../data/session_repository.dart';
@@ -59,6 +60,7 @@ Future<void> startSession(
     picked: picked,
     limitSeconds: limitSeconds,
     passMarkPercent: passMarkPercent,
+    shuffleAnswers: ref.read(settingsProvider).shuffleAnswers,
   );
   ref.invalidate(openSessionProvider);
   if (context.mounted) context.go('/mcq/session/$id');

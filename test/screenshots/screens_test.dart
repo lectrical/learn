@@ -228,7 +228,7 @@ void main() {
           ('topics', ['Heat and fire', 'Earthing and bonding', 'Bonding', 'Colours']),
           ('skills', ['Skills', 'Tables']),
           ('stats', ['Your stats', 'Wrong last time']),
-          ('options', ['Up to 20 · Random · No timer']),
+          ('options', ['Up to 20 · Random · Answers fixed · No timer']),
         ]) {
           await shoot(
             tester,

@@ -6,14 +6,15 @@ import '../../../../core/layout.dart';
 import '../../../../core/settings.dart';
 import '../../../../core/widgets/app_page.dart';
 
-/// The options in a few words, e.g. "Up to 20 · Random · No timer".
+/// The options in a few words, e.g. "Up to 20 · Random · Answers fixed · No timer".
 String practiceOptionsText(SettingsRepository s) => [
   s.practiceCount == null ? 'All questions' : 'Up to ${s.practiceCount}',
   s.practiceRandom ? 'Random' : 'In order',
+  s.shuffleAnswers ? 'Answers shuffled' : 'Answers fixed',
   s.practiceTimer == null ? 'No timer' : '${s.practiceTimer} min',
 ].join(' · ');
 
-/// Opens the popup with how many questions, their order and the timer.
+/// Opens the popup with how many questions, their order, the answer order and the timer.
 Future<void> showPracticeOptions(BuildContext context, SettingsRepository settings) => showFSheet<void>(
   context: context,
   side: .btt,
@@ -52,7 +53,7 @@ class _PracticeOptions extends StatelessWidget {
                       onPress: () => settings.setPracticeCount(n),
                     ),
                 ]),
-                const SectionHeading('Order'),
+                const SectionHeading('Question order'),
                 pills([
                   ChoicePill(
                     label: 'Random',
@@ -67,6 +68,8 @@ class _PracticeOptions extends StatelessWidget {
                     onPress: () => settings.setPracticeRandom(false),
                   ),
                 ]),
+                const SectionHeading('Answer order'),
+                AnswerOrderPills(settings: settings),
                 const SectionHeading('Timer'),
                 pills([
                   for (final m in timers)
@@ -83,4 +86,35 @@ class _PracticeOptions extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Fixed or Shuffled answers: one saved choice, shown on the Practise options
+/// and on the mock test setup.
+class AnswerOrderPills extends StatelessWidget {
+  const AnswerOrderPills({super.key, required this.settings});
+
+  final SettingsRepository settings;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: settings,
+    builder: (context, _) => Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        ChoicePill(
+          label: 'Fixed',
+          icon: FLucideIcons.lock,
+          selected: !settings.shuffleAnswers,
+          onPress: () => settings.setShuffleAnswers(false),
+        ),
+        ChoicePill(
+          label: 'Shuffled',
+          icon: FLucideIcons.shuffle,
+          selected: settings.shuffleAnswers,
+          onPress: () => settings.setShuffleAnswers(true),
+        ),
+      ],
+    ),
+  );
 }

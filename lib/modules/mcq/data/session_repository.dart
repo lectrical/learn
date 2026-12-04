@@ -37,7 +37,8 @@ class SessionRepository {
   static const _uuid = Uuid();
 
   /// Starts a session. Throws `StateError('session-exists')` if one is
-  /// already open (active or paused) for [mode].
+  /// already open (active or paused) for [mode]. With [shuffleAnswers] each
+  /// question's answers are shuffled; the order is saved with the session.
   Future<String> start({
     required SessionMode mode,
     required String bankId,
@@ -46,6 +47,7 @@ class SessionRepository {
     required List<Picked> picked,
     int? limitSeconds,
     int? passMarkPercent,
+    bool shuffleAnswers = false,
   }) async {
     if (await _openSession(mode) != null) throw StateError('session-exists');
     final id = _uuid.v4();
@@ -71,7 +73,7 @@ class SessionRepository {
               position: i,
               questionId: p.question.id,
               sectionId: Value(p.sectionId),
-              snapshotJson: jsonEncode(snapshotOf(bankId, p.question, _rng).toJson()),
+              snapshotJson: jsonEncode(snapshotOf(bankId, p.question, _rng, shuffle: shuffleAnswers).toJson()),
             ));
       }
     });

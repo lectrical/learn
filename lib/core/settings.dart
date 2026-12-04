@@ -112,6 +112,14 @@ class SettingsRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether answers are shuffled in new practice sessions and mock tests.
+  /// Off at first: answers stay in the order the bank gives them.
+  bool get shuffleAnswers => _prefs.getBool('shuffleAnswers') ?? false;
+  Future<void> setShuffleAnswers(bool v) async {
+    await _prefs.setBool('shuffleAnswers', v);
+    notifyListeners();
+  }
+
   // Windows publishing settings.
   String get publishRepoUrl => _prefs.getString('publishRepoUrl') ?? 'https://github.com/lectrical/question-banks.git';
   String get publishBranch => _prefs.getString('publishBranch') ?? 'main';

@@ -66,6 +66,17 @@ void main() {
     expect(notified, 2);
   });
 
+  test('answer order is fixed until shuffling is chosen, and is remembered', () async {
+    final s = await makeSettings();
+    expect(s.shuffleAnswers, isFalse);
+    var notified = 0;
+    s.addListener(() => notified++);
+    await s.setShuffleAnswers(true);
+    expect(notified, 1);
+    final again = SettingsRepository(await SharedPreferences.getInstance(), MemorySecretStore());
+    expect(again.shuffleAnswers, isTrue);
+  });
+
   test('tokens live only in the secret store', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
