@@ -99,6 +99,7 @@ void main() {
   test('saves and loads', () async {
     final file = File(p.join(tempFolder().path, 'error_log.json'));
     final log = ErrorLog(file: () async => file, now: () => clock.now, device: 'windows');
+    await log.load();
     log.record('first', stackOf('#0 a'), screen: '/');
     clock.advance(const Duration(minutes: 5));
     log.record('second', stackOf('#0 b'), screen: '/mcq');
@@ -148,9 +149,30 @@ void main() {
     final ready = Completer<File>();
     final log = ErrorLog(file: () => ready.future, now: () => clock.now);
     log.record('early', null);
+    final loading = log.load();
     ready.complete(file);
+    await loading;
     await log.saved();
     expect(file.readAsStringSync(), contains('early'));
+  });
+
+  test('an error during start-up keeps the saved log', () async {
+    final file = File(p.join(tempFolder().path, 'error_log.json'));
+    final before = ErrorLog(file: () async => file, now: () => clock.now);
+    await before.load();
+    before.record('from last time', null);
+    await before.saved();
+
+    clock.advance(const Duration(hours: 1));
+    final log = ErrorLog(file: () async => file, now: () => clock.now);
+    log.record('while starting', null);
+    await log.load();
+    await log.saved();
+    expect(log.entries.map((e) => e.message), ['while starting', 'from last time']);
+
+    final again = ErrorLog(file: () async => file, now: () => clock.now);
+    await again.load();
+    expect(again.entries.map((e) => e.message), ['while starting', 'from last time']);
   });
 
   test('a flood of errors does not pile up saves', () async {
@@ -163,11 +185,12 @@ void main() {
       },
       now: () => clock.now,
     );
+    await log.load();
     for (var i = 0; i < 1000; i++) {
       log.record('flood', null);
     }
     await log.saved();
-    expect(asked, lessThanOrEqualTo(2));
+    expect(asked, lessThanOrEqualTo(3)); // one read, at most two saves
     expect(log.entries.single.count, 1000);
     expect(file.readAsStringSync(), contains('1000'));
   });
@@ -175,6 +198,7 @@ void main() {
   test('new count until seen', () async {
     final file = File(p.join(tempFolder().path, 'error_log.json'));
     final log = ErrorLog(file: () async => file, now: () => clock.now);
+    await log.load();
     log.record('one', null);
     log.record('two', null);
     expect(log.newCount, 2);
@@ -194,7 +218,10 @@ void main() {
   test('clear empties the log and the file', () async {
     final file = File(p.join(tempFolder().path, 'error_log.json'));
     final log = ErrorLog(file: () async => file, now: () => clock.now);
+    await log.load();
     log.record('gone soon', null);
+    await log.saved();
+    expect(file.readAsStringSync(), contains('gone soon'));
     await log.clear();
     expect(log.entries, isEmpty);
     expect(log.newCount, 0);

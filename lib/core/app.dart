@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../modules/registry.dart';
 import 'router.dart';
 import 'app_theme.dart';
+import 'error_log.dart';
 import 'settings.dart';
 import 'themes.dart';
 
@@ -24,6 +25,21 @@ class LectricalApp extends ConsumerStatefulWidget {
 
 class _LectricalAppState extends ConsumerState<LectricalApp> {
   late final GoRouter _router = buildRouter(availableModules());
+
+  @override
+  void initState() {
+    super.initState();
+    // So an error can say which screen it happened on.
+    _router.routerDelegate.addListener(_noteScreen);
+  }
+
+  @override
+  void dispose() {
+    _router.routerDelegate.removeListener(_noteScreen);
+    super.dispose();
+  }
+
+  void _noteScreen() => currentScreen = _router.routerDelegate.currentConfiguration.uri.path;
 
   @override
   Widget build(BuildContext context) {

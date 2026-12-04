@@ -64,7 +64,7 @@ class ErrorEntry {
 /// never cause an error of its own.
 class ErrorLog extends ChangeNotifier {
   ErrorLog({Future<File> Function()? file, DateTime Function()? now, this.device = ''})
-    : _file = file,
+    : _openFile = file,
       _now = now ?? DateTime.now;
 
   static const maxEntries = 50;
@@ -72,13 +72,17 @@ class ErrorLog extends ChangeNotifier {
   static const maxMessageLength = 2000;
   static const repeatWindow = Duration(minutes: 1);
 
-  final Future<File> Function()? _file;
+  final Future<File> Function()? _openFile;
   final DateTime Function() _now;
   final String device;
 
   List<ErrorEntry> _entries = [];
   DateTime? _seenAt;
   bool _recording = false;
+
+  /// Nothing is saved until the saved log has been read, so an error during
+  /// start-up can't save over it.
+  bool _loaded = false;
 
   /// Newest first.
   List<ErrorEntry> get entries => List.unmodifiable(_entries);
@@ -87,10 +91,22 @@ class ErrorLog extends ChangeNotifier {
   int get newCount => _entries.where((e) => _seenAt == null || e.time.isAfter(_seenAt!)).length;
 
   /// Reads the saved log. A missing or damaged file gives an empty log. Errors
-  /// recorded before this finished are kept, on top.
+  /// recorded before this finished are kept, on top. Saving starts after this.
   Future<void> load() async {
     try {
-      final file = await _file?.call();
+      await _read();
+    } finally {
+      _loaded = true;
+      if (_saveAgain) {
+        _saveAgain = false;
+        _save();
+      }
+    }
+  }
+
+  Future<void> _read() async {
+    try {
+      final file = await _openFile?.call();
       if (file == null || !file.existsSync()) return;
       final json = jsonDecode(await file.readAsString()) as Map<String, Object?>;
       final saved = [
@@ -188,8 +204,8 @@ class ErrorLog extends ChangeNotifier {
   }
 
   void _save() {
-    if (_file == null) return;
-    if (_saving != null) {
+    if (_openFile == null) return;
+    if (_saving != null || !_loaded) {
       _saveAgain = true;
       return;
     }
@@ -204,7 +220,7 @@ class ErrorLog extends ChangeNotifier {
 
   Future<void> _write() async {
     try {
-      final file = await _file!();
+      final file = await _openFile!();
       final json = {
         'seenAt': _seenAt?.toUtc().toIso8601String(),
         'entries': [for (final e in _entries) e.toJson()],
@@ -216,6 +232,21 @@ class ErrorLog extends ChangeNotifier {
   }
 
   static String _cut(String text, int max) => text.length <= max ? text : text.substring(0, max);
+}
+
+/// Sends every error the app doesn't handle to [log]: errors inside Flutter
+/// (building and drawing screens) and everything else. Flutter's own handling
+/// still runs, so errors still show in the console while developing.
+void catchErrors(ErrorLog log) {
+  final flutterBefore = FlutterError.onError;
+  FlutterError.onError = (details) {
+    log.record(details.exception, details.stack);
+    flutterBefore?.call(details);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    log.record(error, stack);
+    return false;
+  };
 }
 
 /// The app's error log. main.dart overrides this with one saved to a file.
