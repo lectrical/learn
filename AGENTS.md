@@ -19,8 +19,9 @@ lib/core/               app shell: themes, router, settings, home screen
 lib/core/widgets/       shared forui building blocks (page, cards, dialogs, menus)
 lib/modules/            learning modules (one folder each) + registry.dart
 lib/modules/mcq/        the multiple-choice module
-  data/                 banks on disk, phone updates, progress database
+  data/                 banks on disk, phone updates, progress database, answer log
   engine/               pure logic: picking questions, timer, scoring
+  tags/                 topics, skills and stats tags, and how choices combine
   learn/                learner screens
   author/               Windows-only editor and publishing
 ```
@@ -33,6 +34,20 @@ lib/modules/mcq/        the multiple-choice module
 
 Modules never import each other's internals. They may read the
 `bank_format` models (for example, flashcards built from bank questions).
+
+## Tags
+
+Learners find questions with tags. Every kind of tag becomes a plain `Tag` (id, title,
+question ids) in `lib/modules/mcq/tags/`; the Practise screen treats them all the same.
+
+- **Topics and skills** come from lists in `bank.yaml`; questions name their ids in `tags`.
+- **Stats tags** are worked out from the learner's answers. Each is one rule in `statsRules`
+  (`stats_tags.dart`). To add one, add an entry there and a test.
+- A whole new kind of tag is a `TagSource` added to `tagSources` in `tag.dart`.
+- `TagChoices` combines the choices. Its rule: choices never leave the learner with no questions.
+- **Labels** are the author's own notes. Never show them to learners.
+- Every figure about past answers comes from `AnswerLog` (`data/answer_log.dart`). Don't
+  query answers anywhere else, so screens can't disagree.
 
 ## Commands (PowerShell, from the repo root)
 
