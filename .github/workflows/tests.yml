@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   test:
+    name: Analyse and test
     # Windows, like the computer the app is built on: some tests expect Windows paths.
     runs-on: windows-latest
     timeout-minutes: 30

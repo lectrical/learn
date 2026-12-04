@@ -61,6 +61,10 @@ question ids) in `lib/modules/mcq/tags/`; the Practise screen treats them all th
 GitHub runs the analyser and every test on each push (`.github/workflows/tests.yml`, on
 Windows). A red cross by a commit means something failed; fix it before building an APK.
 
+`.github/workflows/security.yml` checks the workflows (zizmor, actionlint), every push for
+tokens (TruffleHog) and the packages for known holes (OSV-Scanner), also weekly. Pin every
+third-party step to a full commit with its version in a comment; Dependabot keeps them current.
+
 ## Rules
 
 - Keep code plain and readable; the owner maintains it. Drift is the only code generation.
