@@ -8,6 +8,7 @@ import '../../../core/layout.dart';
 import '../../../core/widgets/app_page.dart';
 import '../learn/mcq_providers.dart';
 import 'author_controller.dart';
+import 'tags_settings.dart';
 
 const _swatches = ['#F5A623', '#E53935', '#8E24AA', '#3949AB', '#1E88E5', '#00897B', '#43A047', '#6D4C41', '#546E7A'];
 
@@ -30,7 +31,8 @@ const _icons = {
 /// The icon shown for a bank's `icon` name.
 IconData bankIcon(String name) => _icons[name] ?? FLucideIcons.listChecks;
 
-/// Edits a bank's title, description, colour, icon and licence.
+/// Edits a bank's title, description, colour, icon and licence, and its topics
+/// and skills.
 class BankSettingsScreen extends ConsumerStatefulWidget {
   const BankSettingsScreen({super.key, required this.folderName});
 
@@ -153,6 +155,7 @@ class _BankSettingsScreenState extends ConsumerState<BankSettingsScreen> {
                 child: Icon(e.value),
               ),
           ]),
+          TagsSettings(bank: bank),
         ],
       ),
     );

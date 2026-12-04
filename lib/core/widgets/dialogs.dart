@@ -50,52 +50,94 @@ Future<String?> textDialog(
   String cancel = 'Cancel',
   required String confirm,
   int maxLines = 1,
-}) async {
-  final controller = TextEditingController(text: initial);
-  try {
-    return await showFDialog<String>(
-      context: context,
-      builder: (context, style, animation) {
-        void done() => Navigator.pop(context, controller.text.trim());
-        return AppDialog(
-          animation: animation,
-          title: title,
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (body != null) ...[Text(body), const SizedBox(height: 12)],
-              maxLines == 1
-                  ? FTextField(
-                      control: .managed(controller: controller),
-                      hint: hint,
-                      autofocus: true,
-                      onSubmit: (_) => done(),
-                    )
-                  : FTextField.multiline(
-                      control: .managed(controller: controller),
-                      hint: hint,
-                      autofocus: true,
-                      minLines: maxLines,
-                      maxLines: maxLines,
-                    ),
-            ],
-          ),
-          actions: [
-            FButton(
-              variant: .outline,
-              mainAxisSize: MainAxisSize.min,
-              onPress: () => Navigator.pop(context),
-              child: Text(cancel),
-            ),
-            FButton(mainAxisSize: MainAxisSize.min, onPress: done, child: Text(confirm)),
-          ],
-        );
-      },
-    );
-  } finally {
-    controller.dispose();
+}) {
+  return showFDialog<String>(
+    context: context,
+    builder: (context, style, animation) => _TextDialog(
+      animation: animation,
+      title: title,
+      body: body,
+      hint: hint,
+      initial: initial,
+      cancel: cancel,
+      confirm: confirm,
+      maxLines: maxLines,
+    ),
+  );
+}
+
+/// Owns its text, so the text lasts until the dialog has finished closing.
+class _TextDialog extends StatefulWidget {
+  const _TextDialog({
+    required this.animation,
+    required this.title,
+    required this.body,
+    required this.hint,
+    required this.initial,
+    required this.cancel,
+    required this.confirm,
+    required this.maxLines,
+  });
+
+  final Animation<double> animation;
+  final String title;
+  final String? body;
+  final String? hint;
+  final String initial;
+  final String cancel;
+  final String confirm;
+  final int maxLines;
+
+  @override
+  State<_TextDialog> createState() => _TextDialogState();
+}
+
+class _TextDialogState extends State<_TextDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
+
+  void _done() => Navigator.pop(context, _controller.text.trim());
+
+  @override
+  Widget build(BuildContext context) => AppDialog(
+    animation: widget.animation,
+    title: widget.title,
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.body != null) ...[Text(widget.body!), const SizedBox(height: 12)],
+        widget.maxLines == 1
+            ? FTextField(
+                control: .managed(controller: _controller),
+                hint: widget.hint,
+                autofocus: true,
+                onSubmit: (_) => _done(),
+              )
+            : FTextField.multiline(
+                control: .managed(controller: _controller),
+                hint: widget.hint,
+                autofocus: true,
+                minLines: widget.maxLines,
+                maxLines: widget.maxLines,
+              ),
+      ],
+    ),
+    actions: [
+      FButton(
+        variant: .outline,
+        mainAxisSize: MainAxisSize.min,
+        onPress: () => Navigator.pop(context),
+        child: Text(widget.cancel),
+      ),
+      FButton(mainAxisSize: MainAxisSize.min, onPress: _done, child: Text(widget.confirm)),
+    ],
+  );
 }
 
 /// A button for actions that delete or replace something: solid red with

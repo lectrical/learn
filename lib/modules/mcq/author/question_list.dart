@@ -9,6 +9,7 @@ import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/dialogs.dart';
 import 'author_controller.dart';
 import 'bank_tree.dart';
+import 'tag_picker.dart';
 
 /// Middle pane: the questions in the selected section, or search results
 /// across the bank. Ctrl-click or Shift-click to select several.
@@ -39,7 +40,11 @@ class QuestionList extends ConsumerWidget {
         ? (bank.questionsBySection[state.sectionId] ?? const <Question>[])
         : [
             for (final q in bank.allQuestions)
-              if (q.question.toLowerCase().contains(term) || q.id == term || q.tags.any((t) => t.toLowerCase() == term)) q,
+              if (q.question.toLowerCase().contains(term) ||
+                  q.id == term ||
+                  q.tags.any((t) => t.toLowerCase() == term || _titles(bank, t).any((s) => s.contains(term))) ||
+                  q.labels.any((l) => l.toLowerCase().contains(term)))
+                q,
           ];
     if (state.filters.contains(AuthorFilter.hasErrors)) questions = questions.where(hasErrors).toList();
     if (state.filters.contains(AuthorFilter.noExplanation)) questions = questions.where((q) => q.explanation == null).toList();
@@ -55,7 +60,9 @@ class QuestionList extends ConsumerWidget {
             Expanded(
               child: FTextField(
                 focusNode: searchFocus,
-                hint: 'Search text, tag or id (Ctrl+F)',
+                hint: bank.hasTagLists
+                    ? 'Search text, topic, skill, label or id (Ctrl+F)'
+                    : 'Search text, tag, label or id (Ctrl+F)',
                 control: .managed(onChange: (v) => c.setSearch(v.text)),
                 prefixBuilder: (context, style, variants) => const Padding(
                   padding: EdgeInsetsDirectional.only(start: 10),
@@ -87,12 +94,13 @@ class QuestionList extends ConsumerWidget {
           Container(
             color: colours.selected,
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(children: [
+            // Goes onto a second line when there isn't room.
+            child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, alignment: WrapAlignment.end, children: [
               Text('${state.selectedIds.length} selected', style: TextStyle(color: colours.text)),
-              const Spacer(),
+              const SizedBox(width: 8),
               for (final (name, action) in [
                 ('Move', () => _move(context, ref, bank)),
-                ('Tag', () => _tag(context, ref)),
+                ('Tag', () => _tag(context, ref, bank)),
                 ('Delete', () => _delete(context, ref)),
               ])
                 FButton(variant: .ghost, size: .sm, mainAxisSize: MainAxisSize.min, onPress: action, child: Text(name)),
@@ -189,12 +197,24 @@ class QuestionList extends ConsumerWidget {
     c.clearSelection();
   }
 
-  Future<void> _tag(BuildContext context, WidgetRef ref) async {
-    final tag = await askText(context, title: 'Add a tag', label: 'Tag (e.g. earthing)');
+  /// The title of the topic or skill [id], and of the topic it is inside.
+  static Iterable<String> _titles(Bank bank, String id) => [
+    for (final t in [...bank.topics, ...bank.skills])
+      if (t.id == id || t.children.any((c) => c.id == id)) ...[
+        t.title.toLowerCase(),
+        for (final c in t.children)
+          if (c.id == id) c.title.toLowerCase(),
+      ],
+  ];
+
+  Future<void> _tag(BuildContext context, WidgetRef ref, Bank bank) async {
+    final tag = bank.hasTagLists
+        ? await pickTag(context, bank)
+        : (await askText(context, title: 'Add a tag', label: 'Tag (e.g. earthing)'))?.toLowerCase().replaceAll(' ', '-');
     if (tag == null) return;
     final c = ref.read(authorControllerProvider.notifier);
     final s = ref.read(authorControllerProvider);
-    await c.apply((e) => e.tagQuestions(s.folder!, s.selectedIds, tag.toLowerCase().replaceAll(' ', '-')));
+    await c.apply((e) => e.tagQuestions(s.folder!, s.selectedIds, tag));
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {

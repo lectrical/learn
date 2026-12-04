@@ -20,6 +20,7 @@ import 'author_controller.dart';
 import 'bank_editor.dart';
 import 'image_import.dart';
 import 'phone_preview.dart';
+import 'tag_picker.dart';
 
 /// Right pane: edit one question, with live checks and a phone preview.
 /// Saves automatically 0.8 s after the last change when the question is
@@ -42,7 +43,13 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
   final _hint = TextEditingController();
   final _explanation = TextEditingController();
   final _reference = TextEditingController();
+
+  /// The tags of a bank with no topics or skills, separated by commas.
   final _tags = TextEditingController();
+
+  /// The topics and skills of a bank that has them.
+  var _tagIds = <String>[];
+  final _labels = TextEditingController();
   final _questionFocus = FocusNode();
   final _answers = <TextEditingController>[];
   String _id = '';
@@ -91,6 +98,15 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
   @override
   void didUpdateWidget(QuestionEditor old) {
     super.didUpdateWidget(old);
+    // The bank's first topic or skill turned the tags into labels: an unsaved
+    // edit must not turn them back.
+    final q = widget.question;
+    if (q != null && !old.bank.hasTagLists && widget.bank.hasTagLists) {
+      _filling = true;
+      _tagIds = [...q.tags];
+      _labels.text = q.labels.join(', ');
+      _filling = false;
+    }
     // The file changed on disk (e.g. edited by an AI assistant) and there
     // are no unsaved edits here: show the new version.
     if (!_dirty && !_saving && widget.question != null && widget.question != _draft()) _fill(widget.question);
@@ -100,7 +116,7 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
   void dispose() {
     if (_controller.beforeLeave == _beforeLeave) _controller.beforeLeave = null;
     _autosave?.cancel();
-    for (final c in [_text, _hint, _explanation, _reference, _tags, ..._answers]) {
+    for (final c in [_text, _hint, _explanation, _reference, _tags, _labels, ..._answers]) {
       c.dispose();
     }
     _questionFocus.dispose();
@@ -116,6 +132,8 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
     _explanation.text = q?.explanation ?? '';
     _reference.text = q?.reference ?? '';
     _tags.text = (q?.tags ?? const []).join(', ');
+    _tagIds = [...?q?.tags];
+    _labels.text = (q?.labels ?? const []).join(', ');
     for (final c in _answers) {
       c.dispose();
     }
@@ -154,9 +172,15 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
     explanation: _explanation.text.trim().isEmpty ? null : _explanation.text.trimRight(),
     reference: _opt(_reference),
     difficulty: _difficulty,
-    tags: [
-      for (final t in _tags.text.split(','))
-        if (t.trim().isNotEmpty) t.trim().toLowerCase().replaceAll(' ', '-'),
+    tags: widget.bank.hasTagLists
+        ? _tagIds
+        : [
+            for (final t in _tags.text.split(','))
+              if (t.trim().isNotEmpty) t.trim().toLowerCase().replaceAll(' ', '-'),
+          ],
+    labels: [
+      for (final l in _labels.text.split(','))
+        if (l.trim().isNotEmpty) l.trim(),
     ],
   );
 
@@ -450,7 +474,33 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      FTextField(control: _field(_tags), label: const Text('Tags (comma separated)')),
+                      if (widget.bank.hasTagLists)
+                        for (final kind in TagKind.values)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: TagPicker(
+                              bank: widget.bank,
+                              kind: kind,
+                              selected: _tagIds,
+                              onChanged: (ids) {
+                                setState(() => _tagIds = ids);
+                                _changed();
+                              },
+                            ),
+                          )
+                      else ...[
+                        FTextField(
+                          key: const Key('tags'),
+                          control: _field(_tags),
+                          label: const Text('Tags (comma separated)'),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      FTextField(
+                        key: const Key('labels'),
+                        control: _field(_labels),
+                        label: const Text('Labels (your own notes, comma separated; learners never see them)'),
+                      ),
                       const SizedBox(height: 16),
                       Wrap(
                         spacing: 8,
