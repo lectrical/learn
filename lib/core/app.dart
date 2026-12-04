@@ -26,20 +26,20 @@ class LectricalApp extends ConsumerStatefulWidget {
 class _LectricalAppState extends ConsumerState<LectricalApp> {
   late final GoRouter _router = buildRouter(availableModules());
 
+  // So an error can say which screen it happened on.
+  late final VoidCallback _stopTracking;
+
   @override
   void initState() {
     super.initState();
-    // So an error can say which screen it happened on.
-    _router.routerDelegate.addListener(_noteScreen);
+    _stopTracking = trackScreen(_router);
   }
 
   @override
   void dispose() {
-    _router.routerDelegate.removeListener(_noteScreen);
+    _stopTracking();
     super.dispose();
   }
-
-  void _noteScreen() => currentScreen = _router.routerDelegate.currentConfiguration.uri.path;
 
   @override
   Widget build(BuildContext context) {

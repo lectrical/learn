@@ -195,6 +195,46 @@ void main() {
     expect(file.readAsStringSync(), contains('1000'));
   });
 
+  test('a long flood saves now and then, not all the time', () async {
+    final file = File(p.join(tempFolder().path, 'error_log.json'));
+    var asked = 0;
+    final log = ErrorLog(
+      file: () async {
+        asked++;
+        return file;
+      },
+      now: () => clock.now,
+      saveGap: const Duration(milliseconds: 200),
+    );
+    await log.load();
+    final timer = Stopwatch()..start();
+    for (var i = 0; i < 50; i++) {
+      log.record('flood', null);
+      await Future<void>.delayed(const Duration(milliseconds: 4));
+    }
+    await log.saved();
+    // One read, then a save at most every 200 ms (plus the first and the last).
+    expect(asked, lessThanOrEqualTo(3 + timer.elapsedMilliseconds ~/ 200));
+    expect(file.readAsStringSync(), contains('"count":50'));
+  });
+
+  test('a save goes through a temporary file, so a cut-off save leaves the last one whole', () async {
+    final file = File(p.join(tempFolder().path, 'error_log.json'));
+    final log = ErrorLog(file: () async => file, now: () => clock.now);
+    await log.load();
+    log.record('kept', null);
+    await log.saved();
+    // Block the temporary file, as if the next save were cut off part-way.
+    Directory('${file.path}.tmp').createSync();
+    clock.advance(const Duration(minutes: 5));
+    log.record('not saved', null);
+    await log.saved();
+    final saved = file.readAsStringSync();
+    expect(saved, contains('kept'));
+    expect(saved, isNot(contains('not saved')));
+    expect(() => jsonDecode(saved), returnsNormally);
+  });
+
   test('new count until seen', () async {
     final file = File(p.join(tempFolder().path, 'error_log.json'));
     final log = ErrorLog(file: () async => file, now: () => clock.now);

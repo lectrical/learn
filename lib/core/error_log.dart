@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'secrets.dart';
 
@@ -63,9 +64,13 @@ class ErrorEntry {
 /// Recording never throws, and a save that fails is dropped: the log must
 /// never cause an error of its own.
 class ErrorLog extends ChangeNotifier {
-  ErrorLog({Future<File> Function()? file, DateTime Function()? now, this.device = ''})
-    : _openFile = file,
-      _now = now ?? DateTime.now;
+  ErrorLog({
+    Future<File> Function()? file,
+    DateTime Function()? now,
+    this.device = '',
+    this.saveGap = const Duration(seconds: 2),
+  }) : _openFile = file,
+       _now = now ?? DateTime.now;
 
   static const maxEntries = 50;
   static const maxStackLines = 40;
@@ -75,6 +80,9 @@ class ErrorLog extends ChangeNotifier {
   final Future<File> Function()? _openFile;
   final DateTime Function() _now;
   final String device;
+
+  /// During a run of errors, the least time between two saves.
+  final Duration saveGap;
 
   List<ErrorEntry> _entries = [];
   DateTime? _seenAt;
@@ -196,10 +204,16 @@ class ErrorLog extends ChangeNotifier {
     if (save) _save();
     // Told later, not now: an error can arrive in the middle of building a
     // screen, when the screen can't be asked to rebuild.
+    // A listener that throws is reported (through FlutterError) back to
+    // record: the guard drops it, or each report would set off the next.
     scheduleMicrotask(() {
+      _recording = true;
       try {
         notifyListeners();
-      } catch (_) {}
+      } catch (_) {
+      } finally {
+        _recording = false;
+      }
     });
   }
 
@@ -209,13 +223,18 @@ class ErrorLog extends ChangeNotifier {
       _saveAgain = true;
       return;
     }
-    _saving = _write().whenComplete(() {
-      _saving = null;
-      if (_saveAgain) {
-        _saveAgain = false;
-        _save();
-      }
-    });
+    _saving = _write()
+        .then((_) async {
+          // More errors came in while saving: wait a little before the next save.
+          if (_saveAgain) await Future<void>.delayed(saveGap);
+        })
+        .whenComplete(() {
+          _saving = null;
+          if (_saveAgain) {
+            _saveAgain = false;
+            _save();
+          }
+        });
   }
 
   Future<void> _write() async {
@@ -225,7 +244,11 @@ class ErrorLog extends ChangeNotifier {
         'seenAt': _seenAt?.toUtc().toIso8601String(),
         'entries': [for (final e in _entries) e.toJson()],
       };
-      await file.writeAsString(jsonEncode(json), flush: true);
+      // Into a temporary file first, then renamed over the log in one step: if
+      // the app is closed part-way, the last whole save is still there.
+      final temp = File('${file.path}.tmp');
+      await temp.writeAsString(jsonEncode(json), flush: true);
+      await temp.rename(file.path);
     } catch (_) {
       // A full disk or a missing folder: the log stays in memory.
     }
@@ -247,6 +270,21 @@ void catchErrors(ErrorLog log) {
     log.record(error, stack);
     return false;
   };
+}
+
+/// Keeps [currentScreen] up to date as [router] moves between screens.
+/// Returns a function that stops it.
+VoidCallback trackScreen(GoRouter router) {
+  // The delegate's state, not currentConfiguration.uri: that leaves out
+  // pages opened with push.
+  void note() {
+    try {
+      currentScreen = router.routerDelegate.state.uri.path;
+    } catch (_) {}
+  }
+
+  router.routerDelegate.addListener(note);
+  return () => router.routerDelegate.removeListener(note);
 }
 
 /// The app's error log. main.dart overrides this with one saved to a file.
