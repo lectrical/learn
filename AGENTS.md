@@ -85,6 +85,8 @@ question ids) in `lib/modules/mcq/tags/`; the Practise screen treats them all th
 - Material is only plumbing (`MaterialApp`, and packages that need it). Import it from
   `package:material_ui/material_ui.dart`, never `package:flutter/material.dart` (deprecated since Flutter 3.47).
 - Write a failing test first, then the code.
+- Errors the app doesn't handle are kept by `ErrorLog` (`lib/core/error_log.dart`) and shown in
+  Settings → Error log. Nothing is sent anywhere; don't add a crash-reporting service.
 - Use only plugins that support Android, iOS and Windows, or keep a Windows-only
   plugin inside `lib/modules/mcq/author/`.
 - **Access tokens: security comes first.** Never put a token in a file, a log, a URL,

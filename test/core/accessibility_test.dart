@@ -66,6 +66,13 @@ final screens = <(String, Future<String> Function(Harness h))>[
   ('settings', (h) async => '/mcq/settings'),
   ('theme credits', (h) async => '/mcq/settings/theme-credits'),
   ('reported problems', (h) async => '/mcq/reports'),
+  (
+    'error log',
+    (h) async {
+      h.errorLog.record('A sample error', StackTrace.fromString('#0 main (main.dart:1)'), screen: '/mcq');
+      return '/error-log';
+    },
+  ),
 ];
 
 /// The Practise screen in different states: its name, and what to tap first.

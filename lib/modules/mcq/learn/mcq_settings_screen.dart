@@ -10,6 +10,7 @@ import 'dart:io';
 
 import '../../../core/app_theme.dart';
 import '../../../core/clock.dart';
+import '../../../core/error_log.dart';
 import '../../../core/layout.dart';
 import '../../../core/settings.dart';
 import '../../../core/widgets/app_page.dart';
@@ -93,6 +94,19 @@ class McqSettingsScreen extends ConsumerWidget {
                   title: const Text('Reported problems'),
                   suffix: const Icon(FLucideIcons.chevronRight),
                   onPress: () => context.push('/mcq/reports'),
+                ),
+                FTile(
+                  prefix: const Icon(FLucideIcons.bug),
+                  title: const Text('Error log'),
+                  subtitle: const Text('Errors recorded on this device'),
+                  suffix: ListenableBuilder(
+                    listenable: ref.watch(errorLogProvider),
+                    builder: (context, _) {
+                      final n = ref.read(errorLogProvider).newCount;
+                      return n > 0 ? Text('$n new') : const Icon(FLucideIcons.chevronRight);
+                    },
+                  ),
+                  onPress: () => context.push('/error-log'),
                 ),
               ],
             ),

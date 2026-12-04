@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lectrical_learn/core/clock.dart';
+import 'package:lectrical_learn/core/error_log.dart';
 import 'package:lectrical_learn/core/router.dart';
 import 'package:lectrical_learn/core/settings.dart';
 import 'package:lectrical_learn/core/app_theme.dart';
@@ -37,6 +38,9 @@ class Harness {
 
   late final SessionRepository sessions = SessionRepository(db, () => clock.now, Random(1));
 
+  /// The error log, in memory only.
+  late final ErrorLog errorLog = ErrorLog(now: () => clock.now, device: 'test phone');
+
   static Future<Harness> create({List<Bank>? banks}) async {
     SharedPreferences.setMockInitialValues({'haptics': false});
     final settings = SettingsRepository(await SharedPreferences.getInstance(), MemorySecretStore());
@@ -54,6 +58,7 @@ class Harness {
           sessionRepositoryProvider.overrideWithValue(sessions),
           banksProvider.overrideWith((ref) async => banks),
           imageRootProvider.overrideWith((ref) async => fixtureRepoPath),
+          errorLogProvider.overrideWithValue(errorLog),
         ],
         child: themedRouterApp(settings, location),
       );
