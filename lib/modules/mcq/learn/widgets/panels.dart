@@ -126,15 +126,16 @@ class _FurtherLearningState extends ConsumerState<FurtherLearning> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Row(children: [
-              Icon(FLucideIcons.graduationCap, size: 18, color: c.primaryText),
+              // Text colour, not primary: only text and muted are readable on every answer box.
+              Icon(FLucideIcons.graduationCap, size: 18, color: c.text),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Further learning (${widget.links.length})',
-                  style: type.md.copyWith(fontWeight: FontWeight.w600, color: c.primaryText),
+                  style: type.md.copyWith(fontWeight: FontWeight.w600, color: c.text),
                 ),
               ),
-              Icon(_open ? FLucideIcons.chevronUp : FLucideIcons.chevronDown, size: 18, color: c.primaryText),
+              Icon(_open ? FLucideIcons.chevronUp : FLucideIcons.chevronDown, size: 18, color: c.text),
             ]),
           ),
         ),

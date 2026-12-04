@@ -48,6 +48,17 @@ final screens = <(String, Future<String> Function(Harness h))>[
     },
   ),
   (
+    // The green answer box, with Further learning in it.
+    'review, answered right',
+    (h) async {
+      final id = await startPractice(h, [q1, q2]);
+      final v = await h.sessions.load(id);
+      await h.sessions.answer(v.items.first.id, v.snapshots.first.correctIndex, timeMs: 1000);
+      await h.sessions.finish(id);
+      return '/mcq/session/$id/review';
+    },
+  ),
+  (
     'progress',
     (h) async {
       final id = await startPractice(h, [q1]);

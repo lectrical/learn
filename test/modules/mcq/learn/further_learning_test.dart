@@ -1,10 +1,13 @@
 import 'package:bank_format/bank_format.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lectrical_learn/core/palette.dart';
+import 'package:lectrical_learn/core/themes.dart';
 import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
 import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/app_harness.dart';
+import '../../../core/accessibility_test.dart' show setTheme;
 import 'practice_flow_test.dart' show startPractice;
 
 const video = 'Disconnection times explained';
@@ -60,6 +63,27 @@ void main() {
     expect(h.opened, [Uri.parse('https://www.youtube.com/watch?v=abc123')]);
     await unmount(tester);
   });
+
+  for (final palette in allPalettes) {
+    testWidgets('the heading is readable on the green and red boxes in ${palette.name} ${palette.brightness.name}',
+        (tester) async {
+      usePhoneScreen(tester);
+      final h = (await tester.runAsync(Harness.create))!;
+      final id = await tester.runAsync(() async {
+        await setTheme(h, palette);
+        return startPractice(h, ['q-7f3a2c9e']);
+      });
+      await tester.pumpWidget(h.app('/mcq/session/$id'));
+      await settle(tester);
+      await tapVisible(tester, find.text('0.4${nbsp}s'));
+      await settle(tester);
+      final colour = tester.widget<Text>(find.text('Further learning (2)')).style!.color!;
+      for (final status in [palette.correct, palette.wrong]) {
+        expect(contrast(colour, palette.tint(status)), greaterThanOrEqualTo(4.5));
+      }
+      await unmount(tester);
+    });
+  }
 
   testWidgets('a question without links has no further learning', (tester) async {
     usePhoneScreen(tester);

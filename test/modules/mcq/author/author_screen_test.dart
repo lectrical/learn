@@ -214,6 +214,18 @@ void main() {
       expect((await part4Questions(tester, repo)).first.further.map((l) => l.type), ['video']);
     });
 
+    testWidgets('editing something else keeps the links, in order', (tester) async {
+      final repo = await pumpAuthor(tester);
+      final before = (await part4Questions(tester, repo)).first.further;
+      await openQuestion(tester, part4, disconnection);
+      await tester.enterText(find.byKey(const Key('q-text')), 'What is the longest disconnection time allowed?');
+      await autosave(tester);
+      final after = (await part4Questions(tester, repo)).first;
+      expect(after.question, 'What is the longest disconnection time allowed?');
+      expect(after.further, before);
+      expect(after.further, hasLength(2));
+    });
+
     testWidgets('the phone preview shows further learning after answering', (tester) async {
       await pumpAuthor(tester);
       await openQuestion(tester, part4, disconnection);
