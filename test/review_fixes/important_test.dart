@@ -138,6 +138,19 @@ void main() {
     });
   });
 
+  test('a change still being saved when the author area closes does not throw', () async {
+    final repo = copyRepo();
+    final container = ProviderContainer(overrides: [settingsProvider.overrideWithValue(await settingsWith({'localBanksPath': repo}))]);
+    container.listen(authorControllerProvider, (_, _) {});
+    final controller = container.read(authorControllerProvider.notifier);
+    await controller.reload();
+    final saving = Completer<LoadResult>();
+    final applying = controller.apply((_) => saving.future);
+    container.dispose(); // e.g. the window closes mid-save
+    saving.complete(await loadBank(DirectorySource(repo), 'banks/bs7671'));
+    await applying;
+  });
+
   test('I1: the author area survives a file that is not UTF-8', () async {
     final repo = copyRepo();
     File(p.join(repo, 'banks', 'bs7671', 'sections', 'part-6-inspection-testing.yaml')).writeAsBytesSync([...'section: part-6\nquestions: []\n# '.codeUnits, 0xA3]);

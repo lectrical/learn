@@ -159,6 +159,8 @@ class AuthorController extends Notifier<AuthorState> {
       await reload();
       return;
     }
+    // The author area may have closed while the change was being saved.
+    if (!ref.mounted) return;
     final banks = [for (final b in state.banks) if (b.folder != result.folder) b, result]
       ..sort((a, b) => a.folder.compareTo(b.folder));
     state = state.copyWith(banks: banks);
