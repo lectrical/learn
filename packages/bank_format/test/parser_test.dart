@@ -52,9 +52,9 @@ void main() {
 
   test('further learning that is not a list of links is reported', () async {
     const base = 'id: q-cc33dd44\n    question: Q?\n    answers:\n      - a\n      - {text: b, correct: true}\n';
-    final notList = await loadBank(withQuestion('${base}    further: https://a.com\n'), bankFolder);
+    final notList = await loadBank(withQuestion('$base    further: https://a.com\n'), bankFolder);
     expect(notList.issues.map((i) => i.message), contains('Further learning must be a list of links'));
-    final notMap = await loadBank(withQuestion('${base}    further:\n      - https://a.com\n'), bankFolder);
+    final notMap = await loadBank(withQuestion('$base    further:\n      - https://a.com\n'), bankFolder);
     expect(notMap.issues.map((i) => i.message), contains('Further learning must be a list of links'));
   });
 
