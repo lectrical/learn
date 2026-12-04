@@ -37,6 +37,27 @@ void main() {
     expect(bank.questionById('q-1b2c3d4e')!.keepOrder, isTrue);
   });
 
+  test('further learning links parse in order, and are empty when left out', () async {
+    final bank = (await loadBank(MemorySource(fixtureFiles()), bankFolder)).bank!;
+    expect(bank.questionById('q-7f3a2c9e')!.further, const [
+      FurtherLink(type: 'video', title: 'Disconnection times explained', url: 'https://www.youtube.com/watch?v=abc123'),
+      FurtherLink(
+        type: 'website',
+        title: 'Automatic disconnection in practice',
+        url: 'https://electrical.theiet.org/wiring-matters/',
+      ),
+    ]);
+    expect(bank.questionById('q-1b2c3d4e')!.further, isEmpty);
+  });
+
+  test('further learning that is not a list of links is reported', () async {
+    const base = 'id: q-cc33dd44\n    question: Q?\n    answers:\n      - a\n      - {text: b, correct: true}\n';
+    final notList = await loadBank(withQuestion('${base}    further: https://a.com\n'), bankFolder);
+    expect(notList.issues.map((i) => i.message), contains('Further learning must be a list of links'));
+    final notMap = await loadBank(withQuestion('${base}    further:\n      - https://a.com\n'), bankFolder);
+    expect(notMap.issues.map((i) => i.message), contains('Further learning must be a list of links'));
+  });
+
   test('section tree, descendants and flat order', () async {
     final bank = (await loadBank(MemorySource(fixtureFiles()), bankFolder)).bank!;
     expect(bank.sectionAndDescendants('part-4'), {'part-4', 'part-4-ads'});

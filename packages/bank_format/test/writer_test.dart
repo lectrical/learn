@@ -43,6 +43,21 @@ void main() {
     expect(yaml.endsWith('\n'), isTrue);
   });
 
+  test('further learning links are written after the reference', () async {
+    final bank = await fixtureBank();
+    final yaml = writeSectionYaml('part-4-ads', [bank.questionById('q-7f3a2c9e')!]);
+    expect(
+      yaml,
+      contains('    reference: Reg 411.3.2.2, Table 41.1\n'
+          '    further:\n'
+          '      - type: video\n'
+          '        title: Disconnection times explained\n'
+          '        url: https://www.youtube.com/watch?v=abc123\n'
+          '      - type: website\n'),
+    );
+    expect(yaml.indexOf('further:'), lessThan(yaml.indexOf('difficulty:')));
+  });
+
   test('quotes risky strings', () async {
     const risky = [
       'yes',

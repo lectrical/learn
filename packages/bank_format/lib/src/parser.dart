@@ -307,6 +307,7 @@ class _BankLoader {
       hint: _string(node, 'hint'),
       explanation: _string(node, 'explanation'),
       reference: _string(node, 'reference'),
+      further: _further(file, node),
       difficulty: difficultyValue is int ? difficultyValue : (difficultyValue == null ? null : 0),
       tags: _stringList(node['tags']),
       labels: _stringList(node['labels']),
@@ -332,6 +333,22 @@ class _BankLoader {
       }
     }
     return q;
+  }
+
+  /// The `further` list. Anything that isn't a list of maps is reported and
+  /// left out; the links themselves are checked by [questionProblems].
+  List<FurtherLink> _further(String file, YamlMap node) {
+    if (!node.containsKey('further') || node['further'] == null) return const [];
+    final list = node.nodes['further'];
+    if (list is! YamlList || list.nodes.any((n) => n is! YamlMap)) {
+      _issue(file, list, 'Further learning must be a list of links');
+    }
+    if (list is! YamlList) return const [];
+    return [
+      for (final n in list.nodes)
+        if (n is YamlMap)
+          FurtherLink(type: _string(n, 'type') ?? '', title: _string(n, 'title') ?? '', url: _string(n, 'url') ?? ''),
+    ];
   }
 
   /// Tags must be in the bank's lists, when it has any.

@@ -13,6 +13,13 @@ questions:
     explanation: |
       Table 41.1 sets **0.4 s** for TN systems at 230 V on final circuits ≤ 32 A.
     reference: Reg 411.3.2.2, Table 41.1
+    further:
+      - type: video
+        title: Disconnection times explained
+        url: https://www.youtube.com/watch?v=abc123
+      - type: website
+        title: Automatic disconnection in practice
+        url: https://electrical.theiet.org/wiring-matters/
     difficulty: 2
     tags: [ads, earthing]
   - id: q-1b2c3d4e

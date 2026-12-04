@@ -15,6 +15,37 @@ class Answer {
   String toString() => '${correct ? '✓' : '✗'} $text';
 }
 
+/// The kinds of further learning link. A new kind is one entry here, plus its
+/// icon and wording in the app.
+const linkTypes = ['video', 'website'];
+
+/// A video or web page the author suggests for learning more about a question.
+class FurtherLink {
+  const FurtherLink({required this.type, required this.title, required this.url});
+
+  /// One of [linkTypes].
+  final String type;
+  final String title;
+
+  /// An https address; see `isSafeLink`.
+  final String url;
+
+  Map<String, Object?> toJson() => {'type': type, 'title': title, 'url': url};
+
+  factory FurtherLink.fromJson(Map<String, Object?> json) =>
+      FurtherLink(type: json['type'] as String, title: json['title'] as String, url: json['url'] as String);
+
+  @override
+  bool operator ==(Object other) =>
+      other is FurtherLink && other.type == type && other.title == title && other.url == url;
+
+  @override
+  int get hashCode => Object.hash(type, title, url);
+
+  @override
+  String toString() => 'FurtherLink($type, $title, $url)';
+}
+
 /// A multiple-choice question as stored in a section file.
 class Question {
   const Question({
@@ -27,6 +58,7 @@ class Question {
     this.hint,
     this.explanation,
     this.reference,
+    this.further = const [],
     this.difficulty,
     this.tags = const [],
     this.labels = const [],
@@ -44,6 +76,9 @@ class Question {
   final String? hint;
   final String? explanation;
   final String? reference;
+
+  /// Videos and web pages for learning more, shown after the explanation.
+  final List<FurtherLink> further;
   final int? difficulty;
   /// Ids of the bank's topics and skills (see [TagDef]).
   final List<String> tags;
@@ -64,6 +99,7 @@ class Question {
     String? Function()? hint,
     String? Function()? explanation,
     String? Function()? reference,
+    List<FurtherLink>? further,
     int? Function()? difficulty,
     List<String>? tags,
     List<String>? labels,
@@ -77,6 +113,7 @@ class Question {
     hint: hint != null ? hint() : this.hint,
     explanation: explanation != null ? explanation() : this.explanation,
     reference: reference != null ? reference() : this.reference,
+    further: further ?? this.further,
     difficulty: difficulty != null ? difficulty() : this.difficulty,
     tags: tags ?? this.tags,
     labels: labels ?? this.labels,
@@ -94,6 +131,7 @@ class Question {
       other.hint == hint &&
       other.explanation == explanation &&
       other.reference == reference &&
+      _listEq(other.further, further) &&
       other.difficulty == difficulty &&
       _listEq(other.tags, tags) &&
       _listEq(other.labels, labels);
@@ -109,6 +147,7 @@ class Question {
     hint,
     explanation,
     reference,
+    Object.hashAll(further),
     difficulty,
     Object.hashAll(tags),
     Object.hashAll(labels),

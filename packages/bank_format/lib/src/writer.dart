@@ -83,6 +83,15 @@ String writeSectionYaml(String sectionId, List<Question> questions) {
     if (_has(q.hint)) _field(b, 'hint', q.hint!, 4);
     if (_has(q.explanation)) _field(b, 'explanation', q.explanation!, 4);
     if (_has(q.reference)) _field(b, 'reference', q.reference!, 4);
+    if (q.further.isNotEmpty) {
+      b.writeln('    further:');
+      for (final l in q.further) {
+        b
+          ..writeln('      - type: ${_inline(l.type)}')
+          ..writeln('        title: ${_inline(l.title)}')
+          ..writeln('        url: ${_inline(l.url)}');
+      }
+    }
     if (q.difficulty != null) b.writeln('    difficulty: ${q.difficulty}');
     if (q.tags.isNotEmpty) b.writeln('    tags: ${_flowList(q.tags)}');
     if (q.labels.isNotEmpty) b.writeln('    labels: ${_flowList(q.labels)}');

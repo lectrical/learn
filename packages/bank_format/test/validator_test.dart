@@ -12,6 +12,59 @@ void main() {
     expect(await messagesFor(withQuestion(good)), isEmpty);
   });
 
+  group('further learning links', () {
+    Question withLinks(List<FurtherLink> links) => Question(
+          id: 'q-cc33dd44',
+          sectionId: 's',
+          question: 'Q?',
+          answers: const [Answer(text: 'a'), Answer(text: 'b', correct: true)],
+          further: links,
+        );
+    const ok = FurtherLink(type: 'video', title: 'Watch', url: 'https://www.youtube.com/watch?v=x');
+
+    test('good links have no problems', () {
+      const read = FurtherLink(type: 'website', title: 'Read', url: 'https://a.com/b');
+      expect(questionProblems(withLinks([ok, read])), isEmpty);
+    });
+
+    test('an unknown type', () {
+      expect(questionProblems(withLinks([ok, const FurtherLink(type: 'film', title: 'T', url: 'https://a.com')])),
+          ['Link 2: unknown type "film" (video or website)']);
+    });
+
+    test('an empty title', () {
+      expect(questionProblems(withLinks([const FurtherLink(type: 'video', title: ' ', url: 'https://a.com')])),
+          ['Link 1: title is empty']);
+    });
+
+    test('an empty address', () {
+      expect(questionProblems(withLinks([const FurtherLink(type: 'video', title: 'T', url: '')])),
+          ['Link 1: address is empty']);
+    });
+
+    test('an unsafe address', () {
+      expect(questionProblems(withLinks([const FurtherLink(type: 'video', title: 'T', url: 'http://a.com')])),
+          ['Link 1: address must start with https:// and have no user name or password']);
+    });
+
+    test('isSafeLink allows only plain https addresses', () {
+      expect(isSafeLink('https://www.youtube.com/watch?v=x'), isTrue);
+      for (final bad in [
+        'http://a.com',
+        'javascript:alert(1)',
+        'https://user:pass@a.com',
+        'https://user@a.com',
+        'https://',
+        'file:///c:/x',
+        'intent://a.com#Intent;end',
+        'HTTPS://',
+        '',
+      ]) {
+        expect(isSafeLink(bad), isFalse, reason: bad);
+      }
+    });
+  });
+
   test('missing bank title', () async {
     final src = fixtureWith({'$bankFolder/bank.yaml': 'id: bs7671\nsections: []\n'});
     expect(await messagesFor(src), contains('Missing field: title'));
