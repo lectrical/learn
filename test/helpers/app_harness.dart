@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lectrical_learn/core/clock.dart';
 import 'package:lectrical_learn/core/error_log.dart';
+import 'package:lectrical_learn/core/links.dart';
 import 'package:lectrical_learn/core/router.dart';
 import 'package:lectrical_learn/core/settings.dart';
 import 'package:lectrical_learn/core/app_theme.dart';
@@ -38,6 +39,9 @@ class Harness {
 
   late final SessionRepository sessions = SessionRepository(db, () => clock.now, Random(1));
 
+  /// Links the app asked to open, in order (nothing is really opened).
+  final opened = <Uri>[];
+
   /// The error log, in memory only.
   late final ErrorLog errorLog = ErrorLog(now: () => clock.now, device: 'test phone');
 
@@ -59,6 +63,10 @@ class Harness {
           banksProvider.overrideWith((ref) async => banks),
           imageRootProvider.overrideWith((ref) async => fixtureRepoPath),
           errorLogProvider.overrideWithValue(errorLog),
+          linkOpenerProvider.overrideWithValue((uri) async {
+            opened.add(uri);
+            return true;
+          }),
         ],
         child: themedRouterApp(settings, location),
       );

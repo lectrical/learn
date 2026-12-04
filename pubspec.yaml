@@ -58,6 +58,7 @@ dependencies:
   yaml: ^3.1.4
   flutter_markdown_plus: ^1.0.12
   forui: 0.28.0
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
