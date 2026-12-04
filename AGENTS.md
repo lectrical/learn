@@ -58,6 +58,9 @@ question ids) in `lib/modules/mcq/tags/`; the Practise screen treats them all th
 - Regenerate the database code: `dart run build_runner build --delete-conflicting-outputs`
 - Release APK: `flutter build apk --release`
 
+GitHub runs the analyser and every test on each push (`.github/workflows/tests.yml`, on
+Windows). A red cross by a commit means something failed; fix it before building an APK.
+
 ## Rules
 
 - Keep code plain and readable; the owner maintains it. Drift is the only code generation.
