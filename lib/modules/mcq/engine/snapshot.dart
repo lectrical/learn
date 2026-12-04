@@ -19,6 +19,7 @@ class QuestionSnapshot {
     this.hint,
     this.explanation,
     this.reference,
+    this.further = const [],
   });
 
   final String bankId;
@@ -29,6 +30,7 @@ class QuestionSnapshot {
   final String? hint;
   final String? explanation;
   final String? reference;
+  final List<FurtherLink> further;
 
   /// Answer texts in display order.
   final List<String> answers;
@@ -43,6 +45,7 @@ class QuestionSnapshot {
         'hint': hint,
         'explanation': explanation,
         'reference': reference,
+        'further': [for (final l in further) l.toJson()],
         'answers': answers,
         'correctIndex': correctIndex,
       };
@@ -56,6 +59,10 @@ class QuestionSnapshot {
         hint: json['hint'] as String?,
         explanation: json['explanation'] as String?,
         reference: json['reference'] as String?,
+        further: [
+          for (final l in (json['further'] as List?) ?? const [])
+            FurtherLink.fromJson((l as Map).cast<String, Object?>()),
+        ],
         answers: (json['answers'] as List).cast<String>(),
         correctIndex: json['correctIndex'] as int,
       );
@@ -71,12 +78,13 @@ class QuestionSnapshot {
       other.hint == hint &&
       other.explanation == explanation &&
       other.reference == reference &&
+      listEquals(other.further, further) &&
       listEquals(other.answers, answers) &&
       other.correctIndex == correctIndex;
 
   @override
   int get hashCode => Object.hash(bankId, questionId, sectionId, question, image, hint, explanation, reference,
-      Object.hashAll(answers), correctIndex);
+      Object.hashAll(further), Object.hashAll(answers), correctIndex);
 }
 
 /// Takes a snapshot of [q]. The answers stay in the bank's order unless
@@ -93,6 +101,7 @@ QuestionSnapshot snapshotOf(String bankId, Question q, Random random, {bool shuf
     hint: q.hint,
     explanation: q.explanation,
     reference: q.reference,
+    further: q.further,
     answers: [for (final i in order) q.answers[i].text],
     correctIndex: order.indexWhere((i) => q.answers[i].correct),
   );

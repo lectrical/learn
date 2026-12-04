@@ -49,4 +49,19 @@ void main() {
     expect(s.hint, 'Look at Table 41.1.');
     expect(s.reference, 'Reg 411.3.2.2, Table 41.1');
   });
+
+  test('a snapshot keeps the further learning links, in order', () async {
+    final bank = await fixtureBank();
+    final q = bank.questionById('q-7f3a2c9e')!;
+    final s = snapshotOf('bs7671', q, Random(1));
+    expect(s.further, q.further);
+    expect(s.further, hasLength(2));
+    expect(QuestionSnapshot.fromJson(s.toJson()).further, q.further);
+  });
+
+  test('a saved snapshot without links reads as none', () async {
+    final bank = await fixtureBank();
+    final json = snapshotOf('bs7671', bank.questionById('q-7f3a2c9e')!, Random(1)).toJson()..remove('further');
+    expect(QuestionSnapshot.fromJson(json).further, isEmpty);
+  });
 }
