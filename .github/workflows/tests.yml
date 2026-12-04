@@ -58,3 +58,50 @@ jobs:
 
       - name: App tests
         run: flutter test
+
+  android:
+    name: Android build
+    # Catches a change (or a Flutter or package update) that breaks the Android
+    # build, before an APK is built for the phone.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Get packages
+        run: flutter pub get
+
+      # Every Android build must be signed, and the real key never comes near
+      # GitHub. This run signs with a throwaway key made here, with a random
+      # password, and the APK is not kept.
+      - name: Make a throwaway signing key
+        run: |
+          pass="$(openssl rand -hex 24)"
+          echo "::add-mask::$pass"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -alias throwaway \
+            -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Throwaway" \
+            -storepass "$pass" -keypass "$pass" -noprompt
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=throwaway\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/throwaway.jks" "$pass" "$pass" > android/key.properties
+
+      - name: Build the APK
+        run: |
+          java -version
+          flutter build apk --release 2>&1 | tee "$RUNNER_TEMP/build.log"
+          # Flutter's warning about plugins that apply the Kotlin Gradle Plugin
+          # (a future Flutter will refuse to build): shown as a note on the run.
+          if grep -q "apply Kotlin Gradle Plugin" "$RUNNER_TEMP/build.log"; then
+            echo "::warning title=Kotlin Gradle Plugin::A plugin applies the Kotlin Gradle Plugin; a future Flutter will fail to build. See the build log."
+          fi
+
+      - name: Remove the throwaway key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/throwaway.jks" android/key.properties

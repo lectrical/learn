@@ -13,3 +13,19 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  # Dart and Flutter packages, for the app and the bank format. Once a month,
+  # in one pull request. Watch for desktop_drop 0.9.2 here: it fixes Flutter's
+  # Kotlin Gradle Plugin warning, but can't be installed until file_picker and
+  # share_plus accept cross_file 0.4.
+  - package-ecosystem: pub
+    directories:
+      - /
+      - /packages/bank_format
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      packages:
+        patterns: ["*"]
