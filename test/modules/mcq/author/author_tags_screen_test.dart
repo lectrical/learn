@@ -27,7 +27,7 @@ Future<void> addLists(BankEditor e) async {
 }
 
 Future<String> pump(WidgetTester tester, String location, {Future<void> Function(BankEditor)? prepare}) async {
-  tester.view.physicalSize = const Size(2400, 1500);
+  tester.view.physicalSize = const Size(2400, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final repo = copyRepo();
@@ -75,6 +75,14 @@ Future<void> tap(WidgetTester tester, Finder finder) async {
 /// Presses a button in the open dialog.
 Future<void> press(WidgetTester tester, String button) =>
     tap(tester, find.descendant(of: find.byType(FDialog), matching: find.text(button)));
+
+/// Changes the bank as bank settings would, with the editor still open.
+Future<void> changeBank(WidgetTester tester, Future<LoadResult> Function(BankEditor) change) async {
+  final controller = ProviderScope.containerOf(tester.element(find.byType(FScaffold).first))
+      .read(authorControllerProvider.notifier);
+  await tester.runAsync(() => controller.apply(change));
+  await wait(tester);
+}
 
 /// A test that lets file work finish before its folder is deleted.
 void authorTest(String name, Future<void> Function(WidgetTester tester) body) => testWidgets(name, (tester) async {
@@ -265,11 +273,7 @@ void main() {
     final repo = await pump(tester, '/mcq/author');
     await openQuestion(tester, part6, 'Which test comes first on a new installation?');
     await tester.enterText(find.byKey(const Key('q-text')), ''); // can't be saved yet
-    final controller = ProviderScope.containerOf(
-      tester.element(find.byType(FScaffold).first),
-    ).read(authorControllerProvider.notifier);
-    await tester.runAsync(() => controller.apply((e) => e.addTag(folder, TagKind.skill, 'Tables')));
-    await settle(tester, rounds: 40);
+    await changeBank(tester, (e) => e.addTag(folder, TagKind.skill, 'Tables'));
     await tester.enterText(find.byKey(const Key('q-text')), 'Which comes first?');
     await save(tester);
     final q = (await bankOf(tester, repo)).questionById('q-cc33dd44')!;
@@ -277,6 +281,58 @@ void main() {
     expect(q.tags, isEmpty);
     expect(q.labels, ['testing']);
   });
+
+  for (final (name, change, tags) in <(String, Future<LoadResult> Function(BankEditor), List<String>)>[
+    ('deleted', (e) => e.deleteTag(folder, 'testing'), []),
+    ('given a smaller topic', (e) => e.addTag(folder, TagKind.topic, 'Order', parentId: 'testing'), ['order']),
+  ]) {
+    authorTest('an unsaved edit follows a topic that is $name meanwhile', (tester) async {
+      final repo = await pump(
+        tester,
+        '/mcq/author',
+        prepare: (e) async {
+          await addLists(e);
+          await e.tagQuestions(folder, {'q-cc33dd44'}, 'testing');
+        },
+      );
+      await openQuestion(tester, part6, 'Which test comes first on a new installation?');
+      await tester.enterText(find.byKey(const Key('q-text')), ''); // can't be saved yet
+      await changeBank(tester, change);
+      await tester.enterText(find.byKey(const Key('q-text')), 'Which comes first?');
+      await save(tester);
+      final r = (await tester.runAsync(() => loadBank(DirectorySource(repo), folder)))!;
+      expect(r.issues, isEmpty);
+      expect(r.bank!.questionById('q-cc33dd44')!.question, 'Which comes first?');
+      expect(r.bank!.questionById('q-cc33dd44')!.tags, tags);
+    });
+  }
+
+  for (final (name, change, remove, problem) in <(String, Future<LoadResult> Function(BankEditor), String, String)>[
+    ('deleted', (e) => e.deleteTag(folder, 'testing'), 'Remove testing', 'Unknown tag: testing'),
+    (
+      'given a smaller topic',
+      (e) => e.addTag(folder, TagKind.topic, 'Order', parentId: 'testing'),
+      'Remove Testing',
+      'Tag "testing" has smaller topics: use one of those',
+    ),
+  ]) {
+    authorTest("a topic just picked, then $name, can't be saved and says why", (tester) async {
+      final repo = await pump(tester, '/mcq/author', prepare: addLists);
+      await openQuestion(tester, part6, 'Which test comes first on a new installation?');
+      await tester.enterText(find.byKey(const Key('q-text')), ''); // can't be saved yet
+      await tap(tester, find.text('Add topic'));
+      await tap(tester, find.text('Testing'));
+      await changeBank(tester, change);
+      await tester.enterText(find.byKey(const Key('q-text')), 'Which comes first?');
+      await save(tester);
+      expect(find.text(problem), findsOneWidget);
+      expect((await bankOf(tester, repo)).questionById('q-cc33dd44')!.tags, isEmpty);
+      await tap(tester, find.bySemanticsLabel(remove));
+      await save(tester);
+      expect(find.text(problem), findsNothing);
+      expect((await bankOf(tester, repo)).questionById('q-cc33dd44')!.question, 'Which comes first?');
+    });
+  }
 
   authorTest('autosave keeps labels', (tester) async {
     final repo = await pump(

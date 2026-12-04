@@ -163,6 +163,19 @@ void main() {
     expect(c.matching, {'4', '5'});
   });
 
+  test('new tags drop a topic left with no questions inside the limit', () {
+    final c = choices([bonding], {'1', '4'}).withTags(
+      [
+        tag('bonding', TagGroup.topics, {'2'}),
+        fire,
+      ],
+      all,
+      limit: {'1', '4'},
+    );
+    expect(c.chosenTitles, isEmpty);
+    expect(c.matching, {'1', '4'});
+  });
+
   test('new tags then drop a choice left with none', () {
     final c = choices([fire, wrong]).withTags([
       fire,

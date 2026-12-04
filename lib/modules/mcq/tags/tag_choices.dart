@@ -79,10 +79,11 @@ class TagChoices {
   /// answers). Ticks on rows that have gone are dropped.
   TagChoices withTags(List<Tag> tags, Set<String> allIds, {Set<String>? limit}) {
     final still = TagChoices._(tags, allIds, limit, const {});
+    final usable = still.matching;
     final rows = {
       for (final g in TagGroup.values)
         for (final t in still._rows(g))
-          if (t.questionIds.any(allIds.contains)) (g, t.id),
+          if (t.questionIds.any(usable.contains)) (g, t.id),
     };
     return TagChoices._(tags, allIds, limit, _chosen.intersection(rows))._withoutEmpty(null);
   }

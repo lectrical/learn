@@ -103,12 +103,20 @@ class ProgressDb extends _$ProgressDb {
   MigrationStrategy get migration => MigrationStrategy(
         onUpgrade: (m, from, to) async {
           if (from < 2) {
-            await m.addColumn(sessions, sessions.endedEarly);
-            await m.addColumn(sessionItems, sessionItems.answeredAt);
-            await m.addColumn(sessionItems, sessionItems.firstChosenIndex);
+            await _addColumn(m, sessions, sessions.endedEarly);
+            await _addColumn(m, sessionItems, sessionItems.answeredAt);
+            await _addColumn(m, sessionItems, sessionItems.firstChosenIndex);
           }
         },
       );
+
+  /// Adds a column unless it is already there: the app may have been stopped
+  /// partway through this upgrade last time.
+  Future<void> _addColumn(Migrator m, TableInfo table, GeneratedColumn column) async {
+    final existing = await customSelect("PRAGMA table_info('${table.actualTableName}')").get();
+    if (existing.any((row) => row.read<String>('name') == column.name)) return;
+    await m.addColumn(table, column);
+  }
 }
 
 final progressDbProvider = Provider<ProgressDb>((ref) {

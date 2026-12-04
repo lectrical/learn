@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:bank_format/bank_format.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -107,6 +108,10 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
       _labels.text = q.labels.join(', ');
       _filling = false;
     }
+    // A topic was deleted or split while this question had unsaved edits:
+    // tags that weren't edited here follow the file.
+    final before = old.question;
+    if (q != null && before != null && q.id == before.id && listEquals(_tagIds, before.tags)) _tagIds = [...q.tags];
     // The file changed on disk (e.g. edited by an AI assistant) and there
     // are no unsaved edits here: show the new version.
     if (!_dirty && !_saving && widget.question != null && widget.question != _draft()) _fill(widget.question);
@@ -189,6 +194,7 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
 
   List<String> _problems(Question q) => [
     ...questionProblems(q),
+    if (widget.bank.hasTagLists) ...tagProblems(q.tags, widget.bank.tagById),
     if (q.image != null && !File(p.joinAll([_bankFolderPath, ...q.image!.split('/')])).existsSync())
       'Image not found: ${q.image}',
   ];

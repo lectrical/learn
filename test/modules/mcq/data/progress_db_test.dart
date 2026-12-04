@@ -23,7 +23,9 @@ CREATE TABLE reports (id TEXT NOT NULL PRIMARY KEY, bank_id TEXT NOT NULL, quest
 const snapshot = '{"bankId":"b","questionId":"q-1","sectionId":"s","question":"Q","answers":["a","b","c"],"correctIndex":2}';
 
 /// A version 1 database with one open mock test, answered "b".
-ProgressDb v1Database() => ProgressDb(
+///
+/// [alreadyAdded] is how much of the upgrade was done before the app was stopped.
+ProgressDb v1Database({List<String> alreadyAdded = const []}) => ProgressDb(
       NativeDatabase.memory(
         setup: (raw) {
           raw.execute(v1Tables);
@@ -31,6 +33,7 @@ ProgressDb v1Database() => ProgressDb(
               "VALUES ('s1', 'mock', 'b', 'Mock', '2026-11-29T09:00:00.000Z', 'active')");
           raw.execute("INSERT INTO session_items (id, session_id, position, question_id, snapshot_json, chosen_index, is_correct) "
               "VALUES ('i1', 's1', 0, 'q-1', '$snapshot', 1, 0)");
+          alreadyAdded.forEach(raw.execute);
           raw.execute('PRAGMA user_version = 1');
         },
       ),
@@ -48,6 +51,21 @@ void main() {
     expect(item.answeredAt, isNull);
     expect(item.firstChosenIndex, isNull);
   });
+
+  const steps = [
+    'ALTER TABLE sessions ADD COLUMN ended_early INTEGER',
+    'ALTER TABLE session_items ADD COLUMN answered_at TEXT',
+    'ALTER TABLE session_items ADD COLUMN first_chosen_index INTEGER',
+  ];
+  for (var done = 1; done <= steps.length; done++) {
+    test('an upgrade stopped after step $done is finished next time', () async {
+      final db = v1Database(alreadyAdded: steps.sublist(0, done));
+      addTearDown(db.close);
+      expect((await db.select(db.sessions).getSingle()).title, 'Mock');
+      final item = await db.select(db.sessionItems).getSingle();
+      expect((item.answeredAt, item.firstChosenIndex), (null, null));
+    });
+  }
 
   test('the first choice survives an upgrade halfway through a mock', () async {
     final db = v1Database();

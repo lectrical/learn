@@ -260,9 +260,12 @@ class _PracticeSetupScreenState extends ConsumerState<PracticeSetupScreen> {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              'Section: ${sections.map((s) => s.title).join(', ')}',
-              style: context.theme.typography.body.md.copyWith(color: c.text),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(
+                'Section: ${sections.map((s) => s.title).join(', ')}',
+                style: context.theme.typography.body.md.copyWith(color: c.text),
+              ),
             ),
           ),
           FTappable(

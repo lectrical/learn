@@ -337,13 +337,8 @@ class _BankLoader {
   /// Tags must be in the bank's lists, when it has any.
   void _checkTags(String file, YamlMap node, List<String> tags) {
     if (_tagDefs.isEmpty) return;
-    for (final t in tags) {
-      final def = _tagDefs[t];
-      if (def == null) {
-        _issue(file, node.nodes['tags'], 'Unknown tag: $t');
-      } else if (def.children.isNotEmpty) {
-        _issue(file, node.nodes['tags'], 'Tag "$t" has smaller topics: use one of those');
-      }
+    for (final m in tagProblems(tags, (id) => _tagDefs[id])) {
+      _issue(file, node.nodes['tags'], m);
     }
   }
 
