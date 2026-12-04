@@ -46,6 +46,8 @@ question ids) in `lib/modules/mcq/tags/`; the Practise screen treats them all th
 - A whole new kind of tag is a `TagSource` added to `tagSources` in `tag.dart`.
 - `TagChoices` combines the choices. Its rule: choices never leave the learner with no questions.
 - **Labels** are the author's own notes. Never show them to learners.
+- **Further learning** links (`further` on a question) open only through `openFurtherLink`
+  (`lib/core/links.dart`), which refuses anything but plain https.
 - Every figure about past answers comes from `AnswerLog` (`data/answer_log.dart`). Don't
   query answers anywhere else, so screens can't disagree.
 
