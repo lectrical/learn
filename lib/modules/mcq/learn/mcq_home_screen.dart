@@ -42,7 +42,7 @@ class McqHomeScreen extends ConsumerWidget {
                   child: FButton(
                     onPress: () => _withBank(context, banks, (b) => openPractice(context, b.meta.id)),
                     prefix: const Icon(FLucideIcons.graduationCap),
-                    child: const ButtonLabel('Practice'),
+                    child: const ButtonLabel('Practise'),
                   ),
                 ),
                 const SizedBox(width: 12),

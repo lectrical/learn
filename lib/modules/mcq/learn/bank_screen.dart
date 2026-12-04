@@ -36,7 +36,7 @@ class BankScreen extends ConsumerWidget {
                 child: FButton(
                   onPress: () => openPractice(context, bankId),
                   prefix: const Icon(FLucideIcons.graduationCap),
-                  child: const ButtonLabel('Practice'),
+                  child: const ButtonLabel('Practise'),
                 ),
               ),
               const SizedBox(width: 8),

@@ -61,6 +61,9 @@ question ids) in `lib/modules/mcq/tags/`; the Practise screen treats them all th
 ## Rules
 
 - Keep code plain and readable; the owner maintains it. Drift is the only code generation.
+- UK English only: on screen, in docs, comments, test names, commit messages and the names
+  we choose (colour, practise as a verb, practice as a noun, organise, licence as a noun,
+  centre, metre). Names that belong to Flutter or packages (`Color`, `center`) stay as they are.
 - Build screens with forui (`package:forui/forui.dart`): `AppPage`, `AppCard` and the other
   shared widgets in `lib/core/widgets/`, and `confirmDialog`/`textDialog` for dialogs.
   `test/core/no_material_test.dart` fails if a Material widget creeps back in.
