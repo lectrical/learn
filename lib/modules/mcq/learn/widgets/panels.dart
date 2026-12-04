@@ -1,11 +1,15 @@
 import 'dart:math' as math;
 
+import 'package:bank_format/bank_format.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/app_theme.dart';
 import '../../../../core/layout.dart';
+import '../../../../core/links.dart';
+import '../../../../core/palette.dart';
 import '../../../../core/widgets/app_page.dart';
 
 /// The practice-mode hint, once the learner asks for it.
@@ -34,13 +38,21 @@ class HintPanel extends StatelessWidget {
   }
 }
 
-/// Right or wrong, then why: the explanation (Markdown) and the reference.
+/// Right or wrong, then why: the reference (the reg), the explanation
+/// (Markdown), and any further learning links, closed until tapped.
 class ExplanationPanel extends StatelessWidget {
-  const ExplanationPanel({super.key, required this.correct, this.explanation, this.reference});
+  const ExplanationPanel({
+    super.key,
+    required this.correct,
+    this.explanation,
+    this.reference,
+    this.further = const [],
+  });
 
   final bool correct;
   final String? explanation;
   final String? reference;
+  final List<FurtherLink> further;
 
   @override
   Widget build(BuildContext context) {
@@ -58,14 +70,6 @@ class ExplanationPanel extends StatelessWidget {
               const SizedBox(width: 8),
               Text(correct ? 'Well done' : 'Not quite', style: type.lg.copyWith(fontWeight: FontWeight.w600, color: c.text)),
             ]),
-            if (explanation != null) ...[
-              const SizedBox(height: 8),
-              MarkdownBody(
-                data: keepUnitsTogether(explanation!),
-                // Take colours from our theme, so the text is readable in dark mode.
-                styleSheet: explanationStyle(context),
-              ),
-            ],
             if (reference != null) ...[
               const SizedBox(height: 8),
               Row(children: [
@@ -74,7 +78,96 @@ class ExplanationPanel extends StatelessWidget {
                 Flexible(child: Text(reference!, style: type.sm.copyWith(color: c.mutedText))),
               ]),
             ],
+            if (explanation != null) ...[
+              const SizedBox(height: 8),
+              MarkdownBody(
+                data: keepUnitsTogether(explanation!),
+                // Take colours from our theme, so the text is readable in dark mode.
+                styleSheet: explanationStyle(context),
+              ),
+            ],
+            if (further.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              FurtherLearning(links: further),
+            ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Further learning (n)": closed until tapped, then one row per link. A
+/// tapped link opens outside the app (only safe https links: [openFurtherLink]).
+class FurtherLearning extends ConsumerStatefulWidget {
+  const FurtherLearning({super.key, required this.links});
+
+  final List<FurtherLink> links;
+
+  @override
+  ConsumerState<FurtherLearning> createState() => _FurtherLearningState();
+}
+
+class _FurtherLearningState extends ConsumerState<FurtherLearning> {
+  bool _open = false;
+
+  static const _icons = {'video': FLucideIcons.circlePlay, 'website': FLucideIcons.globe};
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colours;
+    final type = context.theme.typography.body;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FTappable(
+          onPress: () => setState(() => _open = !_open),
+          semanticsExpanded: _open,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(children: [
+              Icon(FLucideIcons.graduationCap, size: 18, color: c.primaryText),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Further learning (${widget.links.length})',
+                  style: type.md.copyWith(fontWeight: FontWeight.w600, color: c.primaryText),
+                ),
+              ),
+              Icon(_open ? FLucideIcons.chevronUp : FLucideIcons.chevronDown, size: 18, color: c.primaryText),
+            ]),
+          ),
+        ),
+        if (_open)
+          for (final link in widget.links) _link(link, c, type),
+      ],
+    );
+  }
+
+  Widget _link(FurtherLink link, AppPalette c, FTypeface type) {
+    final site = siteName(link.url);
+    return FTappable(
+      semanticsLabel: '${link.title}, ${link.type}, $site',
+      onPress: () => openFurtherLink(ref.read(linkOpenerProvider), link.url),
+      // The label above says it all; the texts below would only repeat it.
+      child: ExcludeSemantics(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(children: [
+              Icon(_icons[link.type] ?? FLucideIcons.externalLink, size: 20, color: c.text),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(link.title, style: type.md.copyWith(color: c.text)),
+                  Text(site, style: type.sm.copyWith(color: c.mutedText), overflow: TextOverflow.ellipsis),
+                ]),
+              ),
+              const SizedBox(width: 8),
+              Icon(FLucideIcons.externalLink, size: 16, color: c.mutedText),
+            ]),
+          ),
         ),
       ),
     );

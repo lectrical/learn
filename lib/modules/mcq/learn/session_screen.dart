@@ -425,6 +425,7 @@ class _QuestionPage extends StatelessWidget {
             correct: item.isCorrect == true,
             explanation: snapshot.explanation,
             reference: snapshot.reference,
+            further: snapshot.further,
           ),
       ],
     );

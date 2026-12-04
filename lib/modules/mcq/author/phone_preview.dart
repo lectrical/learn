@@ -80,7 +80,12 @@ class _PhonePreviewState extends State<PhonePreview> {
                     AnswerCard(letter: String.fromCharCode(65 + i), text: q.answers[i].text, state: stateFor(i)),
                   if (chosen == null && q.hint != null) HintPanel(hint: q.hint!),
                   if (chosen != null)
-                    ExplanationPanel(correct: q.answers[chosen].correct, explanation: q.explanation, reference: q.reference),
+                    ExplanationPanel(
+                      correct: q.answers[chosen].correct,
+                      explanation: q.explanation,
+                      reference: q.reference,
+                      further: q.further,
+                    ),
                 ],
               ),
             ),

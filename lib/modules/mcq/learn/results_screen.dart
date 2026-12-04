@@ -349,7 +349,12 @@ class _ReviewPage extends StatelessWidget {
             padding: const EdgeInsets.only(top: 4),
             child: Text('Not answered', style: TextStyle(color: c.wrongText)),
           ),
-        ExplanationPanel(correct: item.isCorrect == true, explanation: s.explanation, reference: s.reference),
+        ExplanationPanel(
+          correct: item.isCorrect == true,
+          explanation: s.explanation,
+          reference: s.reference,
+          further: s.further,
+        ),
       ],
     );
   }
