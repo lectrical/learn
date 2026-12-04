@@ -35,16 +35,17 @@ jobs:
           flutter-version: 3.50.1
           cache: true
 
+      # One command per step: on Windows a failing command mid-step wouldn't stop it.
       - name: Get packages
         run: flutter pub get
 
-      - name: Analyse
-        run: flutter analyze
-
-      # One command per step: on Windows a failing command mid-step wouldn't stop it.
+      # Before the analyser: it checks packages/bank_format too.
       - name: Bank format packages
         working-directory: packages/bank_format
         run: dart pub get
+
+      - name: Analyse
+        run: flutter analyze
 
       - name: Bank format analyse
         working-directory: packages/bank_format
