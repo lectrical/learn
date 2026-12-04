@@ -53,6 +53,7 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
   final _labels = TextEditingController();
   final _questionFocus = FocusNode();
   final _answers = <TextEditingController>[];
+  final _links = <_LinkFields>[];
   String _id = '';
   late String _sectionId;
   int? _correct;
@@ -124,6 +125,9 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
     for (final c in [_text, _hint, _explanation, _reference, _tags, _labels, ..._answers]) {
       c.dispose();
     }
+    for (final l in _links) {
+      l.dispose();
+    }
     _questionFocus.dispose();
     super.dispose();
   }
@@ -147,6 +151,12 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
       ..addAll([
         for (final a in q?.answers ?? List.filled(4, const Answer(text: ''))) TextEditingController(text: a.text),
       ]);
+    for (final l in _links) {
+      l.dispose();
+    }
+    _links
+      ..clear()
+      ..addAll([for (final l in q?.further ?? const <FurtherLink>[]) _LinkFields(l)]);
     final ci = q?.answers.indexWhere((a) => a.correct) ?? -1;
     _correct = ci < 0 ? null : ci;
     _keepOrder = q?.keepOrder ?? false;
@@ -176,6 +186,7 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
     hint: _opt(_hint),
     explanation: _explanation.text.trim().isEmpty ? null : _explanation.text.trimRight(),
     reference: _opt(_reference),
+    further: [for (final l in _links) l.link],
     difficulty: _difficulty,
     tags: widget.bank.hasTagLists
         ? _tagIds
@@ -453,6 +464,23 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                       const SizedBox(height: 12),
                       FTextField(control: _field(_reference), label: const Text('Reference (e.g. Reg 411.3.2)')),
                       const SizedBox(height: 12),
+                      Text('Further learning (videos and websites, shown after the explanation)', style: label),
+                      for (var i = 0; i < _links.length; i++) _linkRow(i),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: FButton(
+                          variant: .ghost,
+                          mainAxisSize: MainAxisSize.min,
+                          onPress: () {
+                            const blank = FurtherLink(type: 'video', title: '', url: '');
+                            setState(() => _links.add(_LinkFields(blank)));
+                            _changed();
+                          },
+                          prefix: const Icon(FLucideIcons.plus),
+                          child: const Text('Add link'),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       Text('Difficulty', style: label),
                       const SizedBox(height: 6),
                       Wrap(spacing: 8, runSpacing: 8, children: [
@@ -586,6 +614,66 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
     );
   }
 
+  /// One further learning link: its type, title and address, and buttons to
+  /// move it up or remove it.
+  Widget _linkRow(int i) {
+    final l = _links[i];
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            Expanded(
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final (type, name) in const [('video', 'Video'), ('website', 'Website')])
+                  ChoicePill(
+                    key: Key('link-type-$i-$type'),
+                    label: name,
+                    selected: l.type == type,
+                    onPress: () {
+                      setState(() => l.type = type);
+                      _changed();
+                    },
+                  ),
+              ]),
+            ),
+            FButton.icon(
+              key: Key('link-up-$i'),
+              variant: .ghost,
+              semanticsLabel: 'Move link up',
+              onPress: i == 0
+                  ? null
+                  : () {
+                      setState(() => _links.insert(i - 1, _links.removeAt(i)));
+                      _changed();
+                    },
+              child: const Icon(FLucideIcons.arrowUp, size: 18),
+            ),
+            FButton.icon(
+              key: Key('remove-link-$i'),
+              variant: .ghost,
+              semanticsLabel: 'Remove link',
+              onPress: () {
+                setState(() => _links.removeAt(i).dispose());
+                _changed();
+              },
+              child: const Icon(FLucideIcons.x, size: 18),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          FTextField(
+            key: Key('link-title-$i'),
+            control: _field(l.title),
+            hint: 'Title, e.g. Disconnection times explained',
+          ),
+          const SizedBox(height: 6),
+          FTextField(key: Key('link-url-$i'), control: _field(l.url), hint: 'Address, starting https://'),
+        ],
+      ),
+    );
+  }
+
   void _swap(int a, int b) {
     setState(() {
       final t = _answers[a];
@@ -610,5 +698,24 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
       }
     });
     _changed();
+  }
+}
+
+/// The fields of one further learning link in the editor.
+class _LinkFields {
+  _LinkFields(FurtherLink l)
+    : type = l.type,
+      title = TextEditingController(text: l.title),
+      url = TextEditingController(text: l.url);
+
+  String type;
+  final TextEditingController title;
+  final TextEditingController url;
+
+  FurtherLink get link => FurtherLink(type: type, title: title.text.trim(), url: url.text.trim());
+
+  void dispose() {
+    title.dispose();
+    url.dispose();
   }
 }

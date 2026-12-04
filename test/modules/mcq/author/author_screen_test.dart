@@ -142,6 +142,91 @@ void main() {
     expect(find.text('Correct answer'), findsOneWidget);
   });
 
+  group('further learning links', () {
+    const part4 = 'Automatic disconnection';
+    const disconnection =
+        'What is the maximum disconnection time for a 230 V final circuit not exceeding 32 A in a TN system?';
+
+    Future<List<Question>> part4Questions(WidgetTester tester, String repo) async {
+      final r = await tester.runAsync(() => loadBank(DirectorySource(repo), 'banks/bs7671'));
+      return r!.bank!.questionsBySection['part-4-ads']!;
+    }
+
+    /// Opens [question], in a window tall enough to show the whole editor.
+    Future<void> openQuestion(WidgetTester tester, String section, String question) async {
+      tester.view.physicalSize = const Size(2600, 2600);
+      await settle(tester, rounds: 10);
+      await tester.tap(find.text(section));
+      await settle(tester, rounds: 60);
+      await tester.tap(find.text(question).first);
+      await settle(tester, rounds: 60);
+    }
+
+    Future<void> autosave(WidgetTester tester) async {
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester, rounds: 60);
+    }
+
+    testWidgets('a link is added and saved', (tester) async {
+      final repo = await pumpAuthor(tester);
+      await openQuestion(tester, part6, 'Which test comes first on a new installation?');
+      await tapVisible(tester, find.text('Add link'));
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('link-title-0')), 'Continuity testing');
+      await tester.enterText(find.byKey(const Key('link-url-0')), 'https://www.youtube.com/watch?v=xyz');
+      await autosave(tester);
+      final q = (await part6Questions(tester, repo)).first;
+      const link = FurtherLink(type: 'video', title: 'Continuity testing', url: 'https://www.youtube.com/watch?v=xyz');
+      expect(q.further, const [link]);
+      final file = File(p.join(repo, 'banks', 'bs7671', 'sections', 'part-6-inspection-testing.yaml'));
+      expect(file.readAsStringSync(), contains('further:'));
+    });
+
+    testWidgets('the type can be changed to website', (tester) async {
+      final repo = await pumpAuthor(tester);
+      await openQuestion(tester, part4, disconnection);
+      await tapVisible(tester, find.byKey(const Key('link-type-0-website')));
+      await autosave(tester);
+      expect((await part4Questions(tester, repo)).first.further.first.type, 'website');
+    });
+
+    testWidgets('an http address shows the problem and is not saved', (tester) async {
+      final repo = await pumpAuthor(tester);
+      await openQuestion(tester, part6, 'Which test comes first on a new installation?');
+      await tapVisible(tester, find.text('Add link'));
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('link-title-0')), 'Old site');
+      await tester.enterText(find.byKey(const Key('link-url-0')), 'http://example.com');
+      await autosave(tester);
+      expect(find.text('Link 1: address must start with https:// and have no user name or password'), findsOneWidget);
+      expect((await part6Questions(tester, repo)).first.further, isEmpty);
+    });
+
+    testWidgets('links are shown, moved and removed', (tester) async {
+      final repo = await pumpAuthor(tester);
+      await openQuestion(tester, part4, disconnection);
+      expect(find.text('Disconnection times explained'), findsWidgets);
+      await tapVisible(tester, find.byKey(const Key('link-up-1')));
+      await autosave(tester);
+      expect((await part4Questions(tester, repo)).first.further.map((l) => l.type), ['website', 'video']);
+      await tapVisible(tester, find.byKey(const Key('remove-link-0')));
+      await autosave(tester);
+      expect((await part4Questions(tester, repo)).first.further.map((l) => l.type), ['video']);
+    });
+
+    testWidgets('the phone preview shows further learning after answering', (tester) async {
+      await pumpAuthor(tester);
+      await openQuestion(tester, part4, disconnection);
+      await tester.tap(find.text('Wrong'));
+      await settle(tester, rounds: 60);
+      // The preview is a phone-sized list: scroll it down to the answer box.
+      final preview = find.byType(ListView).last;
+      await tester.dragUntilVisible(find.text('Further learning (2)'), preview, const Offset(0, -200));
+      expect(find.text('Further learning (2)'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2)); // let the scrollbar fade
+    });
+  });
+
   testWidgets('papers sharing an id in a hand-edited tests.yaml still open', (tester) async {
     tester.view.physicalSize = const Size(1500, 950);
     tester.view.devicePixelRatio = 1;
