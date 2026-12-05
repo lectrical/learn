@@ -22,6 +22,7 @@ updates:
     directories:
       - /
       - /packages/bank_format
+      - /packages/reference_books
     schedule:
       interval: monthly
     cooldown:
