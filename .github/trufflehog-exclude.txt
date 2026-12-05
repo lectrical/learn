@@ -1,0 +1,2 @@
+^test/core/links_test\.dart$
+^packages/bank_format/test/validator_test\.dart$

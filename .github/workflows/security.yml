@@ -73,10 +73,17 @@ jobs:
 
       # Only tokens that are live (or can't be checked) fail the run: the tests
       # hold made-up tokens on purpose.
+      #
+      # trufflehog-exclude.txt lists files it skips (one pattern per line, no
+      # comments). Keep it short: everything else is scanned. Two tests hold
+      # made-up web addresses with a user name and password in them, to prove
+      # such links are refused. Their made-up site can't be checked, so they
+      # count as "unknown", and the weekly scan reads the whole history, so
+      # changing their text wouldn't be enough.
       - uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
         with:
           version: 3.100.1
-          extra_args: --results=verified,unknown
+          extra_args: --results=verified,unknown --exclude-paths=.github/trufflehog-exclude.txt
 
   packages:
     name: Known holes in packages (OSV-Scanner)
