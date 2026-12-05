@@ -1,11 +1,13 @@
 /// Reads scanned reference books into checked text, then splits it into regulations.
 library;
 
+export 'src/amendment.dart';
 export 'src/combine.dart';
 export 'src/copies.dart';
 export 'src/markers.dart';
 export 'src/numbers.dart';
 export 'src/page_map.dart';
 export 'src/reg_number.dart';
+export 'src/render.dart';
 export 'src/report.dart';
 export 'src/split.dart';

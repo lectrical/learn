@@ -15,6 +15,8 @@ Build plan: `docs/superpowers/plans/2026-11-29-lectrical-learn-v1.md`
 
 ```
 packages/bank_format/   pure Dart: bank models, YAML parsing, validation, writer, CLI
+packages/reference_books/  pure Dart: reading scanned reference books (BS 7671) into
+                        checked text, then regulations; OCR tools and helper briefs in tool/
 lib/core/               app shell: themes, router, settings, home screen
 lib/core/widgets/       shared forui building blocks (page, cards, dialogs, menus)
 lib/modules/            learning modules (one folder each) + registry.dart
@@ -57,6 +59,9 @@ question ids) in `lib/modules/mcq/tags/`; the Practise screen treats them all th
 - Run on the connected phone: `flutter run`
 - App tests: `flutter test`
 - Bank format tests: `cd packages/bank_format; dart test`
+- Reference books tests: `cd packages/reference_books; dart test`
+- Reference books, from `packages/reference_books` (see `tool/README.md` for the OCR first):
+  `dart run reference_books:combine`, `compare_numbers`, `report`, then `index_book`
 - Regenerate the database code: `dart run build_runner build --delete-conflicting-outputs`
 - Release APK: `flutter build apk --release`
 
@@ -94,6 +99,9 @@ third-party step to a full commit with its version in a comment; Dependabot keep
 - Material is only plumbing (`MaterialApp`, and packages that need it). Import it from
   `package:material_ui/material_ui.dart`, never `package:flutter/material.dart` (deprecated since Flutter 3.47).
 - Write a failing test first, then the code.
+- Reference books (BS 7671 PDFs) and everything made from them (page pictures, OCR text,
+  checked pages, `.regs`) stay in `reference-materials/` and are never committed: they're
+  copyrighted. Tests use made-up text. Questions follow the checked text, in our own words.
 - Errors the app doesn't handle are kept by `ErrorLog` (`lib/core/error_log.dart`) and shown in
   Settings → Error log. Nothing is sent anywhere; don't add a crash-reporting service.
 - Use only plugins that support Android, iOS and Windows, or keep a Windows-only
