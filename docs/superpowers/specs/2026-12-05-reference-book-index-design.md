@@ -1,89 +1,105 @@
-# Reference book, reg by reg — design
+# Reference book: layered reading, then reg by reg — design
 
-**Why:** questions are written from BS 7671, which we only have as scanned PDFs. They
-have been turned into plain text page by page (Windows OCR, Tesseract, and the PDF's own
-text layer where it has one). Finding a regulation in that text means hunting through
-pages and three copies. Splitting the book into regulations once makes every later tool
-(a command-line search, an MCP server, me drafting questions) a simple lookup.
+**Why:** questions are written from BS 7671, and a wrong number in a question teaches a
+learner the wrong thing. We only have the book as scans, so the text has to be made as
+accurate as possible before anything is built on it. The owner asked for a layered
+approach: several OCR tools, the outputs compared, proof-read, and combined. Once the
+text is right, it is split into regulations so that tools (and I) can look up any
+regulation in one step.
 
-## Goals
+## The sources
 
-- Every regulation as its own entry: number, heading line, text, page(s).
-- An index of every regulation, table, figure and appendix with its page(s), so
-  "where is Fig 702.1?" or "what page is 411.3.2.2 on?" is one lookup.
-- Readable by people in an editor, searchable with plain text search, loadable by tools.
-- Repeatable for another book or a later amendment: one command.
+| File | What it is | Role |
+|---|---|---|
+| `BS 7671 2018 + 2022.pdf` (copy B) | 613 scanned pages at 150 ppi, plus an OCR text layer iLovePDF added on 380 pages | **Main copy**: the text is read from its pages |
+| `BS 7671 2018 amd 2.pdf` (copy A) | The same edition, 609 pages, scanned much more coarsely (41 ppi) | **Cross-check**: a separate scan, so its OCR mistakes are different ones |
+| `bs 7671 2018 amendment 3 2024.pdf` (A3) | 10 pages of real digital text (made in InDesign) | **Exact**: two new definitions in Part 2 and new regulation 530.3.201 |
 
-## Non-goals and anti-goals
+Measured on the 380 pages that have all three copies of copy B: words not in a British
+dictionary were 0.51% for the text layer, 0.86% for Windows OCR, 1.28% for Tesseract. A
+dictionary can't catch a misread digit, and numbers matter most, so numbers get the
+most checking.
 
-- No rebuilding tables. They come out of OCR one cell per line; a table is listed by
-  number, title and page, and read from the page picture.
-- No cutting figures out of pages. Each page is ~60 picture strips, so a figure can't be
-  lifted out cleanly. Figures are listed by number, title and page, and the page is
-  rendered as a picture when needed.
-- No figure descriptions yet (a possible later step: a line on each figure in my own words).
-- **Never commit the book or anything taken from it.** BS 7671 is copyrighted. The output
-  goes in the git-ignored `reference-materials/` folder. Test fixtures use made-up text.
-  No figure from the book ever goes into the public question-banks repo; a question that
-  needs a diagram gets our own drawing.
+## The layers
+
+1. **Read every page with every tool.** Copy B: its text layer, Windows OCR and
+   Tesseract. Copy A: Windows OCR and Tesseract. A3: its digital text only, since it is
+   exact. Every copy is saved as UTF-8, one file per page. Sideways pages are turned
+   upright first.
+   - The Windows OCR copies made so far damaged `°`, `Ω` and curly quotes because of the
+     console's code page. They are redone with a script that writes UTF-8 itself.
+2. **Line up the two scans.** Copy A's pages are matched to copy B's pages by the reg
+   numbers and words they share (they drift by up to about 4 pages), giving a page map.
+3. **Compare and combine.** For each page of copy B, the five readings are lined up word
+   by word. Where they agree, that's the text. Where they differ, the reading most of
+   them share wins, with ties going to the text layer, then Windows, then Tesseract,
+   then copy A. Every place they differ goes on the page's **doubt list**, and numbers
+   are marked separately.
+4. **Proof-read against the scan.** For every page, a helper looks at copy B's page
+   picture next to the combined text and its doubt list, and writes the corrected page
+   in Markdown:
+   - The text exactly as printed: no fixing the book's wording, no summarising.
+   - **Tables rebuilt as Markdown tables**, cell by cell.
+   - Figures kept as a marker line, for example `[Figure: Fig 702.1 — title, page 256]`,
+     plus the figure's own labels if it has readable text.
+5. **Check the numbers twice.** Every table and every line with a number is read a
+   second time by a different helper, which doesn't see the first one's result. Where
+   the two disagree, I look at the page and decide, and note it in the report.
+6. **Apply amendment 3.** The two new definitions go into Part 2 and regulation
+   530.3.201 into Chapter 53, each marked `(A3:2024)`, so the text is the current
+   BS 7671:2018+A2:2022+A3:2024. (My call: questions should follow the current
+   regulations.)
+7. **Split into regulations** (as designed before): one Markdown file per chapter (per
+   section for Part 7), `part-2-definitions.md`, and `index.json` listing every
+   regulation, table, figure and appendix with its page(s).
 
 ## Output
 
-For a book named `BS 7671 2018 + 2022`, the folder
-`reference-materials/BS 7671 2018 + 2022.regs/` holds:
+All of it in the git-ignored `reference-materials/`:
 
-- One Markdown file per chapter for Parts 1–6 (`41.md` holds every 41x reg) and one per
-  section for Part 7 (`701.md`):
+- `<book>.textlayer/`, `.text/`, `.tesseract/`: the raw readings (layer 1).
+- `BS 7671.checked/page-NNN.md`: the proof-read pages, numbered by copy B's pages.
+- `BS 7671.checked/report.md`: one row per page giving which readings it had, how many
+  doubts, whether it was proof-read, and how many numbers were checked twice and
+  disagreed.
+- `BS 7671.regs/`: the chapter files and `index.json` (layer 7).
 
-  ```
-  # Chapter 41
+## How it's done
 
-  ## 411.3.2.2 <rest of the heading line>  (page 65)
-  <text of the regulation>
-  ```
+- **Code** (Dart, in a new package `packages/reference_books/`, with tests on made-up
+  text): reading the copies, the page map, the word-by-word comparison and doubt lists,
+  applying A3, the split, the report, and the `index_book` command. The OCR scripts
+  (Windows OCR, turning pages, the Tesseract Dockerfile) are committed in its `tool/`
+  folder.
+- **Proof-reading and the second number check** are done by Claude helpers working in
+  batches of pages, run by me. Each writes its pages' files; nothing is sent anywhere
+  else. (My call: the helpers run on Sonnet, which reads scans well and costs less. I
+  settle every disagreement myself.)
+- **A trial first:** five varied pages (prose, a big table, a sideways table, a figure,
+  definitions) go through every layer. That shows the accuracy and the real cost before
+  the whole book is done. Rough guess for the whole book: 4–5 million tokens over a few
+  hours.
 
-- `part-2-definitions.md`: the text of the definitions pages, under `## Page N` headings
-  (definitions aren't numbered, so they aren't split).
-- `index.json`: `regs` (number → title, pages, file), `tables` and `figures`
-  (e.g. "Table 41.1" → title, pages), `appendices` ("Appendix 4" → pages), and how many
-  pages came from each text copy.
+## Non-goals and anti-goals
 
-Page numbers are the PDF's page numbers (what `pdftoppm -f N` uses), not the printed ones.
-
-## How the text is chosen and split
-
-- **Per page, one copy:** the PDF's text layer if the page has one, else Windows OCR,
-  else Tesseract (if Windows gave next to nothing).
-- **A regulation starts** at a line beginning with a reg number (`411.3.2.2`,
-  `701.411.3.3`, `722.531.3.101`) and runs to the next one, across pages if need be.
-- **Stray matches are dropped by order.** Real reg headings run in increasing order
-  through the book; a reg number that starts a line inside body text, the contents or
-  the index breaks that order. The split keeps the longest run of reg numbers in
-  increasing order (compared number by number, so 411.3.2.10 comes after 411.3.2.9) and
-  treats the rest as ordinary text.
-- **Tables and figures:** lines beginning `TABLE`/`Table` or `Fig`/`Figure` with a number;
-  the rest of the line is the title; repeats (continued tables) add pages.
-- **Appendices:** lines beginning `APPENDIX n` mark where each starts.
+- No cutting figures out of pages. A figure is a marker plus its page, and the page is
+  rendered when needed.
+- No rewording, tidying or "correcting" the book itself. If the book has a typo, the
+  text keeps it.
+- **Never commit the book or anything taken from it.** BS 7671 is copyrighted. All the
+  output stays in `reference-materials/`. Test fixtures use made-up text. No figure or
+  table from the book goes into the public question-banks repo.
 
 ## Approaches
 
-1. **Markdown per chapter + `index.json` (chosen).** People can read it, plain search
-   works on it, tools load the index.
-2. A SQLite search database: faster search, but not readable in an editor, and a new
-   dependency.
-3. One large JSON file: fine for tools, awkward for people and for search.
-
-## Where the code lives
-
-- A new pure Dart package, `packages/reference_books/`, with `bin/index_book.dart`:
-  `dart run reference_books:index_book <reference-materials folder> "<book name>"`.
-  It reads `<book>.textlayer/`, `<book>.text/` and `<book>.tesseract/`, and writes
-  `<book>.regs/`.
-- The OCR steps already used are committed beside it in `tool/` so they can be run again:
-  the Windows OCR script, the page-turning script for sideways pages, and the Dockerfile
-  that builds Tesseract from Debian's packages.
-- Its tests run in CI like `bank_format`'s.
+1. **Layered: OCR, compare, proof-read, check numbers twice (chosen).** Accurate, and
+   the doubt lists point the proof-reading at the places most likely to be wrong.
+2. Voting between OCR copies only: cheap, but can't fix a digit that every tool
+   misreads, and leaves tables broken.
+3. Proof-reading straight from the scans with no OCR comparison: loses the doubt lists,
+   so mistakes are easier to miss, and every page costs more.
 
 ## Left to the builder
 
-Exact regex details, how `index.json` is pretty-printed, and the command's messages.
+Exact matching and voting details, the report's layout, batch sizes for the helpers,
+and the command's messages.
