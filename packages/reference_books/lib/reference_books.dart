@@ -3,5 +3,7 @@ library;
 
 export 'src/combine.dart';
 export 'src/copies.dart';
+export 'src/numbers.dart';
 export 'src/page_map.dart';
 export 'src/reg_number.dart';
+export 'src/report.dart';

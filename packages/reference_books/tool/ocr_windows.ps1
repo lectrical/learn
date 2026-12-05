@@ -8,9 +8,9 @@
 #     -Pdf "<book>.pdf" -Out "<book>.text" -Poppler "<folder holding pdftoppm.exe>" [-Dpi 150]
 #
 # Pages that already have a non-empty file are skipped, so a stopped run can be started
-# again. A page that gives fewer than 10 words is turned a quarter clockwise and read
-# again, because big tables are printed sideways; the better reading is kept and the
-# page is listed in <Out>\turned.txt.
+# again. A page that gives fewer than 50 words (-TurnBelow) is turned a quarter clockwise
+# and read again, because big tables and some figures are printed sideways; the reading
+# with more words is kept, and a turned page is listed in <Out>\turned.txt.
 #
 # The text is written by the script itself, never through the console, so characters
 # such as the degree sign and ohm sign survive.
@@ -20,7 +20,8 @@ param(
   [Parameter(Mandatory = $true)][string]$Poppler,
   [int]$Dpi = 150,
   [int]$From = 1,
-  [int]$To = 0
+  [int]$To = 0,
+  [int]$TurnBelow = 50
 )
 $ErrorActionPreference = 'Stop'
 
@@ -96,13 +97,14 @@ try {
     $picture = Join-Path $work "$name.png"
     & $pdftoppm -f $page -l $page -r $Dpi -png -singlefile $Pdf (Join-Path $work $name)
     $lines = Read-Picture $picture
-    if ((Measure-Words $lines) -lt 10) {
+    if ((Measure-Words $lines) -lt $TurnBelow) {
       $turnedPicture = Join-Path $work "$name-turned.png"
       Save-Turned $picture $turnedPicture
       $turnedLines = Read-Picture $turnedPicture
       if ((Measure-Words $turnedLines) -gt (Measure-Words $lines)) {
         $lines = $turnedLines
-        [IO.File]::AppendAllText($turnedList, "$page`n", $utf8)
+        $listed = (Test-Path $turnedList) -and ((Get-Content $turnedList) -contains "$page")
+        if (-not $listed) { [IO.File]::AppendAllText($turnedList, "$page`n", $utf8) }
         $turned++
       }
       Remove-Item $turnedPicture

@@ -1,0 +1,48 @@
+// Comparing the numbers in two separate transcriptions of the same page.
+import 'combine.dart';
+
+/// A number that one transcription has and the other doesn't, or has differently.
+class NumberMismatch {
+  /// What the first transcription says, or '' when it has nothing there.
+  final String first;
+
+  /// What the second transcription says, or '' when it has nothing there.
+  final String second;
+
+  /// The line the number is on, from the first transcription if it has one.
+  final String context;
+
+  const NumberMismatch(this.first, this.second, this.context);
+}
+
+final _number = RegExp(r'\d+(?:[.,]\d+)*');
+
+/// Every number in [text], in order, with the line it is on.
+List<(String, String)> _numbers(String text) => [
+  for (final line in text.split('\n'))
+    for (final match in _number.allMatches(line)) (match[0]!, line.trim()),
+];
+
+/// Lines up the numbers of two transcriptions in order and returns every one that
+/// doesn't agree: different on both sides, or on one side only. Words are ignored.
+List<NumberMismatch> compareNumbers(String first, String second) {
+  final left = _numbers(first);
+  final right = _numbers(second);
+  final align = alignTokens([for (final (n, _) in left) n], [for (final (n, _) in right) n]);
+
+  final mismatches = <NumberMismatch>[];
+  final used = <int>{};
+  for (var i = 0; i < left.length; i++) {
+    final j = align[i];
+    if (j != null) used.add(j);
+    if (j == null) {
+      mismatches.add(NumberMismatch(left[i].$1, '', left[i].$2));
+    } else if (right[j].$1 != left[i].$1) {
+      mismatches.add(NumberMismatch(left[i].$1, right[j].$1, left[i].$2));
+    }
+  }
+  for (var j = 0; j < right.length; j++) {
+    if (!used.contains(j)) mismatches.add(NumberMismatch('', right[j].$1, right[j].$2));
+  }
+  return mismatches;
+}
