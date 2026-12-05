@@ -2,4 +2,5 @@
 library;
 
 export 'src/copies.dart';
+export 'src/page_map.dart';
 export 'src/reg_number.dart';
