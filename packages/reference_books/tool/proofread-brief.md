@@ -38,6 +38,7 @@ Then the page, **exactly as printed**:
   left to bottom right. One label per line, never a summary or a list.
 - Symbols as printed: `°C`, `Ω`, `mΩ`, `µF`, `≤`, `≥`, `×`, `√`, `Iₙ`-style subscripts
   written plainly as `In`, `Ia`, `Zs`, `Uo` (a small letter o, not a zero), `IΔn`.
+- A printed symbol with no words (the Class II square, the earth sign): `[symbol: what it is]`.
 - Leave out the running header and footer lines and the page number.
 - Anything you truly can't read: `[unclear: best guess]`.
 

@@ -3,8 +3,9 @@
 //   dart run reference_books:index_book <folder> "<name>" [--amendment "<book>"] [--label A3:2024]
 //
 // Reads the proof-read pages in <folder>/<name>.checked and, if given, an amendment's
-// text layer in <folder>/<book>.textlayer. Writes <folder>/<name>.regs: one Markdown file
-// per chapter (per section for Part 7), part-2-definitions.md and index.json. Old *.md
+// text layer in <folder>/<book>.textlayer. Pages the scan repeats are left out.
+// Writes <folder>/<name>.regs: one Markdown file per chapter (per section for Part 7),
+// part-2-definitions.md and index.json. Old *.md
 // files and index.json there are removed first; nothing else is touched.
 // Exits with 64 when used wrongly and 1 when there is nothing to read.
 import 'dart:io';
@@ -37,7 +38,7 @@ void main(List<String> arguments) {
   final [folder, name] = args.rest;
 
   final checkedDir = p.join(folder, '$name.checked');
-  final pages = readCopy(checkedDir, extension: '.md').map(
+  final pages = dropRepeatedPages(readCopy(checkedDir, extension: '.md')).map(
     (page, lines) => MapEntry(page, lines.where((l) => !_comment.hasMatch(l.trim())).toList()),
   );
   if (pages.isEmpty) {

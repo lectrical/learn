@@ -9,5 +9,6 @@ export 'src/numbers.dart';
 export 'src/page_map.dart';
 export 'src/reg_number.dart';
 export 'src/render.dart';
+export 'src/repeated_pages.dart';
 export 'src/report.dart';
 export 'src/split.dart';

@@ -26,6 +26,7 @@ In page order, top to bottom:
   regulation numbers, values, units, dates, references like `Table 41.1` or
   `Regulation 411.3.2`. Join a paragraph's wrapped lines when a number would otherwise
   be split.
+- A printed symbol with no words (the Class II square, the earth sign): `[symbol: what it is]`.
 - Leave out the running header, footer and the page number.
 
 Copy each number exactly as printed: keep decimal points, commas, minus signs,

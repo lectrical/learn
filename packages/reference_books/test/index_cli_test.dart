@@ -54,6 +54,18 @@ void main() {
     expect(File(p.join(out.path, '41.md')).existsSync(), isTrue);
   });
 
+  test('leaves out a page the scan repeats', () async {
+    final repeat = '<!-- page 3, printed page 1 -->\n411.1 First\ntext again';
+    writePage(p.join(folder, 'Book.checked'), 3, repeat, extension: '.md');
+
+    final r = await indexBook([folder, 'Book']);
+
+    expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
+    final chapter = File(p.join(folder, 'Book.regs', '41.md')).readAsStringSync();
+    expect(chapter, isNot(contains('text again')));
+    expect(chapter, contains('## 411.1 First  (page 1)\n'));
+  });
+
   test('says how to use it', () async {
     expect((await indexBook([])).exitCode, 64);
   });
