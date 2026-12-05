@@ -81,7 +81,8 @@ String renderReport(List<PageStatus> pages) {
   String yes(bool value) => value ? 'yes' : 'no';
   final withMismatches = pages.where((s) => s.mismatches > 0);
   final totals = '${pages.length} page(s): '
-      '${pages.fold(0, (n, s) => n + s.doubts)} doubt(s), ${pages.fold(0, (n, s) => n + s.numberDoubts)} about numbers; '
+      '${pages.fold(0, (n, s) => n + s.doubts)} doubt(s), '
+      '${pages.fold(0, (n, s) => n + s.numberDoubts)} about numbers; '
       '${pages.where((s) => s.proofRead).length} proof-read; '
       '${pages.where((s) => s.numbersChecked).length} with numbers checked; '
       '${pages.fold(0, (n, s) => n + s.mismatches)} mismatch(es) on ${withMismatches.length} page(s); '

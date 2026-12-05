@@ -27,7 +27,7 @@ Then the page, **exactly as printed**:
   hyphen that only splits a word at a line end; keep real hyphens.
 - Headings on their own line, as printed (keep capitals).
 - A regulation's number starts the line of its first paragraph, as printed:
-  `411.3.2.2 Maximum disconnection times …`. A heading-only regulation gets its own line.
+  `411.3.2.2 <the paragraph's words> …`. A heading-only regulation gets its own line.
 - List items one per line, with their marker as printed: `(i)`, `(a)`, `•`, `–`.
 - Notes as printed: `NOTE:` or `NOTE 1:` starting the line.
 - Tables as Markdown tables, cell by cell, under their caption line (`TABLE 41.1 – …`).
