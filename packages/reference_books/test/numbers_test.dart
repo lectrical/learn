@@ -26,6 +26,12 @@ void main() {
     expect(compareNumbers('Table 41.1 gives 0.4 s', 'TABLE 41.1\n| 0.4 |'), isEmpty);
   });
 
+  test('ignores comment lines, such as the page heading', () {
+    final mismatches = compareNumbers('<!-- page 65, printed page 64 -->\nRated 32 A', '<!-- page 65 -->\nRated 32 A');
+
+    expect(mismatches, isEmpty);
+  });
+
   test('reads 1,000 and 0.4 as single numbers', () {
     final mismatches = compareNumbers('1,000 and 0.4', '1,000 and 0.5');
 

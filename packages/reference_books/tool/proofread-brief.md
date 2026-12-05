@@ -34,9 +34,10 @@ Then the page, **exactly as printed**:
   Merged or multi-level headings: repeat or combine the header text so every column is
   named; never drop a cell. A blank cell stays blank. Footnote markers stay where printed.
 - Figures become `[Figure: <number> — <title>]` on their own line, then one line per
-  readable label in the drawing, as `- label`.
+  readable label in the drawing, as `- label`, exactly as printed, reading from top
+  left to bottom right. One label per line, never a summary or a list.
 - Symbols as printed: `°C`, `Ω`, `mΩ`, `µF`, `≤`, `≥`, `×`, `√`, `Iₙ`-style subscripts
-  written plainly as `In`, `Ia`, `Zs`, `Uo`, `IΔn`.
+  written plainly as `In`, `Ia`, `Zs`, `Uo` (a small letter o, not a zero), `IΔn`.
 - Leave out the running header and footer lines and the page number.
 - Anything you truly can't read: `[unclear: best guess]`.
 

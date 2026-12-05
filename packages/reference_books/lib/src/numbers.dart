@@ -16,11 +16,13 @@ class NumberMismatch {
 }
 
 final _number = RegExp(r'\d+(?:[.,]\d+)*');
+final _comment = RegExp(r'^<!--.*-->$');
 
-/// Every number in [text], in order, with the line it is on.
+/// Every number in [text], in order, with the line it is on. Comment lines are skipped.
 List<(String, String)> _numbers(String text) => [
   for (final line in text.split('\n'))
-    for (final match in _number.allMatches(line)) (match[0]!, line.trim()),
+    if (!_comment.hasMatch(line.trim()))
+      for (final match in _number.allMatches(line)) (match[0]!, line.trim()),
 ];
 
 /// Lines up the numbers of two transcriptions in order and returns every one that
