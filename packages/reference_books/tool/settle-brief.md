@@ -40,6 +40,8 @@ For each page number you're given:
   write the digits that are plainly meant where the print has a letter standing in for a
   digit: `I` or `l` for 1, `O` for 0. Note each one as a printed slip. Example (made up):
   printed `Regulation 4I2.l`, written `Regulation 412.1`.
+- A unit after a number is written as meant too: an ohm sign printed `Q`, `£2` or `Cl`
+  is written `Ω` (`50 kΩ`). Note each one as a printed slip.
 - If you can't tell from the picture, write `[unclear: best guess]` and say so in the note.
 - `Uo` has a small letter o, not a zero. Subscripts are written plainly (`Ia`, `Zs`).
 
