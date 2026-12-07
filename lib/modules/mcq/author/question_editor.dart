@@ -18,6 +18,7 @@ import '../../../core/widgets/dialogs.dart';
 import '../learn/mcq_providers.dart';
 import '../learn/widgets/panels.dart';
 import 'author_controller.dart';
+import 'regulation_panel.dart';
 import 'bank_editor.dart';
 import 'image_import.dart';
 import 'phone_preview.dart';
@@ -463,6 +464,8 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                         ),
                       const SizedBox(height: 12),
                       FTextField(control: _field(_reference), label: const Text('Reference (e.g. Reg 411.3.2)')),
+                      const SizedBox(height: 8),
+                      RegulationPanel(reference: _reference.text),
                       const SizedBox(height: 12),
                       Text('Further learning (videos and websites, shown after the explanation)', style: label),
                       for (var i = 0; i < _links.length; i++) _linkRow(i),
