@@ -27,14 +27,14 @@ For each target in your batch, either one question or one skip.
 `<section>` is the target's `section`:
 
 ```yaml
-  - question: Which device must protect a socket-outlet rated up to 32 A for ordinary users?
+  - question: What is the largest rated residual operating current of the RCD giving additional protection to a 32 A socket-outlet for ordinary persons?
     answers:
-      - text: An RCD with a rated residual operating current not exceeding 30 mA
+      - text: 30 mA
         correct: true
-      - An RCD with a rated residual operating current of 100 mA
-      - A Type C circuit-breaker alone
-      - A BS 3036 semi-enclosed fuse
-    hint: Think about the additional protection the book asks for on sockets.
+      - 100 mA
+      - 300 mA
+      - 10 mA
+    hint: Look in Chapter 41, where additional protection for socket-outlets is set out.
     explanation: |
       ...why the right answer is right, and why a tempting wrong one is wrong...
     reference: BS 7671 Reg 411.3.3
@@ -54,13 +54,51 @@ For each target in your batch, either one question or one skip.
 - Ask about what the target actually requires: a value, a limit, a condition, who or what
   it applies to. Follow the checked text, which is the only source. Don't add facts from
   memory or from other editions.
+
+### Write like the City & Guilds 2382 paper, for good book use
+
+The exam is open book: it rewards finding the right regulation and reading it carefully. Every
+question should send the learner to the book, and none should be answerable by spotting which
+option looks right.
+
+- **A short question**, one sentence where possible: "Which of these…", "What is the maximum…",
+  "In which system of earthing…".
+- **Four answers of the same kind**: four values, four installations, four kinds of current,
+  four earthing systems, four persons. Keep them short and alike in length and wording.
+- **Every wrong answer is a believable mistake** someone who skimmed the book might make: the
+  value from the next row or column of the table, a neighbouring regulation's requirement, a
+  term that is close but defined differently, the condition that applies elsewhere.
+- **No giveaways.** No "only", "always", "never", "whatever the cost" or "without exception" in
+  wrong answers, no silly options, and the right answer is not the longest or most careful one.
+  If the right answer needs a qualifier, give the wrong ones similar qualifiers.
+- **The hint says where to look** (the chapter, table or kind of regulation), not what it says.
+
+For example, rather than
+
+```
+What must the design take into account about where the installation will be used?
+  ✓ The environmental conditions it will be exposed to
+  ✗ The age of the building only
+```
+
+ask something the learner must look up, with four answers of the same kind:
+
+```
+Which of these is a supply characteristic the designer must find out for the design?
+  ✓ The external earth fault loop impedance
+  ✗ The maximum demand of the largest final circuit
+  ✗ The number of final circuits
+  ✗ The size of the main protective bonding conductors
+```
 - **Your own words, always.** Never copy a run of words from the checked text into the
   question, answers, hint or explanation. Short fixed terms (`protective conductor`, `30 mA`)
   are fine; a sentence or half a sentence is not. The owner runs a check that rejects any run
   of 8 or more words that matches the book.
 
 **A skip** is for a target there is no fair question on: a pure cross-reference ("see
-Section 710"), a scope line repeated elsewhere, or text too unclear to ask about. Add it to
+Section 710", or one that only names where a subject is covered), a scope line repeated
+elsewhere, or text too unclear to ask about. Don't turn a cross-reference into a "which
+Section covers…" question; the regulations it points to get their own questions. Add it to
 `BS 7671.skipped.json` in the reference folder: one JSON object, target id → a short reason.
 Create the file if it isn't there, and keep the entries already in it.
 
@@ -83,6 +121,7 @@ question's `id`, meaning and correct answer.
 - Don't change or remove other questions, their ids, or any file other than the section
   files and `BS 7671.skipped.json`.
 - Don't run git commands. The owner commits.
+- Don't change a file's line endings: the bank's files use LF, never CRLF.
 - Don't print or quote the checked text in your reply.
 
 ## Your reply
