@@ -1,7 +1,7 @@
 // Finding where parts and appendices start, and the captions of tables and figures.
 
 final _part = RegExp(r'^PART\s*(\d+)(?:\s*$|\s+[-–—])');
-final _appendix = RegExp(r'^APPENDIX\s*(\d+)');
+final _appendix = RegExp(r'^#*\s*APPENDIX\s*(\d+)\s*(?:$|[(.\-–—]|[A-Z]{2,}\b)');
 final _table = RegExp(r'^(?:TABLE|Table)\s*([0-9]+[A-Z0-9]*(?:\.[0-9A-Z]+)*)(.*)$');
 final _figure = RegExp(r'^(?:\[Figure:\s*)?(?:Fig\.?|Figure)\s*([0-9]+[A-Z0-9]*(?:\.[0-9A-Z]+)*)(.*)$');
 final _separator = RegExp(r'^\s*[-–—:.]');
@@ -26,23 +26,38 @@ Map<int, int> findParts(Map<int, List<String>> pages) {
   return parts;
 }
 
-/// `Appendix 4` → its pages: from the first page with a line starting `APPENDIX 4` to the
-/// page before the next appendix starts, or to [pageCount] for the last one.
-Map<String, List<int>> findAppendices(Map<int, List<String>> pages, int pageCount) {
-  final starts = <int, int>{}; // appendix number → first page
-  for (final page in _sorted(pages.keys)) {
-    for (final line in pages[page]!) {
+/// `Appendix 4` → its pages, in book [order]: from the first page (after the contents) with
+/// an `APPENDIX 4` heading to the page before the next appendix starts, or to the end of
+/// [order] for the last one. A heading is `APPENDIX 4` alone or followed by `(`, `.`, a dash
+/// or a word in capitals (`NOT USED`); a sentence that starts with it doesn't count.
+Map<String, List<int>> findAppendices(Map<int, List<String>> pages, List<int> order) {
+  final starts = <int, int>{}; // appendix number → its place in order
+  for (var i = 0; i < order.length; i++) {
+    if (order[i] < firstBodyPage) continue;
+    for (final line in pages[order[i]] ?? const <String>[]) {
       final match = _appendix.firstMatch(line.trim());
-      if (match != null) starts.putIfAbsent(int.parse(match.group(1)!), () => page);
+      if (match != null) starts.putIfAbsent(int.parse(match.group(1)!), () => i);
     }
   }
   final ordered = starts.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
-  final appendices = <String, List<int>>{};
-  for (var i = 0; i < ordered.length; i++) {
-    final last = i + 1 < ordered.length ? ordered[i + 1].value - 1 : pageCount;
-    appendices['Appendix ${ordered[i].key}'] = [for (var page = ordered[i].value; page <= last; page++) page];
+  return {
+    for (var i = 0; i < ordered.length; i++)
+      'Appendix ${ordered[i].key}': order.sublist(
+        ordered[i].value,
+        i + 1 < ordered.length ? ordered[i + 1].value : order.length,
+      ),
+  };
+}
+
+final _index = RegExp(r'^#*\s*INDEX$');
+
+/// The first page in book [order] (after the contents) headed `INDEX`, or null.
+int? findIndexPage(Map<int, List<String>> pages, List<int> order) {
+  for (final page in order) {
+    if (page < firstBodyPage) continue;
+    if ((pages[page] ?? const <String>[]).any((line) => _index.hasMatch(line.trim()))) return page;
   }
-  return appendices;
+  return null;
 }
 
 /// A table or figure: its number, its title, and every page a line starts with it.

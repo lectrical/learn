@@ -3,7 +3,8 @@
 //   dart run reference_books:index_book <folder> "<name>" [--amendment "<book>"] [--label A3:2024]
 //
 // Reads the proof-read pages in <folder>/<name>.checked and, if given, an amendment's
-// text layer in <folder>/<book>.textlayer. Pages the scan repeats are left out.
+// text layer in <folder>/<book>.textlayer. Pages the scan repeats are left out (and named),
+// pages are taken in printed-page order, and the index at the back is left out.
 // Writes <folder>/<name>.regs: one Markdown file per chapter (per section for Part 7),
 // part-2-definitions.md and index.json. Old *.md
 // files and index.json there are removed first; nothing else is touched.
@@ -38,18 +39,27 @@ void main(List<String> arguments) {
   final [folder, name] = args.rest;
 
   final checkedDir = p.join(folder, '$name.checked');
-  final pages = dropRepeatedPages(readCopy(checkedDir, extension: '.md')).map(
-    (page, lines) => MapEntry(page, lines.where((l) => !_comment.hasMatch(l.trim())).toList()),
-  );
-  if (pages.isEmpty) {
+  final copy = readCopy(checkedDir, extension: '.md');
+  if (copy.isEmpty) {
     stderr.writeln('No checked pages in $checkedDir');
     exitCode = 1;
     return;
   }
-  final pageCount = pages.keys.reduce((a, b) => a > b ? a : b);
+  repeatedPages(copy).forEach((page, earlier) => stdout.writeln('left out page $page: it repeats page $earlier'));
+  final kept = dropRepeatedPages(copy);
+  final order = bookOrder(kept);
+  final allPages = kept.map(
+    (page, lines) => MapEntry(page, lines.where((l) => !_comment.hasMatch(l.trim())).toList()),
+  );
+  final pageCount = allPages.keys.reduce((a, b) => a > b ? a : b);
+
+  // The index at the back names regulations too, so everything from it on is left out.
+  final indexPage = findIndexPage(allPages, order);
+  final body = indexPage == null ? order : order.sublist(0, order.indexOf(indexPage));
+  final pages = {for (final page in body) page: allPages[page]!};
 
   final parts = findParts(pages);
-  final appendices = findAppendices(pages, pageCount);
+  final appendices = findAppendices(pages, body);
   final stopPages = {...parts.values, ...appendices.values.map((pages) => pages.first)};
   var regs = splitRegulations(pages, stopPages: stopPages);
 

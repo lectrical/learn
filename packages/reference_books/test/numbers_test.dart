@@ -11,6 +11,24 @@ void main() {
     expect(mismatches.single.context, 'Limit 0.4 s at 230 V');
   });
 
+  test('finds a minus sign one side has lost', () {
+    final mismatches = compareNumbers('Down to −5 °C', 'Down to 5 °C');
+
+    expect(mismatches.single.first, '-5');
+    expect(mismatches.single.second, '5');
+  });
+
+  test('a minus sign written either way agrees, and a hyphen inside a number is not a sign', () {
+    expect(compareNumbers('at −5 °C', 'at -5 °C'), isEmpty);
+    expect(compareNumbers('BS EN 60000-3-4', 'BS EN 60000-3-4'), isEmpty);
+    expect(compareNumbers('BS EN 60000-3-4', 'BS EN 60000 3 4'), isEmpty);
+  });
+
+  test('reads superscript digits as plain digits', () {
+    expect(compareNumbers('2.5 mm²', '2.5 mm2'), isEmpty);
+    expect(compareNumbers('2.5 mm²', '2.5 mm3'), hasLength(1));
+  });
+
   test('finds a number only one side has', () {
     final onlyFirst = compareNumbers('| 1.5 | 16 | 20 |', '| 1.5 | 20 |');
     final onlySecond = compareNumbers('Rated 32 A', 'Rated 32 A\nNote 3');

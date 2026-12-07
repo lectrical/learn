@@ -113,7 +113,8 @@ List<String> _inPriority(Iterable<String> labels) {
 /// The base is the first reading in priority order with 20 or more words, or failing
 /// that the one with the most words. Its lines and word order are kept; each of its words
 /// is replaced by the word most readings agree on, ties going to the higher priority.
-/// Every word where the readings aren't all the same becomes a [Doubt].
+/// Every word where the readings aren't all the same becomes a [Doubt], and so does every
+/// number that some reading has no partner for.
 CombinedPage combinePage(Map<String, List<String>> readings) {
   final labels = _inPriority(readings.keys);
   final tokens = {for (final label in labels) label: readings[label]!.expand(_tokens).toList()};
@@ -138,6 +139,7 @@ CombinedPage combinePage(Map<String, List<String>> readings) {
       if (label != base) label: alignTokens(baseTokens, tokens[label]!),
   };
 
+  final readingsWithWords = labels.where((label) => tokens[label]!.isNotEmpty).length;
   final lines = <String>[];
   final doubts = <Doubt>[];
   var index = 0;
@@ -163,7 +165,10 @@ CombinedPage combinePage(Map<String, List<String>> readings) {
         if (counts[word]! > counts[chosen]!) chosen = word;
       }
       words.add(chosen);
-      if (counts.length > 1) {
+      // A number that some reading has no partner for is doubted too: on a table read in
+      // another order, that is where a misread hides.
+      final unmatchedNumber = _digit.hasMatch(baseTokens[index]) && said.length < readingsWithWords;
+      if (counts.length > 1 || unmatchedNumber) {
         doubts.add(Doubt(lines.length + 1, chosen, said, said.values.any(_digit.hasMatch)));
       }
       index++;

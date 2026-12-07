@@ -15,14 +15,25 @@ class NumberMismatch {
   const NumberMismatch(this.first, this.second, this.context);
 }
 
-final _number = RegExp(r'\d+(?:[.,]\d+)*');
+/// A number, with a minus sign when one stands just before it at the start of a line or
+/// after a space or bracket (so the hyphens in `60000-3-4` are not signs).
+final _number = RegExp(r'(?:(?<=^|[\s(])-)?\d+(?:[.,]\d+)*');
 final _comment = RegExp(r'^<!--.*-->$');
+
+/// Superscript and subscript digits and minus signs, and the minus sign `−`, as plain ones.
+const _plain = {
+  '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9',
+  '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9',
+  '⁻': '-', '₋': '-', '−': '-',
+};
+
+String _plainDigits(String line) => line.split('').map((c) => _plain[c] ?? c).join();
 
 /// Every number in [text], in order, with the line it is on. Comment lines are skipped.
 List<(String, String)> _numbers(String text) => [
   for (final line in text.split('\n'))
     if (!_comment.hasMatch(line.trim()))
-      for (final match in _number.allMatches(line)) (match[0]!, line.trim()),
+      for (final match in _number.allMatches(_plainDigits(line))) (match[0]!, line.trim()),
 ];
 
 /// Lines up the numbers of two transcriptions in order and returns every one that

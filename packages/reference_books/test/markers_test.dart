@@ -28,7 +28,7 @@ void main() {
         40: ['APPENDIX 1 (Normative)'],
         41: ['text'],
         43: ['APPENDIX 2 (Informative)'],
-      }, 45);
+      }, [40, 41, 42, 43, 44, 45]);
 
       expect(appendices, {
         'Appendix 1': [40, 41, 42],
@@ -40,9 +40,54 @@ void main() {
       final appendices = findAppendices({
         40: ['APPENDIX 4 (Informative)'],
         41: ['APPENDIX 4 (Informative)'],
-      }, 42);
+      }, [40, 41, 42]);
 
       expect(appendices, {'Appendix 4': [40, 41, 42]});
+    });
+
+    test('follows the book order when the scan has pages out of order', () {
+      final appendices = findAppendices({
+        50: ['APPENDIX 9'],
+        52: ['APPENDIX 11 (Informative)'],
+        53: ['APPENDIX 10 (Informative)'],
+      }, [50, 51, 53, 54, 52]);
+
+      expect(appendices, {
+        'Appendix 9': [50, 51],
+        'Appendix 10': [53, 54],
+        'Appendix 11': [52],
+      });
+    });
+
+    test('skips the contents and lines that only mention an appendix', () {
+      final appendices = findAppendices({
+        5: ['APPENDIX 1 Made-up standards', 'APPENDIX 2 Made-up list'],
+        20: ['APPENDIX 1 (Normative)'],
+        21: ['APPENDIX 2 gives the made-up list.'],
+        22: ['APPENDIX 2'],
+      }, [5, 20, 21, 22]);
+
+      expect(appendices, {
+        'Appendix 1': [20, 21],
+        'Appendix 2': [22],
+      });
+    });
+  });
+
+  group('findIndexPage', () {
+    test('finds the first INDEX heading after the contents', () {
+      final pages = {
+        5: ['INDEX'],
+        20: ['text'],
+        30: ['# INDEX', 'Made-up entry 411.1'],
+        31: ['INDEX'],
+      };
+
+      expect(findIndexPage(pages, [5, 20, 30, 31]), 30);
+    });
+
+    test('gives null when the book has no index', () {
+      expect(findIndexPage({20: ['text']}, [20]), isNull);
     });
   });
 

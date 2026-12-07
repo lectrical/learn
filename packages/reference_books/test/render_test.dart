@@ -32,7 +32,7 @@ void main() {
       files['41.md'],
       '# Chapter 41\n\n## 411.1 First  (page 1)\ntext one\n\n## 412.1  (pages 2–3)\ntext two\nmore\n',
     );
-    expect(files['53.md'], '# Chapter 53\n\n## 530.3.201  (page 4)  (A3:2024)\nnew\n');
+    expect(files['53.md'], '# Chapter 53\n\n## 530.3.201  (A3:2024, page 4 of the amendment)\nnew\n');
     expect(files['701.md'], startsWith('# Section 701\n\n## 701.1 Pools  (page 5)\n'));
   });
 

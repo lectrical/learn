@@ -35,10 +35,12 @@ void main() {
     expect(File(p.join(out, '41.md')).readAsStringSync(), isNot(contains('<!--')));
     expect(
       File(p.join(out, '53.md')).readAsStringSync(),
-      contains('## 530.3.201  (page 9)  (A3:2024)\nMade-up new text.\n'),
+      contains('## 530.3.201  (A3:2024, page 9 of the amendment)\nMade-up new text.\n'),
     );
     final index = jsonDecode(File(p.join(out, 'index.json')).readAsStringSync());
     expect(index['tables']['Table 41.1']['title'], 'Times');
+    expect(index['regs']['530.3.201']['pages'], isEmpty);
+    expect(index['regs']['530.3.201']['amendmentPages'], [9]);
   });
 
   test('a second run removes chapter files no longer made, and nothing else', () async {
@@ -55,15 +57,26 @@ void main() {
   });
 
   test('leaves out a page the scan repeats', () async {
-    final repeat = '<!-- page 3, printed page 1 -->\n411.1 First\ntext again';
+    final repeat = '<!-- page 3, printed page 1 -->\n411.1 First\ntext\nTABLE 41.1 – Times again';
     writePage(p.join(folder, 'Book.checked'), 3, repeat, extension: '.md');
 
     final r = await indexBook([folder, 'Book']);
 
     expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
     final chapter = File(p.join(folder, 'Book.regs', '41.md')).readAsStringSync();
-    expect(chapter, isNot(contains('text again')));
+    expect(chapter, isNot(contains('Times again')));
     expect(chapter, contains('## 411.1 First  (page 1)\n'));
+    expect(r.stdout, contains('left out page 3: it repeats page 1'));
+  });
+
+  test('stops at the index at the back of the book', () async {
+    final index = '<!-- page 16, printed page 16 -->\nINDEX\n412.9 Made-up index entry';
+    writePage(p.join(folder, 'Book.checked'), 16, index, extension: '.md');
+
+    final r = await indexBook([folder, 'Book']);
+
+    expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
+    expect(File(p.join(folder, 'Book.regs', '41.md')).readAsStringSync(), isNot(contains('412.9')));
   });
 
   test('says how to use it', () async {

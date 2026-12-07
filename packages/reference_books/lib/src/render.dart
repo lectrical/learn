@@ -5,8 +5,8 @@ import 'markers.dart';
 import 'reg_number.dart';
 import 'split.dart';
 
-String _pagesNote(List<int> pages) =>
-    pages.length == 1 ? '(page ${pages.first})' : '(pages ${pages.first}–${pages.last})';
+String _pages(List<int> pages) =>
+    pages.length == 1 ? 'page ${pages.first}' : 'pages ${pages.first}–${pages.last}';
 
 /// File name → content for every file of the book's `.regs` folder:
 /// - one Markdown file per chapter (`41.md`), or per section for Part 7 (`701.md`);
@@ -34,8 +34,11 @@ Map<String, String> renderBook({
       return StringBuffer('# ${number.length == 3 ? 'Section' : 'Chapter'} $number\n');
     });
     final title = reg.title.isEmpty ? '' : ' ${reg.title}';
-    final amended = reg.amendment == null ? '' : '  (${reg.amendment})';
-    out.write('\n## ${reg.number}$title  ${_pagesNote(reg.pages)}$amended\n');
+    // An amendment's regulations carry the amendment's own page numbers, not the book's.
+    final note = reg.amendment == null
+        ? '(${_pages(reg.pages)})'
+        : '(${reg.amendment}, ${_pages(reg.pages)} of the amendment)';
+    out.write('\n## ${reg.number}$title  $note\n');
     for (final line in reg.lines) {
       out.write('$line\n');
     }
@@ -69,9 +72,10 @@ Map<String, String> renderBook({
       for (final r in regs)
         r.number: {
           'title': r.title,
-          'pages': r.pages,
+          'pages': r.amendment == null ? r.pages : <int>[],
           'file': chapterFile(r.number),
           if (r.amendment != null) 'amendment': r.amendment,
+          if (r.amendment != null) 'amendmentPages': r.pages,
         },
     },
     'tables': {for (final c in tables.values) c.id: caption(c)},

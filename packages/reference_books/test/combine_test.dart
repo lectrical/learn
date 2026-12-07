@@ -81,6 +81,29 @@ void main() {
       }
     });
 
+    test('a number no other reading matches is a doubt, as when a table is read in another order', () {
+      final page = combinePage({
+        'layer': ['0.4 0.2 5 0.8 1.5 0.07'],
+        'windows': ['0.4 0.8 0.2 1.5 5 0.07'],
+        'tesseract': ['0.4 0.8 0.2 1.5 5 0.07'],
+      });
+
+      expect(page.lines.single, '0.4 0.2 5 0.8 1.5 0.07');
+      final doubted = {for (final d in page.doubts) d.chosen};
+      expect(doubted, isNotEmpty);
+      expect(page.doubts.every((d) => d.number), isTrue);
+      expect(doubted, isNot(contains('0.4')));
+    });
+
+    test('a word without digits that no other reading matches is not a doubt', () {
+      final page = combinePage({
+        'layer': ['alpha bravo charlie'],
+        'windows': ['bravo charlie'],
+      });
+
+      expect(page.doubts, isEmpty);
+    });
+
     test('uses the text layer as the base when it has enough words', () {
       final page = combinePage({
         'layer': [words(25, word: 'layer')],
