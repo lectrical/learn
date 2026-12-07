@@ -52,3 +52,24 @@ docker run --rm -v "${PWD}/reference-materials:/ref" -v "${PWD}/packages/referen
 ```
 
 All three skip pages that already have a file, so a stopped run can be started again.
+
+## After the readings
+
+From `packages/reference_books`, with the book's files in `../../reference-materials`:
+
+1. `dart run reference_books:combine` makes `<name>.combined/`: each page from all the readings, with
+   a list of doubts.
+2. Helpers proof-read each page against its picture into `<name>.checked/page-NNN.md`
+   (`proofread-brief.md`), and separately read only its numbers into `<name>.numbers/`
+   (`numbers-brief.md`). The number reader never sees the proof-read.
+3. `dart run reference_books:compare_numbers ../../reference-materials "<name>"` writes a
+   `page-NNN.mismatches.txt` for every page.
+4. Helpers settle every page with mismatches, or with flagged items, from its picture
+   (`settle-brief.md`), and write a `page-NNN.settled.txt`.
+5. `dart run reference_books:report ../../reference-materials "<name>"` should say 0 pages still to
+   settle.
+6. `dart run reference_books:index_book ../../reference-materials "<name>" --amendment "<book>"`
+   splits the book into regulations in `<name>.regs/`. Run `text_layer.sh` for the amendment first.
+
+Pages are worked in batches of 10, one helper of each kind at a time: more at once uses up the
+usage limit in minutes. Nothing made from a book is ever committed.
