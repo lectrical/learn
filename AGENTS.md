@@ -47,7 +47,13 @@ question ids) in `lib/modules/mcq/tags/`; the Practise screen treats them all th
   (`stats_tags.dart`). To add one, add an entry there and a test.
 - A whole new kind of tag is a `TagSource` added to `tagSources` in `tag.dart`.
 - `TagChoices` combines the choices. Its rule: choices never leave the learner with no questions.
-- **Labels** are the author's own notes. Never show them to learners.
+- **Labels** are the author's own notes. Never show them to learners. `claude-draft` marks a
+  question Claude wrote that the owner hasn't checked ("Unchecked drafts" and "Mark checked" in
+  the Author area).
+- **Weights and shares** (`bank.yaml`): a topic's `weight` (1–5, default 3) and a top-level
+  section's `share` (%) decide how often questions come up (`engine/selection.dart`). The Author
+  area sets both, shows the checked regulation beside a question (Settings → Publishing), and
+  shows which regulations have questions ("Question coverage" in a bank's menu).
 - **Further learning** links (`further` on a question) open only through `openFurtherLink`
   (`lib/core/links.dart`), which refuses anything but plain https.
 - Every figure about past answers comes from `AnswerLog` (`data/answer_log.dart`). Don't
@@ -62,6 +68,8 @@ question ids) in `lib/modules/mcq/tags/`; the Practise screen treats them all th
 - Reference books tests: `cd packages/reference_books; dart test`
 - Reference books, from `packages/reference_books` (see `tool/README.md` for the OCR first):
   `dart run reference_books:combine`, `compare_numbers`, `report`, then `index_book`
+- Drafting questions, from `packages/reference_books` (see `tool/README.md` "Drafting questions"):
+  `question_targets`, then `coverage`; after each batch, the validator, `copy_check` and `coverage`
 - Regenerate the database code: `dart run build_runner build --delete-conflicting-outputs`
 - Release APK: `flutter build apk --release`
 

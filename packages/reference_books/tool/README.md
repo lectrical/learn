@@ -73,3 +73,31 @@ From `packages/reference_books`, with the book's files in `../../reference-mater
 
 Pages are worked in batches of 10, one helper of each kind at a time: more at once uses up the
 usage limit in minutes. Nothing made from a book is ever committed.
+
+## Drafting questions
+
+Claude drafts one question for every regulation, definition and appendix table, and the owner
+checks each one in the Author area ("Unchecked drafts", then "Mark checked"). From
+`packages/reference_books`, with `<banks>` the banks repo folder:
+
+1. `dart run reference_books:question_targets ../../reference-materials "BS 7671"` writes
+   `BS 7671.targets.json`: every target with its section, topic (from `topics.yaml`) and checked
+   text. It stops and names any target with no topic; add a key for it to `topics.yaml`.
+2. `dart run reference_books:coverage ../../reference-materials "BS 7671" "<banks>/banks/bs7671-2382"`
+   counts what the bank already covers and writes the rest to `BS 7671.batches.txt`, one batch per
+   line.
+3. **A trial batch.** On a new branch of the banks repo, give one Sonnet helper
+   `question-brief.md`, the first line of `BS 7671.batches.txt`, and the full paths of the
+   targets file and the banks repo. The owner reads the trial's questions before any more run.
+4. **Each later batch**, one Sonnet helper at a time, then from `packages/bank_format` and
+   `packages/reference_books`:
+   - `dart run bank_format:validate <banks> --fix-ids` adds ids and should report no problems.
+   - `dart run reference_books:copy_check ../../reference-materials "BS 7671" "<banks>/banks/bs7671-2382"`
+     should report nothing copied; a helper rewords any question it names.
+   - `dart run reference_books:coverage ...` (as in step 2) rewrites `BS 7671.batches.txt` with
+     what is still missing, so a stopped run starts again from its first line. Skips are listed
+     for the owner to check.
+   - The owner commits the batch in the banks repo.
+
+The targets, batches and skipped files hold book text or come from it, so they stay in
+`reference-materials/` like everything else made from the book.
