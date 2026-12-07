@@ -51,7 +51,9 @@ void main() {
   });
 
   test('replaces a regulation with the same number', () {
-    final regs = [const Regulation('530.3.201', 'Old', [140], ['old text'])];
+    final regs = [
+      const Regulation('530.3.201', 'Old', [140], ['old text']),
+    ];
 
     final result = applyAmendment(regs, readAmendment(amendmentPages, 'A9:2030'));
 

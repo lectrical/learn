@@ -80,7 +80,8 @@ List<PageStatus> readStatus(String folder, String name) {
 String renderReport(List<PageStatus> pages) {
   String yes(bool value) => value ? 'yes' : 'no';
   final withMismatches = pages.where((s) => s.mismatches > 0);
-  final totals = '${pages.length} page(s): '
+  final totals =
+      '${pages.length} page(s): '
       '${pages.fold(0, (n, s) => n + s.doubts)} doubt(s), '
       '${pages.fold(0, (n, s) => n + s.numberDoubts)} about numbers; '
       '${pages.where((s) => s.proofRead).length} proof-read; '
@@ -96,8 +97,10 @@ String renderReport(List<PageStatus> pages) {
     ..writeln('|---|---|---|---|---|---|---|---|');
   for (final s in pages) {
     final settled = s.mismatches == 0 ? '—' : yes(s.settled);
-    out.writeln('| ${s.page} | ${s.base} | ${s.doubts} | ${s.numberDoubts} | ${yes(s.proofRead)} | '
-        '${yes(s.numbersChecked)} | ${s.mismatches} | $settled |');
+    out.writeln(
+      '| ${s.page} | ${s.base} | ${s.doubts} | ${s.numberDoubts} | ${yes(s.proofRead)} | '
+      '${yes(s.numbersChecked)} | ${s.mismatches} | $settled |',
+    );
   }
   return out.toString();
 }

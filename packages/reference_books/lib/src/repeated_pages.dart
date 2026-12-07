@@ -13,8 +13,9 @@ String? _printed(List<String> lines) {
 }
 
 /// The page's words, without its heading.
-Set<String> _words(List<String> lines) =>
-    {for (final line in lines.skip(1)) ...line.split(RegExp(r'\s+')).where((w) => w.isNotEmpty)};
+Set<String> _words(List<String> lines) => {
+  for (final line in lines.skip(1)) ...line.split(RegExp(r'\s+')).where((w) => w.isNotEmpty),
+};
 
 /// Shared words over all words: 1 for the same words, 0 for none in common.
 double _likeness(Set<String> a, Set<String> b) {

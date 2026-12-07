@@ -114,12 +114,28 @@ void main() {
     });
 
     test('falls back when the text layer is missing or nearly empty', () {
-      expect(combinePage({'layer': ['3'], 'windows': [words(25)], 'tesseract': [words(25)]}).base, 'windows');
-      expect(combinePage({'windows': [words(5)], 'tesseract': [words(8)]}).base, 'tesseract');
+      expect(
+        combinePage({
+          'layer': ['3'],
+          'windows': [words(25)],
+          'tesseract': [words(25)],
+        }).base,
+        'windows',
+      );
+      expect(
+        combinePage({
+          'windows': [words(5)],
+          'tesseract': [words(8)],
+        }).base,
+        'tesseract',
+      );
     });
 
     test('an empty page gives no lines and no doubts', () {
-      final page = combinePage({'windows': <String>[], 'tesseract': ['']});
+      final page = combinePage({
+        'windows': <String>[],
+        'tesseract': [''],
+      });
 
       expect(page.lines, isEmpty);
       expect(page.doubts, isEmpty);

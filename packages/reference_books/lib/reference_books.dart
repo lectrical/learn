@@ -6,6 +6,7 @@ export 'src/combine.dart';
 export 'src/copies.dart';
 export 'src/markers.dart';
 export 'src/numbers.dart';
+export 'src/references.dart';
 export 'src/page_map.dart';
 export 'src/reg_number.dart';
 export 'src/render.dart';

@@ -53,16 +53,24 @@ void main() {
   });
 
   test('stops at the start of a part or appendix', () {
-    final regs = splitRegulations({
-      2: ['133.1 Last of part one', 'more'],
-      3: ['PART 2', 'Definitions text'],
-    }, stopPages: {3});
+    final regs = splitRegulations(
+      {
+        2: ['133.1 Last of part one', 'more'],
+        3: ['PART 2', 'Definitions text'],
+      },
+      stopPages: {3},
+    );
 
     expect(regs.single.lines, ['more']);
     expect(regs.single.pages, [2]);
   });
 
   test('an empty title is allowed', () {
-    expect(splitRegulations({1: ['411.6']}).single.title, '');
+    expect(
+      splitRegulations({
+        1: ['411.6'],
+      }).single.title,
+      '',
+    );
   });
 }

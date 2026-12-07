@@ -5,8 +5,7 @@ import 'markers.dart';
 import 'reg_number.dart';
 import 'split.dart';
 
-String _pages(List<int> pages) =>
-    pages.length == 1 ? 'page ${pages.first}' : 'pages ${pages.first}–${pages.last}';
+String _pages(List<int> pages) => pages.length == 1 ? 'page ${pages.first}' : 'pages ${pages.first}–${pages.last}';
 
 /// File name → content for every file of the book's `.regs` folder:
 /// - one Markdown file per chapter (`41.md`), or per section for Part 7 (`701.md`);
@@ -65,23 +64,19 @@ Map<String, String> renderBook({
   if (definitions.isNotEmpty) files['part-2-definitions.md'] = '# Part 2 Definitions\n$definitions';
 
   Map<String, Object> caption(Caption c) => {'title': c.title, 'pages': c.pages};
-  files['index.json'] = '${const JsonEncoder.withIndent('  ').convert({
-    'book': name,
-    'pages': pageCount,
-    'regs': {
-      for (final r in regs)
-        r.number: {
-          'title': r.title,
-          'pages': r.amendment == null ? r.pages : <int>[],
-          'file': chapterFile(r.number),
-          if (r.amendment != null) 'amendment': r.amendment,
-          if (r.amendment != null) 'amendmentPages': r.pages,
+  files['index.json'] =
+      '${const JsonEncoder.withIndent('  ').convert({
+        'book': name,
+        'pages': pageCount,
+        'regs': {
+          for (final r in regs) r.number: {'title': r.title, 'pages': r.amendment == null ? r.pages : <int>[], 'file': chapterFile(r.number), if (r.amendment != null) 'amendment': r.amendment, if (r.amendment != null) 'amendmentPages': r.pages},
         },
-    },
-    'tables': {for (final c in tables.values) c.id: caption(c)},
-    'figures': {for (final c in figures.values) c.id: caption(c)},
-    'appendices': {for (final entry in appendices.entries) entry.key: {'pages': entry.value}},
-    'checked': checked,
-  })}\n';
+        'tables': {for (final c in tables.values) c.id: caption(c)},
+        'figures': {for (final c in figures.values) c.id: caption(c)},
+        'appendices': {
+          for (final entry in appendices.entries) entry.key: {'pages': entry.value},
+        },
+        'checked': checked,
+      })}\n';
   return files;
 }

@@ -14,21 +14,35 @@ void main() {
     });
 
     test('ignores form headings like PART 1:', () {
-      expect(findParts({517: ['PART 1: Description of the work']}), isEmpty);
+      expect(
+        findParts({
+          517: ['PART 1: Description of the work'],
+        }),
+        isEmpty,
+      );
     });
 
     test('keeps the first page a part is named on', () {
-      expect(findParts({20: ['PART 1'], 21: ['PART 1']}), {1: 20});
+      expect(
+        findParts({
+          20: ['PART 1'],
+          21: ['PART 1'],
+        }),
+        {1: 20},
+      );
     });
   });
 
   group('findAppendices', () {
     test('gives each appendix its pages up to the next', () {
-      final appendices = findAppendices({
-        40: ['APPENDIX 1 (Normative)'],
-        41: ['text'],
-        43: ['APPENDIX 2 (Informative)'],
-      }, [40, 41, 42, 43, 44, 45]);
+      final appendices = findAppendices(
+        {
+          40: ['APPENDIX 1 (Normative)'],
+          41: ['text'],
+          43: ['APPENDIX 2 (Informative)'],
+        },
+        [40, 41, 42, 43, 44, 45],
+      );
 
       expect(appendices, {
         'Appendix 1': [40, 41, 42],
@@ -37,20 +51,28 @@ void main() {
     });
 
     test('a continued appendix heading does not start it again', () {
-      final appendices = findAppendices({
-        40: ['APPENDIX 4 (Informative)'],
-        41: ['APPENDIX 4 (Informative)'],
-      }, [40, 41, 42]);
+      final appendices = findAppendices(
+        {
+          40: ['APPENDIX 4 (Informative)'],
+          41: ['APPENDIX 4 (Informative)'],
+        },
+        [40, 41, 42],
+      );
 
-      expect(appendices, {'Appendix 4': [40, 41, 42]});
+      expect(appendices, {
+        'Appendix 4': [40, 41, 42],
+      });
     });
 
     test('follows the book order when the scan has pages out of order', () {
-      final appendices = findAppendices({
-        50: ['APPENDIX 9'],
-        52: ['APPENDIX 11 (Informative)'],
-        53: ['APPENDIX 10 (Informative)'],
-      }, [50, 51, 53, 54, 52]);
+      final appendices = findAppendices(
+        {
+          50: ['APPENDIX 9'],
+          52: ['APPENDIX 11 (Informative)'],
+          53: ['APPENDIX 10 (Informative)'],
+        },
+        [50, 51, 53, 54, 52],
+      );
 
       expect(appendices, {
         'Appendix 9': [50, 51],
@@ -60,12 +82,15 @@ void main() {
     });
 
     test('skips the contents and lines that only mention an appendix', () {
-      final appendices = findAppendices({
-        5: ['APPENDIX 1 Made-up standards', 'APPENDIX 2 Made-up list'],
-        20: ['APPENDIX 1 (Normative)'],
-        21: ['APPENDIX 2 gives the made-up list.'],
-        22: ['APPENDIX 2'],
-      }, [5, 20, 21, 22]);
+      final appendices = findAppendices(
+        {
+          5: ['APPENDIX 1 Made-up standards', 'APPENDIX 2 Made-up list'],
+          20: ['APPENDIX 1 (Normative)'],
+          21: ['APPENDIX 2 gives the made-up list.'],
+          22: ['APPENDIX 2'],
+        },
+        [5, 20, 21, 22],
+      );
 
       expect(appendices, {
         'Appendix 1': [20, 21],
@@ -87,7 +112,15 @@ void main() {
     });
 
     test('gives null when the book has no index', () {
-      expect(findIndexPage({20: ['text']}, [20]), isNull);
+      expect(
+        findIndexPage(
+          {
+            20: ['text'],
+          },
+          [20],
+        ),
+        isNull,
+      );
     });
   });
 
@@ -127,7 +160,12 @@ void main() {
     });
 
     test('does not take tables for figures', () {
-      expect(findCaptions({1: ['TABLE 41.1 x']}, kind: 'figure'), isEmpty);
+      expect(
+        findCaptions({
+          1: ['TABLE 41.1 x'],
+        }, kind: 'figure'),
+        isEmpty,
+      );
     });
   });
 }

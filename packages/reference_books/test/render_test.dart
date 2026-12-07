@@ -17,8 +17,12 @@ Map<String, String> render({Map<int, int> parts = const {}, Map<int, List<String
   appendices: const {
     'Appendix 1': [8, 9],
   },
-  tables: const {'Table 41.1': Caption('Table 41.1', 'Times', [1])},
-  figures: const {'Fig 701.1': Caption('Fig 701.1', 'Zones', [5])},
+  tables: const {
+    'Table 41.1': Caption('Table 41.1', 'Times', [1]),
+  },
+  figures: const {
+    'Fig 701.1': Caption('Fig 701.1', 'Zones', [5]),
+  },
   amendmentDefinitions: const ['Made-up device. A device.'],
   amendmentName: 'Amendment 3:2024',
   checked: const {'proofRead': 9},
@@ -37,7 +41,13 @@ void main() {
   });
 
   test('writes the definitions pages and the amendment definitions', () {
-    final files = render(parts: {2: 6, 3: 8}, pages: {6: ['Term. Meaning.'], 7: ['Other. Meaning.']});
+    final files = render(
+      parts: {2: 6, 3: 8},
+      pages: {
+        6: ['Term. Meaning.'],
+        7: ['Other. Meaning.'],
+      },
+    );
 
     expect(
       files['part-2-definitions.md'],
@@ -57,12 +67,24 @@ void main() {
 
     expect(index['book'], 'Book');
     expect(index['pages'], 9);
-    expect(index['regs']['412.1'], {'title': '', 'pages': [2, 3], 'file': '41.md'});
+    expect(index['regs']['412.1'], {
+      'title': '',
+      'pages': [2, 3],
+      'file': '41.md',
+    });
     expect(index['regs']['530.3.201']['amendment'], 'A3:2024');
     expect(index['regs']['411.1'].containsKey('amendment'), isFalse);
-    expect(index['tables']['Table 41.1'], {'title': 'Times', 'pages': [1]});
-    expect(index['figures']['Fig 701.1'], {'title': 'Zones', 'pages': [5]});
-    expect(index['appendices']['Appendix 1'], {'pages': [8, 9]});
+    expect(index['tables']['Table 41.1'], {
+      'title': 'Times',
+      'pages': [1],
+    });
+    expect(index['figures']['Fig 701.1'], {
+      'title': 'Zones',
+      'pages': [5],
+    });
+    expect(index['appendices']['Appendix 1'], {
+      'pages': [8, 9],
+    });
     expect(index['checked'], {'proofRead': 9});
   });
 }

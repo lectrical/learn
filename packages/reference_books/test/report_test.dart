@@ -19,8 +19,11 @@ void main() {
     folder = tempFolder();
     final combined = p.join(folder, 'Book.combined');
     write(p.join(combined, 'page-001.txt'), 'one\n');
-    write(p.join(combined, 'page-001.doubts.txt'), 'base: layer\nline 1: "a" | layer "a" | windows "b"\n'
-        'line 2: "0.4" [number] | layer "0.4" | windows "0.04"\n');
+    write(
+      p.join(combined, 'page-001.doubts.txt'),
+      'base: layer\nline 1: "a" | layer "a" | windows "b"\n'
+      'line 2: "0.4" [number] | layer "0.4" | windows "0.04"\n',
+    );
     write(p.join(combined, 'page-002.txt'), 'two\n');
     write(p.join(combined, 'page-002.doubts.txt'), 'base: windows\n');
     final checked = p.join(folder, 'Book.checked');
@@ -50,8 +53,13 @@ void main() {
 
     expect(report, contains('| 1 | layer | 2 | 1 | yes | yes | 2 | no |'));
     expect(report, contains('| 2 | windows | 0 | 0 | no | no | 0 | — |'));
-    expect(report, contains('2 page(s): 2 doubt(s), 1 about numbers; 1 proof-read; 1 with numbers checked; '
-        '2 mismatch(es) on 1 page(s); 1 page(s) still to settle'));
+    expect(
+      report,
+      contains(
+        '2 page(s): 2 doubt(s), 1 about numbers; 1 proof-read; 1 with numbers checked; '
+        '2 mismatch(es) on 1 page(s); 1 page(s) still to settle',
+      ),
+    );
   });
 
   test('marks pages settled when a settled note exists', () {

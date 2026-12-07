@@ -101,11 +101,10 @@ List<String> _inPriority(Iterable<String> labels) {
     return i < 0 ? readingPriority.length : i;
   }
 
-  return labels.toList()
-    ..sort((a, b) {
-      final byRank = rank(a).compareTo(rank(b));
-      return byRank != 0 ? byRank : a.compareTo(b);
-    });
+  return labels.toList()..sort((a, b) {
+    final byRank = rank(a).compareTo(rank(b));
+    return byRank != 0 ? byRank : a.compareTo(b);
+  });
 }
 
 /// Combines the readings of one page (label → lines).

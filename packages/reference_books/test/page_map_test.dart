@@ -22,8 +22,12 @@ void main() {
 
   test('uses every reading of a page together', () {
     final main = BookReadings(1, {
-      'layer': {1: ['heading1 alpha1']},
-      'windows': {1: ['bravo1 charlie1 delta1 echo1']},
+      'layer': {
+        1: ['heading1 alpha1'],
+      },
+      'windows': {
+        1: ['bravo1 charlie1 delta1 echo1'],
+      },
     });
     final cross = book({1: pageText(1)});
 
@@ -31,8 +35,16 @@ void main() {
   });
 
   test('leaves a blank page unmapped', () {
-    final main = book({1: pageText(1), 2: <String>[], 3: ['a b c']});
-    final cross = book({1: pageText(1), 2: <String>[], 3: ['a b c']});
+    final main = book({
+      1: pageText(1),
+      2: <String>[],
+      3: ['a b c'],
+    });
+    final cross = book({
+      1: pageText(1),
+      2: <String>[],
+      3: ['a b c'],
+    });
 
     expect(mapPages(main, cross), {1: 1});
   });
