@@ -535,6 +535,20 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                         control: _field(_labels),
                         label: const Text('Labels (your own notes, comma separated; learners never see them)'),
                       ),
+                      if (_labelList().contains(draftLabel)) ...[
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: FButton(
+                            variant: .outline,
+                            size: .sm,
+                            mainAxisSize: MainAxisSize.min,
+                            prefix: const Icon(FLucideIcons.check),
+                            onPress: _markChecked,
+                            child: const Text('Mark checked'),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       Wrap(
                         spacing: 8,
@@ -672,6 +686,17 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
         ],
       ),
     );
+  }
+
+  List<String> _labelList() => [
+    for (final l in _labels.text.split(','))
+      if (l.trim().isNotEmpty) l.trim(),
+  ];
+
+  /// A drafted question has been checked: its draft label goes, the others stay.
+  void _markChecked() {
+    setState(() => _labels.text = _labelList().where((l) => l != draftLabel).join(', '));
+    _changed();
   }
 
   void _swap(int a, int b) {

@@ -9,7 +9,10 @@ import 'package:path/path.dart' as p;
 import '../../../core/settings.dart';
 import 'bank_editor.dart';
 
-enum AuthorFilter { hasErrors, noExplanation, noHint }
+enum AuthorFilter { hasErrors, noExplanation, noHint, unchecked }
+
+/// The label on a question Claude drafted, until the owner has checked it.
+const draftLabel = 'claude-draft';
 
 /// What the author area is showing.
 class AuthorState {

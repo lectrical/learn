@@ -49,6 +49,9 @@ class QuestionList extends ConsumerWidget {
     if (state.filters.contains(AuthorFilter.hasErrors)) questions = questions.where(hasErrors).toList();
     if (state.filters.contains(AuthorFilter.noExplanation)) questions = questions.where((q) => q.explanation == null).toList();
     if (state.filters.contains(AuthorFilter.noHint)) questions = questions.where((q) => q.hint == null).toList();
+    if (state.filters.contains(AuthorFilter.unchecked)) {
+      questions = questions.where((q) => q.labels.contains(draftLabel)).toList();
+    }
     final ids = [for (final q in questions) q.id];
 
     return Column(
@@ -86,6 +89,7 @@ class QuestionList extends ConsumerWidget {
               (AuthorFilter.hasErrors, 'Has errors'),
               (AuthorFilter.noExplanation, 'No explanation'),
               (AuthorFilter.noHint, 'No hint'),
+              (AuthorFilter.unchecked, 'Unchecked drafts'),
             ])
               ChoicePill(label: label, selected: state.filters.contains(f), onPress: () => c.toggleFilter(f)),
           ]),

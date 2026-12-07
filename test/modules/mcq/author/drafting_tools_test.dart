@@ -1,0 +1,107 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lectrical_learn/modules/mcq/author/bank_editor.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'author_tags_screen_test.dart'
+    show
+        addLists,
+        adsQuestion,
+        answer,
+        authorTest,
+        bankOf,
+        menu,
+        openQuestion,
+        part4,
+        part6,
+        pump,
+        pumpSettings,
+        save,
+        tap;
+import 'bank_editor_test.dart' show folder;
+
+const protection = 'Which Part of BS 7671 covers protection for safety?';
+const firstTest = 'Which test comes first on a new installation?';
+
+/// Labels `q-aa11bb22` (Part 4) as a draft from Claude, with another label of the owner's.
+Future<void> addDraft(BankEditor e) async {
+  final bank = (await e.load(folder)).bank!;
+  final q = bank.questionById('q-aa11bb22')!;
+  await e.saveQuestion(folder, q.copyWith(labels: ['claude-draft', 'source: A2:2022+A3:2024']));
+}
+
+void main() {
+  authorTest("a topic's weight is set and saved", (tester) async {
+    final repo = await pumpSettings(tester, prepare: addLists);
+    await menu(tester, 'testing', 'Set weight');
+    await answer(tester, '5');
+    expect((await bankOf(tester, repo)).tagById('testing')!.weight, 5);
+    expect(find.text('Weight 5'), findsOneWidget);
+    await menu(tester, 'testing', 'Set weight');
+    await answer(tester, '');
+    expect((await bankOf(tester, repo)).tagById('testing')!.weight, isNull);
+  });
+
+  authorTest('a weight outside 1 to 5 is refused', (tester) async {
+    final repo = await pumpSettings(tester, prepare: addLists);
+    await menu(tester, 'testing', 'Set weight');
+    await answer(tester, '9');
+    expect(find.text('A weight is a whole number from 1 to 5'), findsOneWidget);
+    expect((await bankOf(tester, repo)).tagById('testing')!.weight, isNull);
+  });
+
+  authorTest('skills have no weight to set', (tester) async {
+    await pumpSettings(tester, prepare: addLists);
+    await tap(tester, find.byKey(const Key('tag-menu-tables')));
+    expect(find.text('Set weight'), findsNothing);
+  });
+
+  authorTest('section shares are edited and their total shown', (tester) async {
+    final repo = await pumpSettings(tester);
+    final sections = (await bankOf(tester, repo)).sections;
+    expect(find.text('No section has a share: practice counts every question the same.'), findsOneWidget);
+    await tap(tester, find.byKey(Key('share-menu-${sections.first.id}')));
+    await tap(tester, find.text('Set share'));
+    await answer(tester, '60');
+    expect((await bankOf(tester, repo)).sections.first.share, 60);
+    expect(find.text('60%'), findsOneWidget);
+    expect(find.text('The shares add up to 60%: they must add up to 100%.'), findsOneWidget);
+    for (final s in sections.skip(1)) {
+      await tap(tester, find.byKey(Key('share-menu-${s.id}')));
+      await tap(tester, find.text('Set share'));
+      await answer(tester, '${40 ~/ (sections.length - 1)}');
+    }
+    expect(find.textContaining('The shares add up to 100%'), findsOneWidget);
+  });
+
+  authorTest('Mark checked removes claude-draft and keeps other labels', (tester) async {
+    final repo = await pump(tester, '/mcq/author', prepare: addDraft);
+    await openQuestion(tester, part4, protection);
+    await tap(tester, find.text('Mark checked'));
+    await save(tester);
+    expect((await bankOf(tester, repo)).questionById('q-aa11bb22')!.labels, ['source: A2:2022+A3:2024']);
+    expect(find.text('Mark checked'), findsNothing);
+  });
+
+  authorTest('a question that is not a draft has no Mark checked button', (tester) async {
+    await pump(tester, '/mcq/author', prepare: addDraft);
+    await openQuestion(tester, part6, firstTest);
+    expect(find.text('Mark checked'), findsNothing);
+  });
+
+  authorTest('the list can show only unchecked drafts', (tester) async {
+    await pump(
+      tester,
+      '/mcq/author',
+      prepare: (e) async {
+        final q = (await e.load(folder)).bank!.questionById('q-7f3a2c9e')!;
+        await e.saveQuestion(folder, q.copyWith(labels: ['claude-draft']));
+      },
+    );
+    await tap(tester, find.text('Automatic disconnection').first);
+    final other = find.textContaining('Which of these is NOT part of automatic disconnect');
+    expect(other, findsWidgets);
+    await tap(tester, find.text('Unchecked drafts'));
+    expect(find.text(adsQuestion), findsWidgets);
+    expect(other, findsNothing);
+  });
+}
