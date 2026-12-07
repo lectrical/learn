@@ -4,6 +4,7 @@ library;
 export 'src/amendment.dart';
 export 'src/combine.dart';
 export 'src/copies.dart';
+export 'src/copy_check.dart';
 export 'src/coverage.dart';
 export 'src/markers.dart';
 export 'src/numbers.dart';

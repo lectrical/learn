@@ -13,6 +13,7 @@ executables:
   index_book:
   question_targets:
   coverage:
+  copy_check:
 
 dependencies:
   args: ^2.7.0
