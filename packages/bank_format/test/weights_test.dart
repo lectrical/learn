@@ -99,6 +99,12 @@ void main() {
       ]);
     });
 
+    test('once one top-level section has a share, every top-level section needs one', () async {
+      expect(await messagesFor(bankWith(sections: '$two  - id: part-8\n    title: Eight\n')), [
+        'Section needs a share, as the others have one: part-8',
+      ]);
+    });
+
     test('a share must be a whole number from 1 to 100', () async {
       expect(await messagesFor(bankWith(sections: '$_oneSection    share: 0\n')), [
         'Share must be a whole number from 1 to 100: part-6',

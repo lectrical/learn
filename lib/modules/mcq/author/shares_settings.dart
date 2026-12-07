@@ -22,11 +22,15 @@ class SharesSettings extends ConsumerWidget {
     final type = context.theme.typography.body;
     final shared = bank.sections.where((s) => s.share != null);
     final total = shared.fold(0, (sum, s) => sum + s.share!);
+    final allShared = shared.length == bank.sections.length;
     final summary = shared.isEmpty
         ? 'No section has a share: practice counts every question the same.'
+        : !allShared
+        ? 'Some sections have no share: practice ignores the shares until every section has one.'
         : total == 100
         ? 'The shares add up to 100%: practice follows them.'
         : 'The shares add up to $total%: they must add up to 100%.';
+    final fine = shared.isEmpty || (allShared && total == 100);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -51,7 +55,7 @@ class SharesSettings extends ConsumerWidget {
             ],
           ),
         const SizedBox(height: 8),
-        Text(summary, style: type.sm.copyWith(color: shared.isEmpty || total == 100 ? c.mutedText : c.wrongText)),
+        Text(summary, style: type.sm.copyWith(color: fine ? c.mutedText : c.wrongText)),
       ],
     );
   }

@@ -64,13 +64,30 @@ void main() {
     await answer(tester, '60');
     expect((await bankOf(tester, repo)).sections.first.share, 60);
     expect(find.text('60%'), findsOneWidget);
-    expect(find.text('The shares add up to 60%: they must add up to 100%.'), findsOneWidget);
     for (final s in sections.skip(1)) {
       await tap(tester, find.byKey(Key('share-menu-${s.id}')));
       await tap(tester, find.text('Set share'));
       await answer(tester, '${40 ~/ (sections.length - 1)}');
     }
     expect(find.textContaining('The shares add up to 100%'), findsOneWidget);
+    await tap(tester, find.byKey(Key('share-menu-${sections.first.id}')));
+    await tap(tester, find.text('Set share'));
+    await answer(tester, '50');
+    expect(find.text('The shares add up to 90%: they must add up to 100%.'), findsOneWidget);
+  });
+
+  authorTest('shares adding up to 100 with a section left out are not followed', (tester) async {
+    final repo = await pumpSettings(tester);
+    final sections = (await bankOf(tester, repo)).sections;
+    expect(sections.length, greaterThan(1));
+    await tap(tester, find.byKey(Key('share-menu-${sections.first.id}')));
+    await tap(tester, find.text('Set share'));
+    await answer(tester, '100');
+    expect(find.textContaining('The shares add up to 100%'), findsNothing);
+    expect(
+      find.text('Some sections have no share: practice ignores the shares until every section has one.'),
+      findsOneWidget,
+    );
   });
 
   authorTest('Mark checked removes claude-draft and keeps other labels', (tester) async {

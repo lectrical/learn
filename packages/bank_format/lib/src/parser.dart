@@ -146,6 +146,11 @@ class _BankLoader {
     if (shared.isNotEmpty) {
       final total = shared.fold(0, (sum, s) => sum + s.share!);
       if (total != 100) _issue(bankFile, sectionsNode, 'Section shares must add up to 100, not $total');
+      // Practice follows the shares only when every section has one, so a missing one would
+      // quietly switch them all off.
+      for (final s in sections.where((s) => s.share == null)) {
+        _issue(bankFile, sectionsNode, 'Section needs a share, as the others have one: ${s.id}');
+      }
     }
 
     final questionsBySection = <String, List<Question>>{};

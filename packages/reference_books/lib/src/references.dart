@@ -17,24 +17,27 @@ class Covered {
 
 // A BS 7671 regulation number: three digits, then one or more dotted parts. Chapter, section and
 // table numbers are shorter, so they never match.
-final _reg = RegExp(r'(?<![\w.])\d{3}(?:\.\d+)+(?![\w.])');
+// A full stop after one (the end of a sentence) is allowed.
+final _reg = RegExp(r'(?<![\w.])\d{3}(?:\.\d+)+(?!\w|\.\d)');
 final _table = RegExp(r'\bTable\s+(\d+[A-Za-z0-9]*(?:\.\d+)?)', caseSensitive: false);
 final _definition = RegExp(r'\(Definitions\):\s*([^;]+)');
+// The book's name as people write it, with any edition after it: `BS 7671`, `BS7671`,
+// `bs 7671`, `BS 7671:2018+A2:2022`.
+final _book = RegExp(r'BS\s*7671(?::\d{4}(?:\+A\d+:\d{4})*)?', caseSensitive: false);
 final _bare = RegExp(r'^\s*(?:Regs?|Regulations?|Table|Part|Section|Chapter|Appendix)\b', caseSensitive: false);
 
-/// Reads what [reference] names, part by part (parts are split by `;`). A part counts from
-/// `BS 7671` on, or whole when it starts like `Reg 411.3.2` with the book left unsaid; a part
-/// naming another document is left out. A bare chapter, section, part or appendix names nothing,
+/// Reads what [reference] names, part by part (parts are split by `;`). A part counts when it
+/// names the book anywhere (`Reg 411.3.2 of BS 7671`), or when it starts like `Reg 411.3.2` with
+/// the book left unsaid; a part naming only another document is left out. A bare chapter, section, part or appendix names nothing,
 /// so a question citing one never hides a regulation without a question.
 Covered readReference(String reference) {
   final regs = <String>{};
   final tables = <String>{};
   final definitions = <String>{};
   for (final part in reference.split(';')) {
-    final at = part.indexOf('BS 7671');
     final String ours;
-    if (at >= 0) {
-      ours = part.substring(at + 'BS 7671'.length);
+    if (_book.hasMatch(part)) {
+      ours = part.replaceAll(_book, ' ');
     } else if (_bare.hasMatch(part)) {
       ours = part; // `Reg 411.3.2`, with the book left unsaid
     } else {

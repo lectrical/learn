@@ -55,6 +55,24 @@ void main() {
     expect(readReference('Regs 110.1 and 110.2; IET Guidance Note 3 Reg 611.2.3').regs, {'110.1', '110.2'});
   });
 
+  test('the book written other ways, or after the regulation, is still read', () {
+    for (final reference in [
+      'BS7671 Reg 411.3.2',
+      'bs 7671 reg 411.3.2',
+      'Reg 411.3.2 of BS 7671',
+      'Regulation 411.3.2 (BS 7671)',
+      'BS 7671:2018+A2:2022 Reg 411.3.2',
+    ]) {
+      expect(readReference(reference).regs, {'411.3.2'}, reason: reference);
+    }
+    expect(readReference('Table 41.1 of bs7671').tables, {'Table 41.1'});
+  });
+
+  test('a full stop after the last regulation does not hide it', () {
+    expect(readReference('BS 7671 Reg 411.3.2.2.').regs, {'411.3.2.2'});
+    expect(readReference('Regs 411.3.2 and 411.3.3.').regs, {'411.3.2', '411.3.3'});
+  });
+
   test("another document's regulations are not read as BS 7671's", () {
     expect(readReference('ESQCR 2002 Reg 9(4); BS 7671 Section 708').regs, isEmpty);
   });
