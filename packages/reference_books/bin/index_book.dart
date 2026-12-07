@@ -48,9 +48,7 @@ void main(List<String> arguments) {
   repeatedPages(copy).forEach((page, earlier) => stdout.writeln('left out page $page: it repeats page $earlier'));
   final kept = dropRepeatedPages(copy);
   final order = bookOrder(kept);
-  final allPages = kept.map(
-    (page, lines) => MapEntry(page, lines.where((l) => !_comment.hasMatch(l.trim())).toList()),
-  );
+  final allPages = kept.map((page, lines) => MapEntry(page, lines.where((l) => !_comment.hasMatch(l.trim())).toList()));
   final pageCount = allPages.keys.reduce((a, b) => a > b ? a : b);
 
   // The index at the back names regulations too, so everything from it on is left out.
@@ -108,7 +106,9 @@ void main(List<String> arguments) {
   }
   files.forEach((file, content) => File(p.join(out.path, file)).writeAsStringSync(content));
 
-  stdout.writeln('${regs.length} regulation(s), ${tables.length} table(s), ${figures.length} figure(s), '
-      '${appendices.length} appendix(es)');
+  stdout.writeln(
+    '${regs.length} regulation(s), ${tables.length} table(s), ${figures.length} figure(s), '
+    '${appendices.length} appendix(es)',
+  );
   stdout.writeln('written to ${out.path}');
 }

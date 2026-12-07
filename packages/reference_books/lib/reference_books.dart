@@ -13,3 +13,5 @@ export 'src/render.dart';
 export 'src/repeated_pages.dart';
 export 'src/report.dart';
 export 'src/split.dart';
+export 'src/targets.dart';
+export 'src/topics.dart';
