@@ -47,6 +47,14 @@ void main() {
     expect(readReference('BS 7671 Reg 312.2 (system figures)').regs, {'312.2'});
   });
 
+  test('a reference without the book named is read as BS 7671', () {
+    final c = readReference('Reg 411.3.2.2, Table 41.1');
+
+    expect(c.regs, {'411.3.2.2'});
+    expect(c.tables, {'Table 41.1'});
+    expect(readReference('Regs 110.1 and 110.2; IET Guidance Note 3 Reg 611.2.3').regs, {'110.1', '110.2'});
+  });
+
   test("another document's regulations are not read as BS 7671's", () {
     expect(readReference('ESQCR 2002 Reg 9(4); BS 7671 Section 708').regs, isEmpty);
   });
