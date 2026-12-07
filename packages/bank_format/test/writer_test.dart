@@ -133,6 +133,16 @@ void main() {
     expect(yaml, contains('  - id: middling\n    title: Middling\n  - id: plain\n'));
   });
 
+  test('a smaller topic keeps a weight of 3 when its parent has another', () async {
+    final bank = await fixtureBank();
+    const topics = [
+      TagDef(id: 'rcds', title: 'RCDs', weight: 5, children: [TagDef(id: 'types', title: 'Types', weight: 3)]),
+    ];
+    final yaml = writeBankYaml(bank.meta, bank.sections, topics: topics);
+    final back = (await loadBank(fixtureWith({'$bankFolder/bank.yaml': yaml}), bankFolder)).bank!;
+    expect(back.topicWeightOf(bank.allQuestions.first.copyWith(tags: ['types'])), 3);
+  });
+
   test('writes a section share', () async {
     final bank = await fixtureBank();
     final sections = [

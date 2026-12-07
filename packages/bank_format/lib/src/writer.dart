@@ -39,7 +39,8 @@ void _writeTags(StringBuffer b, String key, List<TagDef> tags, int indent) {
     b
       ..writeln('$pad  - id: ${_inline(t.id)}')
       ..writeln('$pad    title: ${_inline(t.title)}');
-    if (t.weight != null && t.weight != Bank.defaultWeight) b.writeln('$pad    weight: ${t.weight}');
+    // A top-level 3 is the same as none; a smaller topic's 3 differs from taking its parent's.
+    if (t.weight != null && (indent > 0 || t.weight != Bank.defaultWeight)) b.writeln('$pad    weight: ${t.weight}');
     _writeTags(b, 'children', t.children, indent + 4);
   }
 }
