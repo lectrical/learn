@@ -48,12 +48,14 @@ void main() {
     final yaml = writeSectionYaml('part-4-ads', [bank.questionById('q-7f3a2c9e')!]);
     expect(
       yaml,
-      contains('    reference: Reg 411.3.2.2, Table 41.1\n'
-          '    further:\n'
-          '      - type: video\n'
-          '        title: Disconnection times explained\n'
-          '        url: https://www.youtube.com/watch?v=abc123\n'
-          '      - type: website\n'),
+      contains(
+        '    reference: Reg 411.3.2.2, Table 41.1\n'
+        '    further:\n'
+        '      - type: video\n'
+        '        title: Disconnection times explained\n'
+        '        url: https://www.youtube.com/watch?v=abc123\n'
+        '      - type: website\n',
+      ),
     );
     expect(yaml.indexOf('further:'), lessThan(yaml.indexOf('difficulty:')));
   });
@@ -114,6 +116,56 @@ void main() {
     final back = (await loadBank(fixtureWith({'$bankFolder/bank.yaml': yaml}), bankFolder)).bank!;
     expect(back.meta, bank.meta);
     expect(back.sections, bank.sections);
+  });
+
+  test('writes a topic weight only when it is not 3', () {
+    const meta = BankMeta(id: 'b', title: 'B');
+    final yaml = writeBankYaml(
+      meta,
+      const [],
+      topics: const [
+        TagDef(id: 'rcds', title: 'RCDs', weight: 5),
+        TagDef(id: 'middling', title: 'Middling', weight: 3),
+        TagDef(id: 'plain', title: 'Plain'),
+      ],
+    );
+    expect(yaml, contains('  - id: rcds\n    title: RCDs\n    weight: 5\n'));
+    expect(yaml, contains('  - id: middling\n    title: Middling\n  - id: plain\n'));
+  });
+
+  test('writes a section share', () async {
+    final bank = await fixtureBank();
+    final sections = [
+      for (final (i, s) in bank.sections.indexed) s.copyWith(share: () => i == 0 ? 100 - bank.sections.length + 1 : 1),
+    ];
+    final yaml = writeBankYaml(bank.meta, sections);
+    final back = (await loadBank(fixtureWith({'$bankFolder/bank.yaml': yaml}), bankFolder)).bank!;
+    expect(back.sections, sections);
+  });
+
+  test('topic weights round-trip through bank.yaml', () async {
+    final bank = await fixtureBank();
+    const topics = [
+      TagDef(id: 'rcds', title: 'RCDs', weight: 5),
+      TagDef(
+        id: 'earthing',
+        title: 'Earthing',
+        weight: 2,
+        children: [TagDef(id: 'bonding', title: 'Bonding')],
+      ),
+    ];
+    final yaml = writeBankYaml(bank.meta, bank.sections, topics: topics);
+    final back = (await loadBank(fixtureWith({'$bankFolder/bank.yaml': yaml}), bankFolder)).bank!;
+    expect(back.topics, topics);
+  });
+
+  test('labels with colons survive a round trip', () async {
+    final bank = await fixtureBank();
+    final q = bank.allQuestions.first.copyWith(
+      sectionId: 'part-6',
+      labels: ['claude-draft', 'source: A2:2022+A3:2024'],
+    );
+    expect((await roundTripSection([q])).single.labels, ['claude-draft', 'source: A2:2022+A3:2024']);
   });
 
   test('tests.yaml round trip', () async {

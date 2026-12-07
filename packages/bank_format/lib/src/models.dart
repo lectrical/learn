@@ -80,6 +80,7 @@ class Question {
   /// Videos and web pages for learning more, shown after the explanation.
   final List<FurtherLink> further;
   final int? difficulty;
+
   /// Ids of the bank's topics and skills (see [TagDef]).
   final List<String> tags;
 
@@ -159,7 +160,7 @@ class Question {
 
 /// A section ("category") in the bank's tree.
 class SectionDef {
-  const SectionDef({required this.id, required this.title, this.file, this.children = const []});
+  const SectionDef({required this.id, required this.title, this.file, this.children = const [], this.share});
 
   final String id;
   final String title;
@@ -168,12 +169,17 @@ class SectionDef {
   final String? file;
   final List<SectionDef> children;
 
-  SectionDef copyWith({String? title, String? Function()? file, List<SectionDef>? children}) => SectionDef(
-    id: id,
-    title: title ?? this.title,
-    file: file != null ? file() : this.file,
-    children: children ?? this.children,
-  );
+  /// A top-level section's share of the exam, as a percentage, or null.
+  final int? share;
+
+  SectionDef copyWith({String? title, String? Function()? file, List<SectionDef>? children, int? Function()? share}) =>
+      SectionDef(
+        id: id,
+        title: title ?? this.title,
+        file: file != null ? file() : this.file,
+        children: children ?? this.children,
+        share: share != null ? share() : this.share,
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -181,30 +187,42 @@ class SectionDef {
       other.id == id &&
       other.title == title &&
       other.file == file &&
+      other.share == share &&
       _listEq(other.children, children);
 
   @override
-  int get hashCode => Object.hash(id, title, file, Object.hashAll(children));
+  int get hashCode => Object.hash(id, title, file, share, Object.hashAll(children));
 }
 
 /// A topic or skill that questions can be tagged with. Topics can have
 /// smaller topics inside them; only the smallest ones go on questions.
 class TagDef {
-  const TagDef({required this.id, required this.title, this.children = const []});
+  const TagDef({required this.id, required this.title, this.children = const [], this.weight});
 
   final String id;
   final String title;
   final List<TagDef> children;
 
-  TagDef copyWith({String? title, List<TagDef>? children}) =>
-      TagDef(id: id, title: title ?? this.title, children: children ?? this.children);
+  /// How likely a topic is to be examined, 1 to 5, or null when not given. Skills have none.
+  final int? weight;
+
+  TagDef copyWith({String? title, List<TagDef>? children, int? Function()? weight}) => TagDef(
+    id: id,
+    title: title ?? this.title,
+    children: children ?? this.children,
+    weight: weight != null ? weight() : this.weight,
+  );
 
   @override
   bool operator ==(Object other) =>
-      other is TagDef && other.id == id && other.title == title && _listEq(other.children, children);
+      other is TagDef &&
+      other.id == id &&
+      other.title == title &&
+      other.weight == weight &&
+      _listEq(other.children, children);
 
   @override
-  int get hashCode => Object.hash(id, title, Object.hashAll(children));
+  int get hashCode => Object.hash(id, title, weight, Object.hashAll(children));
 }
 
 /// The bank's own details, from `bank.yaml`.
@@ -347,6 +365,40 @@ class Bank {
       }
     }
     return null;
+  }
+
+  /// The weight a topic has when none is given.
+  static const defaultWeight = 3;
+
+  /// Whether any of the bank's topics has a weight. If none has, picking ignores topics.
+  bool get hasTopicWeights => topics.any((t) => t.weight != null || t.children.any((c) => c.weight != null));
+
+  /// The weight of [question]'s highest-weighted topic, or [defaultWeight] when it has none.
+  /// A smaller topic without a weight takes its parent's.
+  int topicWeightOf(Question question) {
+    int? best;
+    for (final tag in question.tags) {
+      for (final t in topics) {
+        int? weight;
+        if (t.id == tag) {
+          weight = t.weight ?? defaultWeight;
+        } else {
+          for (final child in t.children) {
+            if (child.id == tag) weight = child.weight ?? t.weight ?? defaultWeight;
+          }
+        }
+        if (weight != null && (best == null || weight > best)) best = weight;
+      }
+    }
+    return best ?? defaultWeight;
+  }
+
+  /// The id of the top-level section [sectionId] sits under (itself, if it is one).
+  String topSectionOf(String sectionId) {
+    for (final top in sections) {
+      if (sectionAndDescendants(top.id).contains(sectionId)) return top.id;
+    }
+    return sectionId;
   }
 
   /// Every section, depth-first in display order.

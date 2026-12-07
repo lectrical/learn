@@ -56,10 +56,9 @@ void main() {
   });
 
   test('a topic with smaller topics cannot be used', () async {
-    expect(
-      await messagesFor(bankWith(lists, questionExtra: '    tags: [earthing-and-bonding]\n')),
-      ['Tag "earthing-and-bonding" has smaller topics: use one of those'],
-    );
+    expect(await messagesFor(bankWith(lists, questionExtra: '    tags: [earthing-and-bonding]\n')), [
+      'Tag "earthing-and-bonding" has smaller topics: use one of those',
+    ]);
   });
 
   test('a topic with no smaller topics can be used', () async {
@@ -74,7 +73,9 @@ void main() {
   });
 
   test('ids are kebab', () async {
-    expect(await messagesFor(bankWith('skills:\n  - id: Tables\n    title: B\n')), ['Tag id must be lowercase-kebab: Tables']);
+    expect(await messagesFor(bankWith('skills:\n  - id: Tables\n    title: B\n')), [
+      'Tag id must be lowercase-kebab: Tables',
+    ]);
   });
 
   test('a missing or blank title, or a missing id, is an error', () async {
@@ -90,7 +91,8 @@ void main() {
 
   test('topics nest only once', () async {
     expect(
-      await messagesFor(bankWith('''
+      await messagesFor(
+        bankWith('''
 topics:
   - id: a
     title: A
@@ -100,14 +102,17 @@ topics:
         children:
           - id: y
             title: Y
-''')),
+'''),
+      ),
       ['Topics can only have one level of smaller topics: x'],
     );
   });
 
   test('skills cannot have children', () async {
     expect(
-      await messagesFor(bankWith('skills:\n  - id: tables\n    title: T\n    children:\n      - id: x\n        title: X\n')),
+      await messagesFor(
+        bankWith('skills:\n  - id: tables\n    title: T\n    children:\n      - id: x\n        title: X\n'),
+      ),
       ["Skills can't have smaller skills: tables"],
     );
   });
@@ -119,10 +124,9 @@ topics:
   });
 
   test('a bank with only skills checks tags', () async {
-    expect(
-      await messagesFor(bankWith('skills:\n  - id: tables\n    title: T\n', questionExtra: '    tags: [x]\n')),
-      ['Unknown tag: x'],
-    );
+    expect(await messagesFor(bankWith('skills:\n  - id: tables\n    title: T\n', questionExtra: '    tags: [x]\n')), [
+      'Unknown tag: x',
+    ]);
   });
 
   test('write then read gives the same topics, skills and labels', () async {
