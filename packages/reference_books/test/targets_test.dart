@@ -190,6 +190,23 @@ void main() {
     });
   });
 
+  test('the reference written for a target covers it', () {
+    final targets = [
+      const Target(TargetKind.regulation, '411.3.3', '', '', '', '', []),
+      const Target(TargetKind.table, 'Table 4D1A', '', '', '', '', []),
+      const Target(TargetKind.definition, 'Residual current device (RCD)', '', '', '', '', []),
+    ];
+
+    expect(targets.map(referenceFor), [
+      'BS 7671 Reg 411.3.3',
+      'BS 7671 Table 4D1A',
+      'BS 7671 Part 2 (Definitions): Residual current device (RCD)',
+    ]);
+    for (final t in targets) {
+      expect(covers(readReference(referenceFor(t)), t), isTrue, reason: t.id);
+    }
+  });
+
   group('batchTargets', () {
     Target inGroup(String group, int i) => Target(TargetKind.regulation, '$group.$i', '', '', '', group, const []);
 

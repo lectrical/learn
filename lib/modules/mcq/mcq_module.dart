@@ -10,6 +10,7 @@ import '../../core/widgets/app_page.dart';
 import '../module.dart';
 import 'author/author_shell.dart';
 import 'author/bank_settings_screen.dart';
+import 'author/coverage_screen.dart';
 import 'author/publish_screens.dart';
 import 'author/tests_editor.dart';
 import 'learn/bank_screen.dart';
@@ -92,6 +93,10 @@ class McqModule extends LearningModule {
           GoRoute(
             path: '/mcq/author/tests/:name',
             builder: (context, state) => TestsEditor(folderName: state.pathParameters['name']!),
+          ),
+          GoRoute(
+            path: '/mcq/author/coverage/:name',
+            builder: (context, state) => CoverageScreen(folderName: state.pathParameters['name']!),
           ),
           GoRoute(
             path: '/mcq/author/bank/:name',

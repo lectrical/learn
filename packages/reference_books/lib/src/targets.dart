@@ -208,3 +208,10 @@ bool covers(Covered covered, Target target) => switch (target.kind) {
   TargetKind.table => covered.tables.contains(target.id),
   TargetKind.definition => covered.definitions.contains(target.id),
 };
+
+/// The `reference` a question about [target] gives, which [readReference] reads back as covering it.
+String referenceFor(Target target) => switch (target.kind) {
+  TargetKind.regulation => 'BS 7671 Reg ${target.id}',
+  TargetKind.table => 'BS 7671 ${target.id}',
+  TargetKind.definition => 'BS 7671 Part 2 (Definitions): ${target.id}',
+};

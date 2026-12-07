@@ -140,7 +140,7 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
     _text.text = q?.question ?? '';
     _hint.text = q?.hint ?? '';
     _explanation.text = q?.explanation ?? '';
-    _reference.text = q?.reference ?? '';
+    _reference.text = q?.reference ?? (q == null ? ref.read(authorControllerProvider).newReference : '');
     _tags.text = (q?.tags ?? const []).join(', ');
     _tagIds = [...?q?.tags];
     _labels.text = (q?.labels ?? const []).join(', ');

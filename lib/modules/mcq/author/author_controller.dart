@@ -28,7 +28,11 @@ class AuthorState {
     this.repoMissing = false,
     this.loading = true,
     this.editorSerial = 0,
+    this.newReference = '',
   });
+
+  /// The reference a new question starts with (from the coverage screen), or ''.
+  final String newReference;
 
   /// Changes whenever the author deliberately opens a question or starts a new
   /// one, so the editor resets then, and only then (not after an autosave).
@@ -68,6 +72,7 @@ class AuthorState {
     bool? repoMissing,
     bool? loading,
     int? editorSerial,
+    String? newReference,
   }) =>
       AuthorState(
         banks: banks ?? this.banks,
@@ -78,6 +83,7 @@ class AuthorState {
         search: search ?? this.search,
         filters: filters ?? this.filters,
         selectedIds: selectedIds ?? this.selectedIds,
+        newReference: newReference ?? this.newReference,
         repoMissing: repoMissing ?? this.repoMissing,
         loading: loading ?? this.loading,
         editorSerial: editorSerial ?? this.editorSerial,
@@ -211,11 +217,16 @@ class AuthorController extends Notifier<AuthorState> {
     );
   }
 
-  /// Opens a blank question in the current section.
-  Future<void> newQuestion() async {
+  /// Opens a blank question in the current section, starting with [reference] when given.
+  Future<void> newQuestion({String reference = ''}) async {
     if (state.sectionId == null) return;
     if (!await _mayLeave()) return;
-    state = state.copyWith(questionId: () => null, creatingNew: true, editorSerial: state.editorSerial + 1);
+    state = state.copyWith(
+      questionId: () => null,
+      creatingNew: true,
+      newReference: reference,
+      editorSerial: state.editorSerial + 1,
+    );
   }
 
   /// Saves the question being edited; a new one is then selected by its id.
