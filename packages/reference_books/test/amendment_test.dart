@@ -20,6 +20,18 @@ void main() {
     expect(reg.amendment, 'A9:2030');
   });
 
+  test('leaves out a contents page, even though it lists the index', () {
+    final pages = {
+      3: ['CONTENTS', 'PART 2 DEFINITIONS', '8', 'CHAPTER 53', '9', 'INDEX', '10'],
+      ...amendmentPages,
+    };
+
+    final amendment = readAmendment(pages, 'A9:2030');
+
+    expect(amendment.regs.map((r) => r.number), ['530.3.201']);
+    expect(amendment.definitions, hasLength(2));
+  });
+
   test('reads the new definitions', () {
     final amendment = readAmendment(amendmentPages, 'A9:2030');
 

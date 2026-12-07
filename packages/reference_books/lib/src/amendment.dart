@@ -17,13 +17,15 @@ class Amendment {
 
 final _pageNumber = RegExp(r'^\d+$');
 
-/// Reads an amendment's pages. Everything from the page with an `INDEX` line on is left
-/// out, and so are lines that are only a page number. Definitions are the lines after a
-/// `DEFINITIONS` line, up to the next `CHAPTER` or `PART` line.
+/// Reads an amendment's pages. A contents page (one with a `CONTENTS` line) is left out.
+/// Everything from the page with an `INDEX` line on is left out, and so are lines that are
+/// only a page number. Definitions are the lines after a `DEFINITIONS` line, up to the next
+/// `CHAPTER` or `PART` line.
 Amendment readAmendment(Map<int, List<String>> pages, String label) {
   final kept = <int, List<String>>{};
   for (final page in pages.keys.toList()..sort()) {
     final lines = pages[page]!.map((l) => l.trim()).toList();
+    if (lines.contains('CONTENTS')) continue;
     if (lines.contains('INDEX')) break;
     kept[page] = lines.where((l) => l.isNotEmpty && !_pageNumber.hasMatch(l)).toList();
   }
