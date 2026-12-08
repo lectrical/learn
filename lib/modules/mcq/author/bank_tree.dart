@@ -52,6 +52,7 @@ class BankTree extends ConsumerWidget {
                           ('Add section', () => _bankAction(context, ref, r, 'section')),
                           ('Mock test papers', () => _bankAction(context, ref, r, 'tests')),
                           ('Bank settings', () => _bankAction(context, ref, r, 'settings')),
+                          ('Question coverage', () => _bankAction(context, ref, r, 'coverage')),
                           ('Import CSV', () => _bankAction(context, ref, r, 'csv')),
                         ],
                       ),
@@ -108,6 +109,8 @@ class BankTree extends ConsumerWidget {
         context.push('/mcq/author/tests/$name');
       case 'settings':
         context.push('/mcq/author/bank/$name');
+      case 'coverage':
+        context.push('/mcq/author/coverage/$name');
       case 'csv':
         final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['csv']);
         if (file?.path == null) return;

@@ -30,6 +30,9 @@ environment:
 dependencies:
   bank_format:
     path: packages/bank_format
+  # Only the Windows Author area uses it, to show the checked regulations.
+  reference_books:
+    path: packages/reference_books
   flutter:
     sdk: flutter
   material_ui: ^1.11.1

@@ -27,8 +27,10 @@ Design: [docs/superpowers/specs/2026-11-29-lectrical-learn-design.md](docs/super
    the Android SDK). Then run `flutter doctor --android-licenses`.
 4. Point Flutter at Android Studio's Java:
    `flutter config --jdk-dir "C:\Program Files\Android\Android Studio\jbr"`.
-5. Turn on **Developer Mode** (Settings → System → For developers). Flutter needs
-   it to build Windows apps with plugins.
+5. Run Windows builds (`flutter run -d windows`, `flutter build windows`) in a
+   PowerShell terminal opened **as administrator**. Flutter has to create symlinks
+   to build Windows apps with plugins. We use an administrator terminal for that
+   and leave Windows' Developer Mode off.
 6. On the phone, turn on Developer options and USB debugging, and plug it in.
 7. Run `flutter doctor`. Everything you need should show ✓.
 

@@ -8,6 +8,7 @@ import '../../../core/layout.dart';
 import '../../../core/widgets/app_page.dart';
 import '../learn/mcq_providers.dart';
 import 'author_controller.dart';
+import 'shares_settings.dart';
 import 'tags_settings.dart';
 
 const _swatches = ['#F5A623', '#E53935', '#8E24AA', '#3949AB', '#1E88E5', '#00897B', '#43A047', '#6D4C41', '#546E7A'];
@@ -155,6 +156,7 @@ class _BankSettingsScreenState extends ConsumerState<BankSettingsScreen> {
                 child: Icon(e.value),
               ),
           ]),
+          SharesSettings(bank: bank),
           TagsSettings(bank: bank),
         ],
       ),

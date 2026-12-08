@@ -13,6 +13,7 @@ import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/secret_field.dart';
 import 'author_controller.dart';
 import 'git_publisher.dart';
+import 'regs_source.dart';
 
 /// Settings → Publishing: where the banks repo is, who commits, and the token.
 class PublishingSettingsScreen extends ConsumerStatefulWidget {
@@ -30,6 +31,7 @@ class _PublishingSettingsScreenState extends ConsumerState<PublishingSettingsScr
   late final _name = TextEditingController(text: _s.authorName);
   late final _email = TextEditingController(text: _s.authorEmail);
   late final _vscode = TextEditingController(text: _s.vsCodePath);
+  late final _regs = TextEditingController(text: _s.regsPath);
   final _token = TextEditingController();
   bool _hasToken = false;
   bool _busy = false;
@@ -49,7 +51,7 @@ class _PublishingSettingsScreenState extends ConsumerState<PublishingSettingsScr
   @override
   void dispose() {
     _token.clear();
-    for (final c in [_url, _branch, _folder, _name, _email, _vscode, _token]) {
+    for (final c in [_url, _branch, _folder, _name, _email, _vscode, _regs, _token]) {
       c.dispose();
     }
     super.dispose();
@@ -73,6 +75,10 @@ class _PublishingSettingsScreenState extends ConsumerState<PublishingSettingsScr
     await _s.setAuthorName(_name.text.trim());
     await _s.setAuthorEmail(_email.text.trim());
     await _s.setVsCodePath(_vscode.text.trim());
+    if (_regs.text.trim() != _s.regsPath) {
+      await _s.setRegsPath(_regs.text.trim());
+      ref.invalidate(regsTargetsProvider);
+    }
     if (token.isNotEmpty) {
       await _s.writeToken(TokenKind.publish, token);
       _token.clear();
@@ -129,6 +135,28 @@ class _PublishingSettingsScreenState extends ConsumerState<PublishingSettingsScr
                 onPress: () async {
                   final dir = await FilePicker.pickDirectory();
                   if (dir != null) setState(() => _folder.text = dir.toFilePath());
+                },
+                child: const Icon(FLucideIcons.folderOpen),
+              ),
+            ),
+          ]),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: field(
+                _regs,
+                'Checked regulations (.regs folder)',
+                helper: 'Shown beside a question while you write it. Kept on this computer only.',
+              ),
+            ),
+            const SizedBox(width: 8),
+            Padding(
+              padding: const EdgeInsets.only(top: 22),
+              child: FButton.icon(
+                variant: .outline,
+                semanticsLabel: 'Choose the checked regulations folder',
+                onPress: () async {
+                  final dir = await FilePicker.pickDirectory();
+                  if (dir != null) setState(() => _regs.text = dir.toFilePath());
                 },
                 child: const Icon(FLucideIcons.folderOpen),
               ),

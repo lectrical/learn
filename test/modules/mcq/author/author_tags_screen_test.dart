@@ -26,14 +26,19 @@ Future<void> addLists(BankEditor e) async {
   await e.addTag(folder, TagKind.skill, 'Tables');
 }
 
-Future<String> pump(WidgetTester tester, String location, {Future<void> Function(BankEditor)? prepare}) async {
+Future<String> pump(
+  WidgetTester tester,
+  String location, {
+  Future<void> Function(BankEditor)? prepare,
+  Map<String, Object> prefs = const {},
+}) async {
   tester.view.physicalSize = const Size(2400, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final repo = copyRepo();
   final settings = (await tester.runAsync(() async {
     if (prepare != null) await prepare(BankEditor(repo));
-    SharedPreferences.setMockInitialValues({'localBanksPath': repo});
+    SharedPreferences.setMockInitialValues({'localBanksPath': repo, ...prefs});
     return SettingsRepository(await SharedPreferences.getInstance(), MemorySecretStore());
   }))!;
   await tester.pumpWidget(

@@ -83,6 +83,7 @@ void main() {
     await settle(tester);
     await tester.enterText(field('Banks repo URL'), 'https://$goodToken@github.com/lectrical/question-banks.git');
     await tester.enterText(field(publishLabel), 'not a token');
+    await tester.ensureVisible(find.text('Save'));
     await tester.tap(find.text('Save'));
     await settle(tester);
     expect(find.textContaining("Don't put a token or password in the address"), findsOneWidget);

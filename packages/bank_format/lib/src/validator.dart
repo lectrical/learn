@@ -41,9 +41,9 @@ Future<List<Issue>> validateBank(BankFileSource repo, String folder) async => (a
 /// Why [tags] can't be used in a bank with topics or skills. [find] looks up a
 /// tag's definition by id.
 List<String> tagProblems(List<String> tags, TagDef? Function(String id) find) => [
-      for (final t in tags)
-        if (find(t) case final def?) ...[
-          if (def.children.isNotEmpty) 'Tag "$t" has smaller topics: use one of those',
-        ] else
-          'Unknown tag: $t',
-    ];
+  for (final t in tags)
+    if (find(t) case final def?) ...[
+      if (def.children.isNotEmpty) 'Tag "$t" has smaller topics: use one of those',
+    ] else
+      'Unknown tag: $t',
+];

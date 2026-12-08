@@ -129,6 +129,9 @@ class SettingsRepository extends ChangeNotifier {
   String get authorEmail => _prefs.getString('authorEmail') ?? '14344693+lectrical@users.noreply.github.com';
   String get vsCodePath => _prefs.getString('vsCodePath') ?? defaultVsCodePath;
 
+  /// The checked regulations (`<book>.regs`) the Author area shows beside a question. Local only.
+  String get regsPath => _prefs.getString('regsPath') ?? '';
+
   Future<void> setBanksRepo(String v) => _setString('banksRepo', v);
   Future<void> setBanksBranch(String v) => _setString('banksBranch', v);
   Future<void> setThemeMode(ThemeMode v) => _setString('themeMode', v.name);
@@ -150,6 +153,7 @@ class SettingsRepository extends ChangeNotifier {
   Future<void> setAuthorName(String v) => _setString('authorName', v);
   Future<void> setAuthorEmail(String v) => _setString('authorEmail', v);
   Future<void> setVsCodePath(String v) => _setString('vsCodePath', v);
+  Future<void> setRegsPath(String v) => _setString('regsPath', v);
 
   Future<String?> readToken(TokenKind kind) => _secrets.read('token.${kind.name}');
 

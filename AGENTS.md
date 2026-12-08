@@ -15,6 +15,8 @@ Build plan: `docs/superpowers/plans/2026-11-29-lectrical-learn-v1.md`
 
 ```
 packages/bank_format/   pure Dart: bank models, YAML parsing, validation, writer, CLI
+packages/reference_books/  pure Dart: reading scanned reference books (BS 7671) into
+                        checked text, then regulations; OCR tools and helper briefs in tool/
 lib/core/               app shell: themes, router, settings, home screen
 lib/core/widgets/       shared forui building blocks (page, cards, dialogs, menus)
 lib/modules/            learning modules (one folder each) + registry.dart
@@ -45,11 +47,35 @@ question ids) in `lib/modules/mcq/tags/`; the Practise screen treats them all th
   (`stats_tags.dart`). To add one, add an entry there and a test.
 - A whole new kind of tag is a `TagSource` added to `tagSources` in `tag.dart`.
 - `TagChoices` combines the choices. Its rule: choices never leave the learner with no questions.
-- **Labels** are the author's own notes. Never show them to learners.
+- **Labels** are the author's own notes. Never show them to learners. `claude-draft` marks a
+  question Claude wrote that the owner hasn't checked ("Unchecked drafts" and "Mark checked" in
+  the Author area).
+- **Weights and shares** (`bank.yaml`): a topic's `weight` (1–5, default 3) and a top-level
+  section's `share` (%) decide how often questions come up (`engine/selection.dart`). The Author
+  area sets both, shows the checked regulation beside a question (Settings → Publishing), and
+  shows which regulations have questions ("Question coverage" in a bank's menu).
 - **Further learning** links (`further` on a question) open only through `openFurtherLink`
   (`lib/core/links.dart`), which refuses anything but plain https.
 - Every figure about past answers comes from `AnswerLog` (`data/answer_log.dart`). Don't
   query answers anywhere else, so screens can't disagree.
+
+## Looking things up in BS 7671
+
+The checked text of BS 7671 (A2:2022+A3:2024) is in `reference-materials/`. Use it, never
+memory, for any fact about the regulations. Git ignores the folder, so it exists only in the
+owner's main checkout (`C:\git\lectrical\learn`), not in a fresh clone or a git worktree.
+If it isn't there, say so.
+
+| You want | Look in |
+|---|---|
+| A regulation | `BS 7671.regs/`: one file per chapter (`41.md`), per section in Part 7 (`701.md`). Search for its heading, like `## 411.3.3` |
+| A definition | `BS 7671.regs/part-2-definitions.md` |
+| Where a table, figure or appendix is | `BS 7671.regs/index.json` (large: search it) |
+| An appendix table, or a page as printed | `BS 7671.checked/page-NNN.md`, where NNN is the scan page the index gives. The index may also give the page that only lists it |
+| Whether odd wording is the book's own slip | `BS 7671 printed slips.md` |
+
+Search these files rather than reading them whole. To draft questions in batches, read
+`reference-materials/drafting/README.md` first.
 
 ## Commands (PowerShell, from the repo root)
 
@@ -57,8 +83,18 @@ question ids) in `lib/modules/mcq/tags/`; the Practise screen treats them all th
 - Run on the connected phone: `flutter run`
 - App tests: `flutter test`
 - Bank format tests: `cd packages/bank_format; dart test`
+- Reference books tests: `cd packages/reference_books; dart test`
+- Reference books, from `packages/reference_books` (see `tool/README.md` for the OCR first):
+  `dart run reference_books:combine`, `compare_numbers`, `report`, then `index_book`
+- Drafting questions, from `packages/reference_books` (see `tool/README.md` "Drafting questions"):
+  `question_targets`, then `coverage`; after each batch, the validator, `copy_check` and `coverage`
 - Regenerate the database code: `dart run build_runner build --delete-conflicting-outputs`
 - Release APK: `flutter build apk --release`
+- Release Windows build: `flutter build windows --release`
+
+The owner keeps Windows Developer Mode off, so don't suggest turning it on. Windows builds and
+runs need a PowerShell terminal opened as administrator, or Flutter stops with "requires symlink
+support". If your terminal isn't elevated, give the owner the command to run.
 
 GitHub runs the analyser and every test on each push (`.github/workflows/tests.yml`, on
 Windows). A red cross by a commit means something failed; fix it before building an APK.
@@ -94,6 +130,9 @@ third-party step to a full commit with its version in a comment; Dependabot keep
 - Material is only plumbing (`MaterialApp`, and packages that need it). Import it from
   `package:material_ui/material_ui.dart`, never `package:flutter/material.dart` (deprecated since Flutter 3.47).
 - Write a failing test first, then the code.
+- Reference books (BS 7671 PDFs) and everything made from them (page pictures, OCR text,
+  checked pages, `.regs`) stay in `reference-materials/` and are never committed: they're
+  copyrighted. Tests use made-up text. Questions follow the checked text, in our own words.
 - Errors the app doesn't handle are kept by `ErrorLog` (`lib/core/error_log.dart`) and shown in
   Settings → Error log. Nothing is sent anywhere; don't add a crash-reporting service.
 - Use only plugins that support Android, iOS and Windows, or keep a Windows-only

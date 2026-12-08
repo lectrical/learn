@@ -33,16 +33,20 @@ jobs:
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.50.1
+          flutter-version: 3.50.2
           cache: true
 
       # One command per step: on Windows a failing command mid-step wouldn't stop it.
       - name: Get packages
         run: flutter pub get
 
-      # Before the analyser: it checks packages/bank_format too.
+      # Before the analyser: it checks the packages folder too.
       - name: Bank format packages
         working-directory: packages/bank_format
+        run: dart pub get
+
+      - name: Reference books packages
+        working-directory: packages/reference_books
         run: dart pub get
 
       - name: Analyse
@@ -54,6 +58,14 @@ jobs:
 
       - name: Bank format tests
         working-directory: packages/bank_format
+        run: dart test
+
+      - name: Reference books analyse
+        working-directory: packages/reference_books
+        run: dart analyze
+
+      - name: Reference books tests
+        working-directory: packages/reference_books
         run: dart test
 
       - name: App tests
@@ -73,7 +85,7 @@ jobs:
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.50.1
+          flutter-version: 3.50.2
           cache: true
 
       - name: Get packages

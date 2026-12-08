@@ -357,6 +357,19 @@ class BankEditor {
   Future<LoadResult> renameTag(String folder, String id, String title) =>
       _editTags(folder, (list) => [for (final t in list) t.id == id ? t.copyWith(title: title) : t]);
 
+  /// Sets how likely a topic is to be examined, 1 to 5, or clears it with null.
+  Future<LoadResult> setTopicWeight(String folder, String id, int? weight) =>
+      _editTags(folder, (list) => [for (final t in list) t.id == id ? t.copyWith(weight: () => weight) : t]);
+
+  /// Sets a top-level section's share of the exam, as a percentage, or clears it with null.
+  Future<LoadResult> setSectionShare(String folder, String sectionId, int? share) async {
+    final bank = await _bank(folder);
+    await _writeBankYaml(folder, bank, sections: [
+      for (final s in bank.sections) s.id == sectionId ? s.copyWith(share: () => share) : s,
+    ]);
+    return load(folder);
+  }
+
   /// Moves a topic or skill to [index] inside its own list.
   Future<LoadResult> moveTag(String folder, String id, int index) => _editTags(folder, (list) {
         final moving = list.where((t) => t.id == id).firstOrNull;

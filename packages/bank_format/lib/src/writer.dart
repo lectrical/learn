@@ -39,6 +39,8 @@ void _writeTags(StringBuffer b, String key, List<TagDef> tags, int indent) {
     b
       ..writeln('$pad  - id: ${_inline(t.id)}')
       ..writeln('$pad    title: ${_inline(t.title)}');
+    // A top-level 3 is the same as none; a smaller topic's 3 differs from taking its parent's.
+    if (t.weight != null && (indent > 0 || t.weight != Bank.defaultWeight)) b.writeln('$pad    weight: ${t.weight}');
     _writeTags(b, 'children', t.children, indent + 4);
   }
 }
@@ -50,6 +52,7 @@ void _writeSections(StringBuffer b, List<SectionDef> sections, int indent) {
       ..writeln('$pad- id: ${_inline(s.id)}')
       ..writeln('$pad  title: ${_inline(s.title)}');
     if (_has(s.file)) b.writeln('$pad  file: ${_inline(s.file!)}');
+    if (s.share != null) b.writeln('$pad  share: ${s.share}');
     if (s.children.isNotEmpty) {
       b.writeln('$pad  children:');
       _writeSections(b, s.children, indent + 4);
