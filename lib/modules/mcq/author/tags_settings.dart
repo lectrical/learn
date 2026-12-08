@@ -4,7 +4,8 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_theme.dart';
-import '../../../core/layout.dart';
+import '../../../core/palette.dart';
+import '../../../core/widgets/area_box.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/dialogs.dart';
 import 'author_controller.dart';
@@ -39,10 +40,10 @@ class TagsSettings extends ConsumerWidget {
       onPress: () => _add(context, ref, kind),
       child: Text(kind == TagKind.topic ? 'Add topic' : 'Add skill'),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return AreaBox(
+      area: Area.slate,
+      title: 'Topics and skills',
       children: [
-        const SectionHeading('Topics and skills'),
         Text(
           'Learners use these to find questions. Changes here save straight away.',
           style: type.sm.copyWith(color: c.mutedText),
@@ -51,12 +52,12 @@ class TagsSettings extends ConsumerWidget {
         Text('Topics', style: label),
         rows(bank.topics),
         const SizedBox(height: 8),
-        add(TagKind.topic),
+        Align(alignment: Alignment.centerLeft, child: add(TagKind.topic)),
         const SizedBox(height: 16),
         Text('Skills', style: label),
         rows(bank.skills, kind: TagKind.skill),
         const SizedBox(height: 8),
-        add(TagKind.skill),
+        Align(alignment: Alignment.centerLeft, child: add(TagKind.skill)),
       ],
     );
   }

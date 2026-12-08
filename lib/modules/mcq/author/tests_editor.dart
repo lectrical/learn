@@ -5,6 +5,8 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_theme.dart';
+import '../../../core/palette.dart';
+import '../../../core/widgets/area_box.dart';
 import '../../../core/layout.dart';
 import '../../../core/widgets/app_page.dart';
 import '../learn/mcq_providers.dart';
@@ -61,10 +63,12 @@ class _TestsEditorState extends ConsumerState<TestsEditor> {
         children: [
           for (final i in issues) Text(i.toString(), style: TextStyle(color: c.wrongText)),
           for (var i = 0; i < tests.length; i++)
-            AppCard(
+            AreaBox(
               key: ValueKey('paper-${tests[i].id}'),
-              padding: const EdgeInsets.all(12),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // Taking turns, so neighbouring papers never share a colour.
+              area: Area.values[i % Area.values.length],
+              title: 'Paper ${i + 1}',
+              children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Expanded(
                     child: FTextField(
@@ -148,22 +152,25 @@ class _TestsEditorState extends ConsumerState<TestsEditor> {
                       ),
                     ]),
                   ),
-                FButton(
-                  variant: .ghost,
-                  mainAxisSize: MainAxisSize.min,
-                  onPress: bank.flatSections.isEmpty
-                      ? null
-                      : () => update(
-                            i,
-                            _copy(tests[i], sections: [
-                              ...tests[i].sections,
-                              TestSection(sectionId: bank.flatSections.first.id, count: 10),
-                            ]),
-                          ),
-                  prefix: const Icon(FLucideIcons.plus),
-                  child: const Text('Add section'),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FButton(
+                    variant: .ghost,
+                    mainAxisSize: MainAxisSize.min,
+                    onPress: bank.flatSections.isEmpty
+                        ? null
+                        : () => update(
+                              i,
+                              _copy(tests[i], sections: [
+                                ...tests[i].sections,
+                                TestSection(sectionId: bank.flatSections.first.id, count: 10),
+                              ]),
+                            ),
+                    prefix: const Icon(FLucideIcons.plus),
+                    child: const Text('Add section'),
+                  ),
                 ),
-              ]),
+              ],
             ),
           const SizedBox(height: 8),
           FButton(

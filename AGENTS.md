@@ -119,6 +119,12 @@ third-party step to a full commit with its version in a comment; Dependabot keep
   In every theme right is green, wrong is red, flags are amber and hints are blue.
   A theme taken from elsewhere needs its licence in `assets/licences/`, shown by
   `lib/core/theme_credits_screen.dart`. No themes named after other companies.
+- Use colour and tone to separate things. Areas that do different jobs differ in shade
+  (`deepShade`, `midShade`, `background`), and a group of related things sits in its own
+  `AreaBox` (`lib/core/widgets/area_box.dart`) with a heading. Neighbouring boxes never share
+  a colour, and colour is never the only clue. Green, red, amber and blue are kept for right,
+  wrong, flag and hint, so boxes use the `Area` colours. The Author area follows this; learner
+  screens don't yet.
 - Corners are very slightly rounded: never sharp, never round. Use `corners` /
   `cornerRadius` (4 px) from `lib/core/app_theme.dart`, never your own
   `BorderRadius.circular(...)`. Circles (dots, letter badges, radio buttons) stay circles.

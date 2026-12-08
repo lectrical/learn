@@ -244,6 +244,15 @@ AppPalette _palette(String id, String name, _Colours c, AppPalette status) {
   final tints = [
     for (final s in [correct, wrong, flag, hint, primary]) tintOver(c.card, s, isDark: status.isDark),
   ];
+  // Group boxes, shaded columns and the chosen row in them.
+  final shades = [
+    for (final strength in [0.07, 0.035]) shadeOver(c.background, strength, isDark: status.isDark),
+  ];
+  final groups = [
+    for (final a in Area.values) washOver(c.background, a, isDark: status.isDark),
+    ...shades,
+  ];
+  final rows = [for (final s in shades) pickedOver(s, primary)];
   return AppPalette(
     id: id,
     name: name,
@@ -251,16 +260,16 @@ AppPalette _palette(String id, String name, _Colours c, AppPalette status) {
     background: c.background,
     card: c.card,
     border: c.border,
-    text: readable(c.text, [...surfaces, c.selected, ...tints]),
-    mutedText: readable(c.mutedText, [...surfaces, ...tints]),
+    text: readable(c.text, [...surfaces, c.selected, ...tints, ...groups, ...rows]),
+    mutedText: readable(c.mutedText, [...surfaces, ...tints, ...groups, ...rows]),
     disabled: Color.lerp(c.mutedText, c.background, 0.4)!,
     primary: primary,
     onPrimary: c.onPrimary,
-    primaryText: readable(primary, surfaces),
+    primaryText: readable(primary, [...surfaces, ...groups]),
     correct: correct,
-    correctText: correct,
+    correctText: readable(correct, [...surfaces, ...groups]),
     wrong: wrong,
-    wrongText: wrong,
+    wrongText: readable(wrong, [...surfaces, ...groups]),
     flag: flag,
     hint: hint,
     selected: c.selected,

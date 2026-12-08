@@ -82,9 +82,19 @@ class _AuthorShellState extends ConsumerState<AuthorShell> {
                 : Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(width: 300, child: BankTree()),
+                      SizedBox(
+                        width: 300,
+                        child: ColoredBox(key: const Key('pane-banks'), color: colours.deepShade, child: const BankTree()),
+                      ),
                       divider(),
-                      SizedBox(width: 340, child: QuestionList(searchFocus: _searchFocus)),
+                      SizedBox(
+                        width: 340,
+                        child: ColoredBox(
+                          key: const Key('pane-questions'),
+                          color: colours.midShade,
+                          child: QuestionList(searchFocus: _searchFocus),
+                        ),
+                      ),
                       divider(),
                       Expanded(
                         child: bank == null || state.sectionId == null || (question == null && !state.creatingNew)

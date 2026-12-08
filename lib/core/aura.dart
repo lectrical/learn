@@ -18,7 +18,7 @@ const auraDark = AppPalette(
   disabled: Color(0xFF6D6D6D),
   primary: Color(0xFFA277FF),
   onPrimary: Color(0xFF15141B),
-  primaryText: Color(0xFFA277FF),
+  primaryText: Color(0xFFA47AFF), // #a277ff lightened to read in group boxes
   correct: Color(0xFF61FFCA),
   correctText: Color(0xFF61FFCA),
   wrong: Color(0xFFFF6767),
@@ -42,11 +42,11 @@ const auraSoft = AppPalette(
   disabled: Color(0xFF6D6D6D),
   primary: Color(0xFF8464C6),
   onPrimary: Color(0xFFFFFFFF),
-  primaryText: Color(0xFF9377CD), // #8464c6 lightened to read as text
+  primaryText: Color(0xFF9E85D2), // #8464c6 lightened to read as text
   correct: Color(0xFF54C59F),
   correctText: Color(0xFF54C59F),
   wrong: Color(0xFFC55858),
-  wrongText: Color(0xFFCB6969), // #c55858 lightened to read as text
+  wrongText: Color(0xFFD17B7B), // #c55858 lightened to read as text
   flag: Color(0xFFC7A06F),
   hint: Color(0xFF6CB2C7),
   selected: Color(0xFF29263C),
@@ -62,15 +62,15 @@ const auraLight = AppPalette(
   card: Color(0xFFFFFFFF),
   border: Color(0xFFE3E0EE),
   text: Color(0xFF15141B),
-  mutedText: Color(0xFF5F5C6E),
+  mutedText: Color(0xFF5B586A),
   disabled: Color(0xFFA9A6B5),
   primary: Color(0xFF6C47D9),
   onPrimary: Color(0xFFFFFFFF),
   primaryText: Color(0xFF6C47D9),
   correct: Color(0xFF0A7F5C),
-  correctText: Color(0xFF0A7F5C),
+  correctText: Color(0xFF097756),
   wrong: Color(0xFFC62F2F),
-  wrongText: Color(0xFFC62F2F),
+  wrongText: Color(0xFFC22E2E),
   flag: Color(0xFF9A5B00),
   hint: Color(0xFF0A6F90),
   selected: Color(0xFFECE7FB),

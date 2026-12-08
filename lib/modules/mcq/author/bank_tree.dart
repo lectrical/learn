@@ -167,7 +167,7 @@ class _Row extends StatelessWidget {
         padding: EdgeInsets.only(left: indent, right: 2),
         constraints: const BoxConstraints(minHeight: 36),
         decoration: BoxDecoration(
-          color: highlighted ? c.tint(c.primary) : (selected ? c.selected : null),
+          color: highlighted ? c.tint(c.primary) : (selected ? c.picked(c.deepShade) : null),
           borderRadius: corners,
         ),
         child: Row(children: [

@@ -4,6 +4,9 @@ import 'package:bank_format/bank_format.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lectrical_learn/core/app_theme.dart';
+import 'package:lectrical_learn/core/palette.dart';
+import 'package:lectrical_learn/core/widgets/area_box.dart';
 import 'package:lectrical_learn/core/settings.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -39,6 +42,26 @@ Future<List<Question>> part6Questions(WidgetTester tester, String repo) async {
 }
 
 void main() {
+  testWidgets('the columns are shaded apart and the editor is grouped in coloured boxes', (tester) async {
+    await pumpAuthor(tester);
+    // Big enough for the whole editor to be built, even in the wide test font.
+    tester.view.physicalSize = const Size(1900, 2600);
+    await tester.tap(find.text(part6));
+    await settle(tester, rounds: 60);
+    await tester.tap(find.bySemanticsLabel('New question (Ctrl+N)'));
+    await settle(tester, rounds: 60);
+
+    final colours = tester.element(find.text('New bank')).colours;
+    Color shade(String pane) => tester.widget<ColoredBox>(find.byKey(Key('pane-$pane'))).color;
+    expect(shade('banks'), colours.deepShade);
+    expect(shade('questions'), colours.midShade);
+    expect(shade('preview'), colours.midShade);
+
+    final boxes = tester.widgetList<AreaBox>(find.byType(AreaBox)).toList();
+    expect([for (final b in boxes) b.area], [Area.violet, Area.pink, Area.coral, Area.slate]);
+    expect([for (final b in boxes) b.title], ['Question and answers', 'Help for the learner', 'Source', 'Filing']);
+  });
+
   testWidgets('ctrl+enter saves and opens a blank question in same section', (tester) async {
     final repo = await pumpAuthor(tester);
     await tester.tap(find.text(part6));

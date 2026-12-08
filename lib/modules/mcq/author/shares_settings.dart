@@ -4,7 +4,8 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_theme.dart';
-import '../../../core/layout.dart';
+import '../../../core/palette.dart';
+import '../../../core/widgets/area_box.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/dialogs.dart';
 import 'author_controller.dart';
@@ -31,10 +32,10 @@ class SharesSettings extends ConsumerWidget {
         ? 'The shares add up to 100%: practice follows them.'
         : 'The shares add up to $total%: they must add up to 100%.';
     final fine = shared.isEmpty || (allShared && total == 100);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return AreaBox(
+      area: Area.coral,
+      title: 'Section shares',
       children: [
-        const SectionHeading('Section shares'),
         Text(
           "Each top-level section's share of the exam, as a percentage. Changes here save straight away.",
           style: type.sm.copyWith(color: c.mutedText),

@@ -13,7 +13,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../core/app_theme.dart';
+import '../../../core/palette.dart';
 import '../../../core/widgets/app_page.dart';
+import '../../../core/widgets/area_box.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../learn/mcq_providers.dart';
 import '../learn/widgets/panels.dart';
@@ -353,149 +355,154 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                           ),
                         ),
                       const SizedBox(height: 8),
-                      FTextField.multiline(
-                        key: const Key('q-text'),
-                        control: _field(_text),
-                        focusNode: _questionFocus,
-                        autofocus: _id.isEmpty,
-                        label: const Text('Question'),
-                        minLines: 2,
-                      ),
-                      const SizedBox(height: 12),
-                      _imageField(),
-                      const SizedBox(height: 12),
-                      Text('Answers (choose the correct one)', style: label),
-                      for (var i = 0; i < _answers.length; i++)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Row(
-                            children: [
-                              FRadio(
-                                key: Key('correct-$i'),
-                                semanticsLabel: 'Answer ${String.fromCharCode(65 + i)} is correct',
-                                value: _correct == i,
-                                onChange: (_) {
-                                  setState(() => _correct = i);
-                                  _changed();
-                                },
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: FTextField(
-                                  key: Key('answer-$i'),
-                                  control: _field(_answers[i]),
-                                  hint: 'Answer ${String.fromCharCode(65 + i)}',
-                                ),
-                              ),
-                              FButton.icon(
-                                variant: .ghost,
-                                semanticsLabel: 'Move up',
-                                onPress: i == 0 ? null : () => _swap(i, i - 1),
-                                child: const Icon(FLucideIcons.arrowUp, size: 18),
-                              ),
-                              FButton.icon(
-                                key: Key('remove-answer-$i'),
-                                variant: .ghost,
-                                semanticsLabel: 'Remove answer',
-                                onPress: _answers.length <= 2 ? null : () => _removeAnswer(i),
-                                child: const Icon(FLucideIcons.x, size: 18),
-                              ),
-                            ],
-                          ),
+                      AreaBox(area: Area.violet, title: 'Question and answers', children: [
+                        FTextField.multiline(
+                          key: const Key('q-text'),
+                          control: _field(_text),
+                          focusNode: _questionFocus,
+                          autofocus: _id.isEmpty,
+                          label: const Text('Question'),
+                          minLines: 2,
                         ),
-                      if (_answers.length < 6)
+                        const SizedBox(height: 12),
+                        _imageField(),
+                        const SizedBox(height: 12),
+                        Text('Answers (choose the correct one)', style: label),
+                        for (var i = 0; i < _answers.length; i++)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              children: [
+                                FRadio(
+                                  key: Key('correct-$i'),
+                                  semanticsLabel: 'Answer ${String.fromCharCode(65 + i)} is correct',
+                                  value: _correct == i,
+                                  onChange: (_) {
+                                    setState(() => _correct = i);
+                                    _changed();
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: FTextField(
+                                    key: Key('answer-$i'),
+                                    control: _field(_answers[i]),
+                                    hint: 'Answer ${String.fromCharCode(65 + i)}',
+                                  ),
+                                ),
+                                FButton.icon(
+                                  variant: .ghost,
+                                  semanticsLabel: 'Move up',
+                                  onPress: i == 0 ? null : () => _swap(i, i - 1),
+                                  child: const Icon(FLucideIcons.arrowUp, size: 18),
+                                ),
+                                FButton.icon(
+                                  key: Key('remove-answer-$i'),
+                                  variant: .ghost,
+                                  semanticsLabel: 'Remove answer',
+                                  onPress: _answers.length <= 2 ? null : () => _removeAnswer(i),
+                                  child: const Icon(FLucideIcons.x, size: 18),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (_answers.length < 6)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: FButton(
+                              variant: .ghost,
+                              mainAxisSize: MainAxisSize.min,
+                              onPress: () {
+                                setState(() => _answers.add(TextEditingController()));
+                                _changed();
+                              },
+                              prefix: const Icon(FLucideIcons.plus),
+                              child: const Text('Add answer'),
+                            ),
+                          ),
+                        const SizedBox(height: 8),
+                        FSwitch(
+                          label: const Text('Keep answer order'),
+                          description: const Text('For answers like "All of the above"'),
+                          semanticsLabel: 'Keep answer order',
+                          value: _keepOrder,
+                          onChange: (v) {
+                            setState(() => _keepOrder = v);
+                            _changed();
+                          },
+                        ),
+                      ]),
+                      AreaBox(area: Area.pink, title: 'Help for the learner', children: [
+                        FTextField(control: _field(_hint), label: const Text('Hint (practice only)')),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Text('Explanation', style: label),
+                            const Spacer(),
+                            FButton(
+                              variant: .ghost,
+                              size: .sm,
+                              mainAxisSize: MainAxisSize.min,
+                              onPress: () => setState(() => _previewExplanation = !_previewExplanation),
+                              child: Text(_previewExplanation ? 'Edit' : 'Preview'),
+                            ),
+                          ],
+                        ),
+                        if (_previewExplanation)
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: c.background,
+                              border: Border.all(color: c.border),
+                              borderRadius: corners,
+                            ),
+                            child: MarkdownBody(
+                              data: _explanation.text.isEmpty ? '_(no explanation)_' : _explanation.text,
+                              styleSheet: explanationStyle(context),
+                            ),
+                          )
+                        else
+                          FTextField.multiline(
+                            control: _field(_explanation),
+                            minLines: 3,
+                            hint: 'Why the answer is right. Markdown: **bold**, _italic_, lists.',
+                          ),
+                      ]),
+                      AreaBox(area: Area.coral, title: 'Source', children: [
+                        FTextField(control: _field(_reference), label: const Text('Reference (e.g. Reg 411.3.2)')),
+                        const SizedBox(height: 8),
+                        RegulationPanel(reference: _reference.text),
+                        const SizedBox(height: 12),
+                        Text('Further learning (videos and websites, shown after the explanation)', style: label),
+                        for (var i = 0; i < _links.length; i++) _linkRow(i),
                         Align(
                           alignment: Alignment.centerLeft,
                           child: FButton(
                             variant: .ghost,
                             mainAxisSize: MainAxisSize.min,
                             onPress: () {
-                              setState(() => _answers.add(TextEditingController()));
+                              const blank = FurtherLink(type: 'video', title: '', url: '');
+                              setState(() => _links.add(_LinkFields(blank)));
                               _changed();
                             },
                             prefix: const Icon(FLucideIcons.plus),
-                            child: const Text('Add answer'),
+                            child: const Text('Add link'),
                           ),
                         ),
-                      const SizedBox(height: 8),
-                      FSwitch(
-                        label: const Text('Keep answer order'),
-                        description: const Text('For answers like "All of the above"'),
-                        semanticsLabel: 'Keep answer order',
-                        value: _keepOrder,
-                        onChange: (v) {
-                          setState(() => _keepOrder = v);
-                          _changed();
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      FTextField(control: _field(_hint), label: const Text('Hint (practice only)')),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Text('Explanation', style: label),
-                          const Spacer(),
-                          FButton(
-                            variant: .ghost,
-                            size: .sm,
-                            mainAxisSize: MainAxisSize.min,
-                            onPress: () => setState(() => _previewExplanation = !_previewExplanation),
-                            child: Text(_previewExplanation ? 'Edit' : 'Preview'),
-                          ),
-                        ],
-                      ),
-                      if (_previewExplanation)
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: c.border),
-                            borderRadius: corners,
-                          ),
-                          child: MarkdownBody(
-                            data: _explanation.text.isEmpty ? '_(no explanation)_' : _explanation.text,
-                            styleSheet: explanationStyle(context),
-                          ),
-                        )
-                      else
-                        FTextField.multiline(
-                          control: _field(_explanation),
-                          minLines: 3,
-                          hint: 'Why the answer is right. Markdown: **bold**, _italic_, lists.',
-                        ),
-                      const SizedBox(height: 12),
-                      FTextField(control: _field(_reference), label: const Text('Reference (e.g. Reg 411.3.2)')),
-                      const SizedBox(height: 8),
-                      RegulationPanel(reference: _reference.text),
-                      const SizedBox(height: 12),
-                      Text('Further learning (videos and websites, shown after the explanation)', style: label),
-                      for (var i = 0; i < _links.length; i++) _linkRow(i),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: FButton(
-                          variant: .ghost,
-                          mainAxisSize: MainAxisSize.min,
-                          onPress: () {
-                            const blank = FurtherLink(type: 'video', title: '', url: '');
-                            setState(() => _links.add(_LinkFields(blank)));
-                            _changed();
-                          },
-                          prefix: const Icon(FLucideIcons.plus),
-                          child: const Text('Add link'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text('Difficulty', style: label),
-                      const SizedBox(height: 6),
-                      Wrap(spacing: 8, runSpacing: 8, children: [
-                        for (final (d, name) in const [(null, 'Not set'), (1, '1 — Easy'), (2, '2 — Medium'), (3, '3 — Hard')])
-                          ChoicePill(
-                            label: name,
-                            selected: _difficulty == d,
-                            onPress: () {
-                              setState(() => _difficulty = d);
-                              _changed();
-                            },
-                          ),
+                      ]),
+                      AreaBox(area: Area.slate, title: 'Filing', children: [
+                        Text('Difficulty', style: label),
+                        const SizedBox(height: 6),
+                        Wrap(spacing: 8, runSpacing: 8, children: [
+                          for (final (d, name) in const [(null, 'Not set'), (1, '1 — Easy'), (2, '2 — Medium'), (3, '3 — Hard')])
+                            ChoicePill(
+                              label: name,
+                              selected: _difficulty == d,
+                              onPress: () {
+                                setState(() => _difficulty = d);
+                                _changed();
+                              },
+                            ),
                       ]),
                       const SizedBox(height: 12),
                       FSelect<String>(
@@ -552,7 +559,8 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 16),
+                      ]),
+                      const SizedBox(height: 4),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -572,9 +580,13 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                 if (showPreview)
                   SizedBox(
                     width: 300,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: PhonePreview(question: draft, bankFolderPath: _bankFolderPath),
+                    child: ColoredBox(
+                      key: const Key('pane-preview'),
+                      color: c.midShade,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: PhonePreview(question: draft, bankFolderPath: _bankFolderPath),
+                      ),
                     ),
                   ),
               ],
@@ -594,6 +606,7 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
+          color: c.background,
           border: Border.all(color: c.border),
           borderRadius: corners,
         ),

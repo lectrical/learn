@@ -109,6 +109,76 @@ void main() {
     }
   });
 
+  test('text is readable on every group box and shaded column in every theme', () {
+    final faint = <String>[];
+    for (final p in allPalettes) {
+      void check(Color bg, String where, List<(Color, String, double)> pairs) {
+        for (final (fg, what, least) in pairs) {
+          final got = contrast(fg, bg);
+          if (got < least) faint.add('${p.id}: $what on $where is ${got.toStringAsFixed(2)}');
+        }
+      }
+
+      final words = [(p.text, 'text', 4.5), (p.mutedText, 'muted', 4.5), (p.wrong, 'wrong icon', 3.0)];
+      final all = [
+        ...words,
+        (p.primaryText, 'primary text', 4.5),
+        (p.correctText, 'correct text', 4.5),
+        (p.wrongText, 'wrong text', 4.5),
+      ];
+      for (final a in Area.values) {
+        check(p.wash(a), '${a.name} box', all);
+      }
+      for (final (shade, name) in [(p.deepShade, 'deep shade'), (p.midShade, 'middle shade')]) {
+        check(shade, name, all);
+        // A chosen row holds words and small icons only.
+        check(p.picked(shade), 'picked on $name', [...words, (p.primaryText, 'tick icon', 3.0)]);
+      }
+    }
+    expect(faint, isEmpty);
+  });
+
+  test('group colours look unlike each other and unlike the answer colours', () {
+    double hue(Color c) => HSVColor.fromColor(c).hue;
+    double apart(Color a, Color b) {
+      final d = (hue(a) - hue(b)).abs();
+      return min(d, 360 - d);
+    }
+
+    for (final p in allPalettes) {
+      for (final a in Area.values) {
+        final name = '${p.id} ${a.name}';
+        for (final b in Area.values.skip(a.index + 1)) {
+          expect(apart(p.area(a), p.area(b)), greaterThanOrEqualTo(30), reason: '$name and ${b.name}');
+        }
+        for (final s in [p.correct, p.wrong, p.flag, p.hint]) {
+          expect(apart(p.area(a), s), greaterThanOrEqualTo(10), reason: '$name and $s');
+        }
+      }
+    }
+  });
+
+  test('boxes and shaded columns stand apart from the page in every theme', () {
+    for (final p in allPalettes) {
+      expect({for (final a in Area.values) p.wash(a), p.background}, hasLength(5), reason: p.id);
+      expect({p.deepShade, p.midShade, p.background}, hasLength(3), reason: p.id);
+      for (final s in [p.deepShade, p.midShade]) {
+        expect(p.picked(s), isNot(s), reason: p.id);
+      }
+    }
+  });
+
+  test('a switch that is off can still be seen in every group box', () {
+    for (final p in allPalettes) {
+      // forui's knob: the page colour in light themes, the text colour in dark ones.
+      final knob = p.isDark ? p.text : p.background;
+      expect(contrast(knob, p.offTrack), greaterThanOrEqualTo(1.5), reason: '${p.id}: knob');
+      for (final a in Area.values) {
+        expect(contrast(p.offTrack, p.wash(a)), greaterThanOrEqualTo(1.5), reason: '${p.id} ${a.name}');
+      }
+    }
+  });
+
   test('readable leaves good colours alone and fixes faint ones', () {
     const white = Color(0xFFFFFFFF), black = Color(0xFF000000);
     expect(readable(black, [white]), black);

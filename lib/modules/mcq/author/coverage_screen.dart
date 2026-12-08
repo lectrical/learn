@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:reference_books/reference_books.dart';
 
 import '../../../core/app_theme.dart';
+import '../../../core/palette.dart';
+import '../../../core/widgets/area_box.dart';
 import '../../../core/layout.dart';
 import '../../../core/settings.dart';
 import '../../../core/widgets/app_page.dart';
@@ -55,12 +57,16 @@ class _CoverageScreenState extends ConsumerState<CoverageScreen> {
       body: ListView(
         padding: pagePadding(context, maxWidth: formWidth),
         children: [
-          for (final section in _inOrder(all.map((t) => t.section))) ...[
-            SectionHeading(bank.sectionById(section)?.title ?? section),
-            Text(_counts(all.where((t) => t.section == section), coverage), style: muted),
-            for (final group in _inOrder(all.where((t) => t.section == section).map((t) => t.group)))
-              ..._group(context, bank, folder, all.where((t) => t.section == section && t.group == group), coverage),
-          ],
+          for (final (i, section) in _inOrder(all.map((t) => t.section)).indexed)
+            AreaBox(
+              area: Area.values[i % Area.values.length],
+              title: bank.sectionById(section)?.title ?? section,
+              children: [
+                Text(_counts(all.where((t) => t.section == section), coverage), style: muted),
+                for (final group in _inOrder(all.where((t) => t.section == section).map((t) => t.group)))
+                  ..._group(context, bank, folder, all.where((t) => t.section == section && t.group == group), coverage),
+              ],
+            ),
         ],
       ),
     );

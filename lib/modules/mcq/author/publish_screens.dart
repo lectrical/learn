@@ -6,6 +6,8 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_theme.dart';
+import '../../../core/palette.dart';
+import '../../../core/widgets/area_box.dart';
 import '../../../core/layout.dart';
 import '../../../core/secrets.dart';
 import '../../../core/settings.dart';
@@ -122,77 +124,85 @@ class _PublishingSettingsScreenState extends ConsumerState<PublishingSettingsScr
       body: ListView(
         padding: pagePadding(context, maxWidth: formWidth),
         children: [
-          field(_url, 'Banks repo URL', helper: 'e.g. https://github.com/lectrical/question-banks.git'),
-          field(_branch, 'Branch'),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: field(_folder, 'Local folder')),
-            const SizedBox(width: 8),
-            Padding(
-              padding: const EdgeInsets.only(top: 22),
-              child: FButton.icon(
-                variant: .outline,
-                semanticsLabel: 'Choose folder',
-                onPress: () async {
-                  final dir = await FilePicker.pickDirectory();
-                  if (dir != null) setState(() => _folder.text = dir.toFilePath());
-                },
-                child: const Icon(FLucideIcons.folderOpen),
-              ),
-            ),
-          ]),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: field(
-                _regs,
-                'Checked regulations (.regs folder)',
-                helper: 'Shown beside a question while you write it. Kept on this computer only.',
-              ),
-            ),
-            const SizedBox(width: 8),
-            Padding(
-              padding: const EdgeInsets.only(top: 22),
-              child: FButton.icon(
-                variant: .outline,
-                semanticsLabel: 'Choose the checked regulations folder',
-                onPress: () async {
-                  final dir = await FilePicker.pickDirectory();
-                  if (dir != null) setState(() => _regs.text = dir.toFilePath());
-                },
-                child: const Icon(FLucideIcons.folderOpen),
-              ),
-            ),
-          ]),
-          field(_name, 'Commit author name'),
-          field(_email, 'Commit author email'),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: SecretField(
-              controller: _token,
-              label: 'GitHub access token',
-              description: _hasToken
-                  ? 'A token is saved securely in Windows. Type a new one to replace it.'
-                  : 'Fine-grained token with "Contents: read and write" on the banks repo only. Set an expiry date.',
-            ),
-          ),
-          if (_hasToken)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: FButton(
-                  variant: .ghost,
-                  size: .sm,
-                  mainAxisSize: MainAxisSize.min,
+          AreaBox(area: Area.violet, title: 'Banks repository', children: [
+            field(_url, 'Banks repo URL', helper: 'e.g. https://github.com/lectrical/question-banks.git'),
+            field(_branch, 'Branch'),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: field(_folder, 'Local folder')),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 22),
+                child: FButton.icon(
+                  variant: .outline,
+                  semanticsLabel: 'Choose folder',
                   onPress: () async {
-                    await _s.writeToken(TokenKind.publish, null);
-                    setState(() => _hasToken = false);
+                    final dir = await FilePicker.pickDirectory();
+                    if (dir != null) setState(() => _folder.text = dir.toFilePath());
                   },
-                  prefix: const Icon(FLucideIcons.trash2),
-                  child: const Text('Clear token'),
+                  child: const Icon(FLucideIcons.folderOpen),
                 ),
               ),
+            ]),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: SecretField(
+                controller: _token,
+                label: 'GitHub access token',
+                description: _hasToken
+                    ? 'A token is saved securely in Windows. Type a new one to replace it.'
+                    : 'Fine-grained token with "Contents: read and write" on the banks repo only. Set an expiry date.',
+              ),
             ),
-          field(_vscode, 'VS Code (code.cmd) path'),
+            if (_hasToken)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: FButton(
+                    variant: .ghost,
+                    size: .sm,
+                    mainAxisSize: MainAxisSize.min,
+                    onPress: () async {
+                      await _s.writeToken(TokenKind.publish, null);
+                      setState(() => _hasToken = false);
+                    },
+                    prefix: const Icon(FLucideIcons.trash2),
+                    child: const Text('Clear token'),
+                  ),
+                ),
+              ),
+          ]),
+          AreaBox(area: Area.coral, title: 'Checked regulations', children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: field(
+                  _regs,
+                  'Checked regulations (.regs folder)',
+                  helper: 'Shown beside a question while you write it. Kept on this computer only.',
+                ),
+              ),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 22),
+                child: FButton.icon(
+                  variant: .outline,
+                  semanticsLabel: 'Choose the checked regulations folder',
+                  onPress: () async {
+                    final dir = await FilePicker.pickDirectory();
+                    if (dir != null) setState(() => _regs.text = dir.toFilePath());
+                  },
+                  child: const Icon(FLucideIcons.folderOpen),
+                ),
+              ),
+            ]),
+          ]),
+          AreaBox(area: Area.pink, title: 'Commit author', children: [
+            field(_name, 'Commit author name'),
+            field(_email, 'Commit author email'),
+          ]),
+          AreaBox(area: Area.slate, title: 'VS Code', children: [
+            field(_vscode, 'VS Code (code.cmd) path'),
+          ]),
           Wrap(spacing: 8, runSpacing: 8, children: [
             FButton(mainAxisSize: MainAxisSize.min, onPress: _busy ? null : _save, child: const Text('Save')),
             FButton(
@@ -287,7 +297,6 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     final issues = [for (final b in state.banks) ...b.issues];
     final changes = _changes;
     final c = context.colours;
-    final type = context.theme.typography.body;
     final byBank = <String, List<ChangedFile>>{};
     for (final f in changes ?? const <ChangedFile>[]) {
       byBank.putIfAbsent(f.bankFolder.isEmpty ? 'Other files' : f.bankFolder, () => []).add(f);
@@ -310,36 +319,38 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                 ]),
               ),
             ),
-          Text('Changes', style: type.lg.copyWith(fontWeight: FontWeight.w600, color: c.text)),
-          if (changes == null) const FProgress(),
-          if (changes != null && changes.isEmpty) Text('No changes since the last publish.', style: TextStyle(color: c.mutedText)),
-          for (final e in byBank.entries) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(e.key, style: TextStyle(fontWeight: FontWeight.bold, color: c.text)),
-            ),
-            for (final f in e.value)
-              Text('  ${f.status.trim()}  ${f.path}', style: TextStyle(fontFamily: 'Consolas', color: c.text)),
-          ],
-          const SizedBox(height: 16),
-          FTextField(control: .managed(controller: _message), label: const Text('Description of the change')),
-          const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            FButton(
-              mainAxisSize: MainAxisSize.min,
-              onPress: _busy || issues.isNotEmpty
-                  ? null
-                  : () => _run(() => _publisher.publish(_message.text.trim().isEmpty ? 'Update banks' : _message.text.trim())),
-              prefix: const Icon(FLucideIcons.cloudUpload),
-              child: const Text('Publish'),
-            ),
-            FButton(
-              variant: .outline,
-              mainAxisSize: MainAxisSize.min,
-              onPress: _busy ? null : () => _run(_publisher.getLatest),
-              prefix: const Icon(FLucideIcons.cloudDownload),
-              child: const Text('Get latest'),
-            ),
+          AreaBox(area: Area.violet, title: 'Changes', children: [
+            if (changes == null) const FProgress(),
+            if (changes != null && changes.isEmpty) Text('No changes since the last publish.', style: TextStyle(color: c.mutedText)),
+            for (final e in byBank.entries) ...[
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(e.key, style: TextStyle(fontWeight: FontWeight.bold, color: c.text)),
+              ),
+              for (final f in e.value)
+                Text('  ${f.status.trim()}  ${f.path}', style: TextStyle(fontFamily: 'Consolas', color: c.text)),
+            ],
+          ]),
+          AreaBox(area: Area.slate, title: 'Send', children: [
+            FTextField(control: .managed(controller: _message), label: const Text('Description of the change')),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              FButton(
+                mainAxisSize: MainAxisSize.min,
+                onPress: _busy || issues.isNotEmpty
+                    ? null
+                    : () => _run(() => _publisher.publish(_message.text.trim().isEmpty ? 'Update banks' : _message.text.trim())),
+                prefix: const Icon(FLucideIcons.cloudUpload),
+                child: const Text('Publish'),
+              ),
+              FButton(
+                variant: .outline,
+                mainAxisSize: MainAxisSize.min,
+                onPress: _busy ? null : () => _run(_publisher.getLatest),
+                prefix: const Icon(FLucideIcons.cloudDownload),
+                child: const Text('Get latest'),
+              ),
+            ]),
           ]),
           if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: FProgress()),
           if (_outcome != null)

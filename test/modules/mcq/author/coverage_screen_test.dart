@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lectrical_learn/core/widgets/area_box.dart';
 import 'package:path/path.dart' as p;
 
 import 'author_tags_screen_test.dart' show authorTest, pump, tap;
@@ -33,6 +34,7 @@ void main() {
   authorTest('shows covered and missing counts by section', (tester) async {
     await openCoverage(tester);
     expect(find.text('1 covered, 1 missing, 1 skipped'), findsWidgets);
+    expect(find.byType(AreaBox), findsOneWidget, reason: 'one box for each section');
   });
 
   authorTest('a missing target starts a question with its reference filled in', (tester) async {

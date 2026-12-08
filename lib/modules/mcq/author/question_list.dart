@@ -96,7 +96,7 @@ class QuestionList extends ConsumerWidget {
         ),
         if (state.selectedIds.isNotEmpty)
           Container(
-            color: colours.selected,
+            color: colours.picked(colours.midShade),
             padding: const EdgeInsets.symmetric(horizontal: 8),
             // Goes onto a second line when there isn't room.
             child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, alignment: WrapAlignment.end, children: [
@@ -148,7 +148,7 @@ class QuestionList extends ConsumerWidget {
                         margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         decoration: BoxDecoration(
-                          color: current || ticked ? colours.selected : null,
+                          color: current || ticked ? colours.picked(colours.midShade) : null,
                           borderRadius: corners,
                         ),
                         child: Row(children: [
