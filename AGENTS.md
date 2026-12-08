@@ -90,6 +90,11 @@ Search these files rather than reading them whole. To draft questions in batches
   `question_targets`, then `coverage`; after each batch, the validator, `copy_check` and `coverage`
 - Regenerate the database code: `dart run build_runner build --delete-conflicting-outputs`
 - Release APK: `flutter build apk --release`
+- Release Windows build: `flutter build windows --release`
+
+The owner keeps Windows Developer Mode off, so don't suggest turning it on. Windows builds and
+runs need a PowerShell terminal opened as administrator, or Flutter stops with "requires symlink
+support". If your terminal isn't elevated, give the owner the command to run.
 
 GitHub runs the analyser and every test on each push (`.github/workflows/tests.yml`, on
 Windows). A red cross by a commit means something failed; fix it before building an APK.
