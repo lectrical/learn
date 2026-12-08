@@ -59,6 +59,24 @@ question ids) in `lib/modules/mcq/tags/`; the Practise screen treats them all th
 - Every figure about past answers comes from `AnswerLog` (`data/answer_log.dart`). Don't
   query answers anywhere else, so screens can't disagree.
 
+## Looking things up in BS 7671
+
+The checked text of BS 7671 (A2:2022+A3:2024) is in `reference-materials/`. Use it, never
+memory, for any fact about the regulations. Git ignores the folder, so it exists only in the
+owner's main checkout (`C:\git\lectrical\learn`), not in a fresh clone or a git worktree.
+If it isn't there, say so.
+
+| You want | Look in |
+|---|---|
+| A regulation | `BS 7671.regs/`: one file per chapter (`41.md`), per section in Part 7 (`701.md`). Search for its heading, like `## 411.3.3` |
+| A definition | `BS 7671.regs/part-2-definitions.md` |
+| Where a table, figure or appendix is | `BS 7671.regs/index.json` (large: search it) |
+| An appendix table, or a page as printed | `BS 7671.checked/page-NNN.md`, where NNN is the scan page the index gives. The index may also give the page that only lists it |
+| Whether odd wording is the book's own slip | `BS 7671 printed slips.md` |
+
+Search these files rather than reading them whole. To draft questions in batches, read
+`reference-materials/drafting/README.md` first.
+
 ## Commands (PowerShell, from the repo root)
 
 - Run on Windows: `flutter run -d windows`
