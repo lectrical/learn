@@ -105,6 +105,7 @@ class QuestionList extends ConsumerWidget {
               for (final (name, action) in [
                 ('Move', () => _move(context, ref, bank)),
                 ('Tag', () => _tag(context, ref, bank)),
+                ('Mark checked', () => _markChecked(ref)),
                 ('Delete', () => _delete(context, ref)),
               ])
                 FButton(variant: .ghost, size: .sm, mainAxisSize: MainAxisSize.min, onPress: action, child: Text(name)),
@@ -219,6 +220,14 @@ class QuestionList extends ConsumerWidget {
     final c = ref.read(authorControllerProvider.notifier);
     final s = ref.read(authorControllerProvider);
     await c.apply((e) => e.tagQuestions(s.folder!, s.selectedIds, tag));
+  }
+
+  /// Takes the draft label off the selected questions. Ones that aren't drafts are left as they are.
+  Future<void> _markChecked(WidgetRef ref) async {
+    final c = ref.read(authorControllerProvider.notifier);
+    final s = ref.read(authorControllerProvider);
+    await c.apply((e) => e.removeLabel(s.folder!, draftLabel, ids: s.selectedIds));
+    c.clearSelection();
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {

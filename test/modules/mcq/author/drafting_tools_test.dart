@@ -1,4 +1,6 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forui/forui.dart';
 import 'package:lectrical_learn/modules/mcq/author/bank_editor.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,9 +16,11 @@ import 'author_tags_screen_test.dart'
         part4,
         part6,
         pump,
+        press,
         pumpSettings,
         save,
-        tap;
+        tap,
+        wait;
 import 'bank_editor_test.dart' show folder;
 
 const protection = 'Which Part of BS 7671 covers protection for safety?';
@@ -103,6 +107,62 @@ void main() {
     await pump(tester, '/mcq/author', prepare: addDraft);
     await openQuestion(tester, part6, firstTest);
     expect(find.text('Mark checked'), findsNothing);
+  });
+
+  authorTest('Mark checked on selected questions takes the draft label off just those', (tester) async {
+    final repo = await pump(
+      tester,
+      '/mcq/author',
+      prepare: (e) async {
+        await addDraft(e);
+        final q = (await e.load(folder)).bank!.questionById('q-cc33dd44')!;
+        await e.saveQuestion(folder, q.copyWith(labels: ['claude-draft', 'source: A2:2022+A3:2024']));
+      },
+    );
+    await tap(tester, find.text(part6));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.tap(find.text(firstTest).first);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await wait(tester);
+    await tap(tester, find.text('Mark checked'));
+    final bank = await bankOf(tester, repo);
+    expect(bank.questionById('q-cc33dd44')!.labels, ['source: A2:2022+A3:2024']);
+    expect(bank.questionById('q-aa11bb22')!.labels, ['claude-draft', 'source: A2:2022+A3:2024']);
+    expect(find.text('1 selected'), findsNothing, reason: 'the selection is cleared afterwards');
+  });
+
+  Future<void> bankAction(WidgetTester tester, String action) async {
+    await tap(tester, find.bySemanticsLabel('Bank actions').first);
+    await tap(tester, find.text(action));
+  }
+
+  authorTest('Mark all drafts checked asks first, then checks every draft in the bank', (tester) async {
+    final repo = await pump(
+      tester,
+      '/mcq/author',
+      prepare: (e) async {
+        await addDraft(e);
+        final q = (await e.load(folder)).bank!.questionById('q-cc33dd44')!;
+        await e.saveQuestion(folder, q.copyWith(labels: ['claude-draft']));
+      },
+    );
+    await bankAction(tester, 'Mark all drafts checked');
+    expect(find.text('Mark 2 drafts as checked?'), findsOneWidget);
+    await press(tester, 'Cancel');
+    expect((await bankOf(tester, repo)).questionById('q-aa11bb22')!.labels, contains('claude-draft'));
+
+    await bankAction(tester, 'Mark all drafts checked');
+    await press(tester, 'Mark checked');
+    final bank = await bankOf(tester, repo);
+    expect(bank.questionById('q-aa11bb22')!.labels, ['source: A2:2022+A3:2024']);
+    expect(bank.questionById('q-cc33dd44')!.labels, isEmpty);
+  });
+
+  authorTest('Mark all drafts checked says so when there are none', (tester) async {
+    await pump(tester, '/mcq/author');
+    await bankAction(tester, 'Mark all drafts checked');
+    expect(find.text('No unchecked drafts in this bank'), findsOneWidget);
+    expect(find.byType(FDialog), findsNothing);
   });
 
   authorTest('the list can show only unchecked drafts', (tester) async {

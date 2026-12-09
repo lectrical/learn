@@ -277,6 +277,19 @@ class BankEditor {
         ],
       );
 
+  /// Takes [label] off the questions in [ids], or off every question in the
+  /// bank when [ids] is null. Other labels stay. Files with no change are not
+  /// rewritten.
+  Future<LoadResult> removeLabel(String folder, String label, {Set<String>? ids}) => _editQuestions(
+        folder,
+        (sectionId, qs) => [
+          for (final q in qs)
+            (ids == null || ids.contains(q.id)) && q.labels.contains(label)
+                ? q.copyWith(labels: [for (final l in q.labels) if (l != label) l])
+                : q,
+        ],
+      );
+
   Future<LoadResult> moveQuestions(String folder, Set<String> ids, String toSectionId) async {
     var bank = await _bank(folder);
     bank = await _ensureFile(folder, bank, toSectionId);
