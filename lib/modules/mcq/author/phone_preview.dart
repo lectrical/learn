@@ -85,6 +85,8 @@ class _PhonePreviewState extends State<PhonePreview> {
                       explanation: q.explanation,
                       reference: q.reference,
                       further: q.further,
+                      place: placeOfQuestion(q)?.deepest,
+                      find: q.find,
                     ),
                 ],
               ),

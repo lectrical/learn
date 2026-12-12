@@ -104,6 +104,13 @@ PlaceStep? sectionStep(Bank bank, Place place, Random rng) {
 /// "Part 4 · Protection for safety", "Chapter 43 · …", "Section 533": the
 /// title comes from the outline when it has one.
 String placeLabel(Bank bank, String id) {
+  final title = bank.bookEntry(id)?.title;
+  final name = placeName(id);
+  return title == null ? name : '$name · $title';
+}
+
+/// "Part 4", "Chapter 43", "Section 433" (and "Section 701" in Part 7).
+String placeName(String id) {
   final p = placeFromId(id);
   final kind = p == null
       ? ''
@@ -112,9 +119,14 @@ String placeLabel(Bank bank, String id) {
           : p.chapter == id
               ? 'Chapter'
               : 'Part';
-  final title = bank.bookEntry(id)?.title;
-  final name = kind.isEmpty ? id : '$kind $id';
-  return title == null ? name : '$name · $title';
+  return kind.isEmpty ? id : '$kind $id';
+}
+
+/// The way through the book to [id]: "Part 4 › Chapter 41 › Section 411".
+String placePath(String id) {
+  final p = placeFromId(id);
+  if (p == null) return id;
+  return [p.part, ?p.chapter, ?p.section].map(placeName).join(' › ');
 }
 
 bool _isChapter(String id) => placeFromId(id)?.chapter == id;

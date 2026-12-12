@@ -30,6 +30,15 @@ final screens = <(String, Future<String> Function(Harness h))>[
   ('practice key words', (h) async => '/mcq/session/${await placed(h, 'q-50000000')}'),
   ('practice chapter step', (h) async => '/mcq/session/${await placed(h, 'q-50000001')}'),
   (
+    'practice how to find it',
+    (h) async {
+      final id = await placed(h, 'q-50000000', drill: PlaceDrill.off);
+      final item = (await h.sessions.load(id)).items.single;
+      await h.sessions.answer(item.id, 0, timeMs: 1000);
+      return '/mcq/session/$id';
+    },
+  ),
+  (
     'practice section step',
     (h) async {
       final id = await placed(h, 'q-50000001');
@@ -102,9 +111,9 @@ final screens = <(String, Future<String> Function(Harness h))>[
 ];
 
 /// A drill session on the placed bank's question [id], asking chapter and section.
-Future<String> placed(Harness h, String id) {
+Future<String> placed(Harness h, String id, {PlaceDrill drill = PlaceDrill.chapterAndSection}) {
   h.banks = [placedBank()];
-  return startDrill(h, [id], drill: PlaceDrill.chapterAndSection);
+  return startDrill(h, [id], drill: drill);
 }
 
 /// The Practise screen in different states: its name, and what to tap first.

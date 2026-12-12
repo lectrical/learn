@@ -78,12 +78,19 @@ class ExplanationPanel extends StatelessWidget {
     this.explanation,
     this.reference,
     this.further = const [],
+    this.place,
+    this.find,
   });
 
   final bool correct;
   final String? explanation;
   final String? reference;
   final List<FurtherLink> further;
+
+  /// Where the answer is in the book (a place id), and the author's note on
+  /// how to find it: shown as "How to find it".
+  final String? place;
+  final FindNote? find;
 
   @override
   Widget build(BuildContext context) {
@@ -109,6 +116,10 @@ class ExplanationPanel extends StatelessWidget {
                 Flexible(child: Text(reference!, style: type.sm.copyWith(color: c.mutedText))),
               ]),
             ],
+            if (place != null) ...[
+              const SizedBox(height: 8),
+              HowToFindIt(place: place!, find: find),
+            ],
             if (explanation != null) ...[
               const SizedBox(height: 8),
               MarkdownBody(
@@ -123,6 +134,52 @@ class ExplanationPanel extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "How to find it": the author's note, in the order a learner uses it (key
+/// words, why here, why not the place it's often mixed up with, what to look
+/// up in the index), or without a note the way through the book to [place].
+class HowToFindIt extends StatelessWidget {
+  const HowToFindIt({super.key, required this.place, this.find});
+
+  final String place;
+  final FindNote? find;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colours;
+    final type = context.theme.typography.body;
+    final f = find == null || find!.isEmpty ? null : find;
+    final text = type.sm.copyWith(color: c.text);
+    final lines = <Widget>[
+      if (f == null) Text(placePath(place), style: text),
+      if (f != null && f.keys.isNotEmpty)
+        Text('Key words: ${f.keys.join(', ')}', style: text.copyWith(fontStyle: FontStyle.italic)),
+      if (f?.why != null) Text(keepUnitsTogether('Why ${placeName(place)}: ${f!.why}'), style: text),
+      if (f?.notHere != null)
+        Text(
+          keepUnitsTogether('Not ${placeName(f!.notHere!)}${f.notHereWhy == null ? '' : ': ${f.notHereWhy}'}'),
+          style: text,
+        ),
+      if (f?.index != null) Text('In the index: ${f!.index}', style: text),
+    ];
+    return StatusBox(
+      status: c.hint,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(FLucideIcons.map, size: 16, color: c.hint),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text('How to find it', style: type.md.copyWith(fontWeight: FontWeight.w600, color: c.text)),
+            ),
+          ]),
+          for (final l in lines) Padding(padding: const EdgeInsets.only(top: 4), child: l),
+        ],
       ),
     );
   }

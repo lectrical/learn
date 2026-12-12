@@ -354,6 +354,8 @@ class _ReviewPage extends StatelessWidget {
           explanation: s.explanation,
           reference: s.reference,
           further: s.further,
+          place: s.place,
+          find: s.find,
         ),
       ],
     );

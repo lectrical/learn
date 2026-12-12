@@ -472,6 +472,8 @@ class _QuestionPage extends StatelessWidget {
             explanation: snapshot.explanation,
             reference: snapshot.reference,
             further: snapshot.further,
+            place: snapshot.place,
+            find: snapshot.find,
           ),
       ],
     );
