@@ -16,6 +16,11 @@ import '../data/stats_repository.dart';
 import 'mcq_providers.dart';
 import 'practice_setup_screen.dart';
 import 'widgets/panels.dart';
+import '../../../core/palette.dart';
+import '../../../core/widgets/area_box.dart';
+import '../data/place_scores.dart';
+import '../engine/place_choices.dart';
+import 'guide_screen.dart';
 
 final _finishedProvider = StreamProvider.autoDispose<List<Session>>(
   (ref) => ref.watch(sessionRepositoryProvider).watchFinished(),
@@ -126,6 +131,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                     ),
                 ],
               ),
+            _FindingYourWay(bank: bank),
             const SectionHeading('Mock test scores'),
             _MockChart(
               sessions: [
@@ -306,6 +312,50 @@ class _MockChart extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "Finding your way": how often the learner picked the right place, first
+/// between places that get mixed up, then by chapter, weakest first. Each row
+/// starts practice on those places. Hidden until there are picks.
+class _FindingYourWay extends ConsumerWidget {
+  const _FindingYourWay({required this.bank});
+
+  final Bank bank;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final log = ref.watch(answerLogProvider(bank.meta.id)).value;
+    if (log == null) return const SizedBox.shrink();
+    final overlaps = overlapScores(bank, log);
+    final chapters = chapterScores(log);
+    if (overlaps.isEmpty && chapters.isEmpty) return const SizedBox.shrink();
+    final c = context.colours;
+    FTile row(String label, int right, int total, List<String> places) {
+      final ids = questionsAt(bank, places);
+      return FTile(
+        prefix: Icon(FLucideIcons.map, color: c.primaryText),
+        title: Text('$label · right $right of $total'),
+        suffix: const Icon(FLucideIcons.play),
+        onPress: ids.isEmpty ? null : () => practiseQuestions(context, ref, bank, label, ids),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: AreaBox(
+        area: Area.slate,
+        title: 'Finding your way',
+        children: [
+          FTileGroup(
+            children: [
+              for (final o in overlaps) row(o.places.map(placeName).join(' or '), o.right, o.total, o.places),
+              for (final ch in chapters) row(placeName(ch.chapter), ch.right, ch.total, [ch.chapter]),
+            ],
+          ),
+        ],
       ),
     );
   }

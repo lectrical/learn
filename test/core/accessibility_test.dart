@@ -10,6 +10,7 @@ import 'package:lectrical_learn/modules/mcq/engine/place_choices.dart';
 
 import '../helpers/app_harness.dart';
 import '../helpers/fixture_bank.dart';
+import '../modules/mcq/learn/finding_your_way_test.dart' show drilled;
 import '../modules/mcq/learn/mock_flow_test.dart' show startMock;
 import '../modules/mcq/learn/practice_flow_test.dart' show startPractice;
 import '../modules/mcq/learn/place_steps_test.dart' show startDrill;
@@ -27,6 +28,14 @@ final screens = <(String, Future<String> Function(Harness h))>[
   ('mock setup', (h) async => '/mcq/bank/bs7671/mock'),
   ('practice question', (h) async => '/mcq/session/${await startPractice(h, [q1, q2])}'),
   ('mock question', (h) async => '/mcq/session/${await startMock(h, [q1, q2])}'),
+  (
+    'progress, finding your way',
+    (h) async {
+      h.banks = [placedBank()];
+      await drilled(h);
+      return '/mcq/progress';
+    },
+  ),
   (
     'guide',
     (h) async {

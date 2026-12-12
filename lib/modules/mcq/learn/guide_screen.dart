@@ -46,6 +46,28 @@ Set<String> questionsAt(Bank bank, List<String> places) => {
     if (placeOfQuestion(q)?.deepest case final at? when places.any((p) => samePlace(p, at))) q.id,
 };
 
+/// Starts practice on [ids], with the drill on (the learner's choice, or
+/// "chapter" when it's off): these screens are about finding the place.
+Future<void> practiseQuestions(BuildContext context, WidgetRef ref, Bank bank, String title, Set<String> ids) async {
+  final settings = ref.read(settingsProvider);
+  final chosen = placeDrillOf(settings);
+  final result = pickQuestions(
+    bank,
+    [SectionRequest(sectionIds: {for (final s in bank.flatSections) s.id}, count: settings.practiceCount)],
+    only: ids,
+    random: settings.practiceRandom,
+  );
+  await startSession(
+    context,
+    ref,
+    mode: SessionMode.practice,
+    bankId: bank.meta.id,
+    title: 'Practice — $title',
+    picked: result.picked,
+    drill: chosen == PlaceDrill.off ? PlaceDrill.chapter : chosen,
+  );
+}
+
 class _RuleBox extends ConsumerWidget {
   const _RuleBox({required this.bank, required this.rule, required this.area});
 
@@ -85,7 +107,7 @@ class _RuleBox extends ConsumerWidget {
           alignment: Alignment.centerLeft,
           child: FButton(
             mainAxisSize: MainAxisSize.min,
-            onPress: ids.isEmpty ? null : () => _practise(context, ref, ids),
+            onPress: ids.isEmpty ? null : () => practiseQuestions(context, ref, bank, rule.title, ids),
             prefix: const Icon(FLucideIcons.graduationCap),
             child: const Text('Practise these'),
           ),
@@ -99,24 +121,4 @@ class _RuleBox extends ConsumerWidget {
     );
   }
 
-  Future<void> _practise(BuildContext context, WidgetRef ref, Set<String> ids) async {
-    final settings = ref.read(settingsProvider);
-    final chosen = placeDrillOf(settings);
-    final result = pickQuestions(
-      bank,
-      [SectionRequest(sectionIds: {for (final s in bank.flatSections) s.id}, count: settings.practiceCount)],
-      only: ids,
-      random: settings.practiceRandom,
-    );
-    await startSession(
-      context,
-      ref,
-      mode: SessionMode.practice,
-      bankId: bank.meta.id,
-      title: 'Practice — ${rule.title}',
-      picked: result.picked,
-      // The point is finding the place, so the drill is always on here.
-      drill: chosen == PlaceDrill.off ? PlaceDrill.chapter : chosen,
-    );
-  }
 }
