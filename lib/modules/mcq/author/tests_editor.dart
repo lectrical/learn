@@ -104,6 +104,33 @@ class _TestsEditorState extends ConsumerState<TestsEditor> {
                   ),
                 ]),
                 const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  const Text('Order'),
+                  ChoicePill(
+                    label: 'Random',
+                    selected: tests[i].order == TestOrder.random,
+                    onPress: () => update(i, _copy(tests[i], order: TestOrder.random, mixFrom: () => null)),
+                  ),
+                  ChoicePill(
+                    label: 'Like the exam',
+                    selected: tests[i].order == TestOrder.exam,
+                    onPress: () => update(i, _copy(tests[i], order: TestOrder.exam, mixFrom: () => _defaultMixFrom(tests[i]))),
+                  ),
+                ]),
+                if (tests[i].order == TestOrder.exam) ...[
+                  const SizedBox(height: 8),
+                  FSelect<String>(
+                    label: const Text('Mixed from'),
+                    description: const Text('Sections before this come in book order; from here on they are mixed.'),
+                    hint: 'Choose a section',
+                    items: {for (final t in tests[i].sections) bank.sectionById(t.sectionId)?.title ?? t.sectionId: t.sectionId},
+                    control: .lifted(
+                      value: tests[i].mixFrom,
+                      onChange: (v) => update(i, _copy(tests[i], mixFrom: () => v)),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
                 for (var s = 0; s < tests[i].sections.length; s++)
                   Padding(
                     key: ValueKey('paper-${tests[i].id}-$s-${tests[i].sections[s].sectionId}'),
@@ -187,13 +214,29 @@ class _TestsEditorState extends ConsumerState<TestsEditor> {
     );
   }
 
-  static TestTemplate _copy(TestTemplate t, {String? title, int? time, int? pass, List<TestSection>? sections}) => TestTemplate(
+  static TestTemplate _copy(
+    TestTemplate t, {
+    String? title,
+    int? time,
+    int? pass,
+    List<TestSection>? sections,
+    TestOrder? order,
+    String? Function()? mixFrom,
+  }) =>
+      TestTemplate(
         id: t.id,
         title: title ?? t.title,
         timeLimitMinutes: time ?? t.timeLimitMinutes,
         passMarkPercent: pass ?? t.passMarkPercent,
         sections: sections ?? t.sections,
+        order: order ?? t.order,
+        mixFrom: mixFrom != null ? mixFrom() : t.mixFrom,
       );
+
+  /// Where an exam-order paper starts mixing, until the author chooses: its
+  /// second section, or its first if it has only one.
+  static String? _defaultMixFrom(TestTemplate t) =>
+      t.mixFrom ?? (t.sections.length > 1 ? t.sections[1].sectionId : t.sections.firstOrNull?.sectionId);
 
   static TestTemplate _withSection(TestTemplate t, int index, TestSection s) =>
       _copy(t, sections: [...t.sections]..[index] = s);

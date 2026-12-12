@@ -544,6 +544,16 @@ class _BankLoader {
           sections.add(TestSection(sectionId: sectionId, count: count is int ? count : 0));
         }
       }
+      final orderText = _string(node, 'order');
+      final order = orderText == 'exam' ? TestOrder.exam : TestOrder.random;
+      if (orderText != null && orderText != 'exam' && orderText != 'random') {
+        _issue(file, node.nodes['order']!, 'Test "$id": order must be random or exam');
+      }
+      final mixFrom = _string(node, 'mix_from');
+      if (order == TestOrder.exam && mixFrom == null) _issue(file, node, 'Test "$id": exam order needs mix_from');
+      if (mixFrom != null && !sections.any((s) => s.sectionId == mixFrom)) {
+        _issue(file, node.nodes['mix_from']!, 'Test "$id": mix_from must be one of its sections');
+      }
       out.add(
         TestTemplate(
           id: id,
@@ -551,6 +561,8 @@ class _BankLoader {
           timeLimitMinutes: time is int ? time : 0,
           passMarkPercent: pass is int ? pass : 0,
           sections: sections,
+          order: order,
+          mixFrom: mixFrom,
         ),
       );
     }

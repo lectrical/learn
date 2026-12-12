@@ -1,9 +1,13 @@
+import 'dart:math';
+
 import 'package:bank_format/bank_format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/session_repository.dart';
+
+import '../engine/exam_order.dart';
 import '../engine/selection.dart';
 import '../../../core/app_theme.dart';
 import '../../../core/layout.dart';
@@ -35,6 +39,10 @@ class _MockSetupScreenState extends ConsumerState<MockSetupScreen> {
           SectionRequest(sectionId: s.sectionId, sectionIds: bank.sectionAndDescendants(s.sectionId), count: s.count),
       ];
 
+  /// A paper in exam order comes in book order first, then mixed.
+  List<Picked> _ordered(Bank bank, TestTemplate t, List<Picked> picked) =>
+      t.order == TestOrder.exam && t.mixFrom != null ? examOrder(bank, picked, t.mixFrom!, Random()) : picked;
+
   Future<void> _startTemplate(Bank bank, TestTemplate t) => startSession(
         context,
         ref,
@@ -42,7 +50,7 @@ class _MockSetupScreenState extends ConsumerState<MockSetupScreen> {
         bankId: bank.meta.id,
         testId: t.id,
         title: t.title,
-        picked: pickQuestions(bank, _requestsFor(bank, t)).picked,
+        picked: _ordered(bank, t, pickQuestions(bank, _requestsFor(bank, t)).picked),
         limitSeconds: t.timeLimitMinutes * 60,
         passMarkPercent: t.passMarkPercent,
       );

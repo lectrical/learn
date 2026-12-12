@@ -1,3 +1,4 @@
+import 'package:bank_format/bank_format.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
 import 'package:lectrical_learn/core/layout.dart';
@@ -6,6 +7,7 @@ import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/app_harness.dart';
+import '../../../helpers/fixture_bank.dart';
 
 Future<String> startMock(Harness h, List<String> ids, {int limitSeconds = 600, int passMark = 50}) {
   final bank = h.banks.first;
@@ -25,6 +27,39 @@ Future<Harness> setUpHarness(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('an exam-order mock starts in book order', (tester) async {
+    usePhoneScreen(tester);
+    final s = syntheticBank(perSection: 3);
+    final bank = Bank(
+      meta: s.meta,
+      sections: s.sections,
+      questionsBySection: s.questionsBySection,
+      folder: s.folder,
+      tests: const [
+        TestTemplate(
+          id: 'paper',
+          title: 'Exam paper',
+          timeLimitMinutes: 30,
+          passMarkPercent: 60,
+          sections: [TestSection(sectionId: 'a', count: 6), TestSection(sectionId: 'b', count: 3)],
+          order: TestOrder.exam,
+          mixFrom: 'b',
+        ),
+      ],
+    );
+    final h = (await tester.runAsync(() => Harness.create(banks: [bank])))!;
+    await tester.pumpWidget(h.app('/mcq/bank/synthetic/mock'));
+    await settle(tester);
+    await tapVisible(tester, find.text('Start'));
+    await settle(tester);
+    final v = (await tester.runAsync(() => h.sessions.findOpen(SessionMode.mock)))!;
+    final ids = v.items.map((i) => i.questionId).toList();
+    final inBook = [for (final q in bank.allQuestions) q.id];
+    expect(ids.take(6), inBook.take(6));
+    expect(ids.skip(6).toSet(), inBook.skip(6).toSet());
+    await unmount(tester);
+  });
+
   testWidgets('mock hides hints and feedback', (tester) async {
     final h = await setUpHarness(tester);
     final id = await tester.runAsync(() => startMock(h, ['q-7f3a2c9e', 'q-aa11bb22']));

@@ -153,6 +153,8 @@ String writeTestsYaml(List<TestTemplate> tests) {
       ..writeln('    title: ${_inline(t.title)}')
       ..writeln('    time_limit_minutes: ${t.timeLimitMinutes}')
       ..writeln('    pass_mark_percent: ${t.passMarkPercent}');
+    if (t.order == TestOrder.exam) b.writeln('    order: exam');
+    if (_has(t.mixFrom)) b.writeln('    mix_from: ${_inline(t.mixFrom!)}');
     if (t.sections.isEmpty) {
       b.writeln('    sections: []');
     } else {

@@ -4,6 +4,7 @@ import 'package:bank_format/bank_format.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forui/forui.dart';
 import 'package:lectrical_learn/core/app_theme.dart';
 import 'package:lectrical_learn/core/palette.dart';
 import 'package:lectrical_learn/core/widgets/area_box.dart';
@@ -295,5 +296,53 @@ tests:
     }
     expect(tester.takeException(), isNull);
     expect(find.text('Title'), findsNWidgets(2));
+  });
+
+  testWidgets('a paper can run like the exam, and keeps it when saved again', (tester) async {
+    tester.view.physicalSize = const Size(1500, 950);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = copyRepo();
+    final file = File(p.join(repo, 'banks', 'bs7671', 'tests.yaml'));
+    file.writeAsStringSync('''
+tests:
+  - id: paper
+    title: Paper
+    time_limit_minutes: 30
+    pass_mark_percent: 60
+    sections:
+      - section: part-4
+        count: 1
+      - section: part-6
+        count: 1
+''');
+    final settings = (await tester.runAsync(() async {
+      SharedPreferences.setMockInitialValues({'localBanksPath': repo});
+      return SettingsRepository(await SharedPreferences.getInstance(), MemorySecretStore());
+    }))!;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [settingsProvider.overrideWithValue(settings)],
+      child: themedRouterApp(settings, '/mcq/author/tests/bs7671'),
+    ));
+    for (var i = 0; i < 6 && find.text('Title').evaluate().isEmpty; i++) {
+      await settle(tester, rounds: 60);
+    }
+    await tester.tap(find.text('Like the exam'));
+    await settle(tester);
+    expect(find.text('Mixed from'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await settle(tester, rounds: 60);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    var text = file.readAsStringSync();
+    expect(text, contains('order: exam'));
+    expect(text, contains('mix_from: part-6'));
+    await tester.enterText(find.widgetWithText(FTextField, 'Title'), 'Paper one');
+    await tester.tap(find.text('Save'));
+    await settle(tester, rounds: 60);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    text = file.readAsStringSync();
+    expect(text, contains('title: Paper one'));
+    expect(text, contains('order: exam'));
+    await unmount(tester);
   });
 }

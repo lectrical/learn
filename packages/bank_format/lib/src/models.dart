@@ -400,6 +400,10 @@ class TestSection {
 }
 
 /// A mock test template from `tests.yaml`.
+/// How a mock test orders its questions: random, or like the real exam (book
+/// order first, then mixed from [TestTemplate.mixFrom] on).
+enum TestOrder { random, exam }
+
 class TestTemplate {
   const TestTemplate({
     required this.id,
@@ -407,6 +411,8 @@ class TestTemplate {
     required this.timeLimitMinutes,
     required this.passMarkPercent,
     required this.sections,
+    this.order = TestOrder.random,
+    this.mixFrom,
   });
 
   final String id;
@@ -414,6 +420,10 @@ class TestTemplate {
   final int timeLimitMinutes;
   final int passMarkPercent;
   final List<TestSection> sections;
+  final TestOrder order;
+
+  /// With exam order, the section from which questions come mixed.
+  final String? mixFrom;
 
   int get questionCount => sections.fold(0, (sum, s) => sum + s.count);
 
@@ -424,10 +434,13 @@ class TestTemplate {
       other.title == title &&
       other.timeLimitMinutes == timeLimitMinutes &&
       other.passMarkPercent == passMarkPercent &&
+      other.order == order &&
+      other.mixFrom == mixFrom &&
       _listEq(other.sections, sections);
 
   @override
-  int get hashCode => Object.hash(id, title, timeLimitMinutes, passMarkPercent, Object.hashAll(sections));
+  int get hashCode =>
+      Object.hash(id, title, timeLimitMinutes, passMarkPercent, order, mixFrom, Object.hashAll(sections));
 }
 
 /// A whole question bank: details, section tree, questions and tests.

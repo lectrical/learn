@@ -77,6 +77,37 @@ void main() {
     expect(t.sections.map((s) => '${s.sectionId}:${s.count}'), ['part-4-ads:10', 'part-4:15']);
   });
 
+  const examTests = 'tests:\n  - id: paper\n    title: Paper\n    time_limit_minutes: 45\n    pass_mark_percent: 60\n'
+      '    order: exam\n    mix_from: part-6\n    sections:\n      - section: part-4\n        count: 1\n'
+      '      - section: part-6\n        count: 1\n';
+
+  test('reads exam order', () async {
+    final r = await loadBank(fixtureWith({'$bankFolder/tests.yaml': examTests}), bankFolder);
+    expect(r.issues, isEmpty);
+    final t = r.bank!.tests.single;
+    expect(t.order, TestOrder.exam);
+    expect(t.mixFrom, 'part-6');
+    expect(r.bank!.tests.isNotEmpty, isTrue);
+    final plain = (await loadBank(MemorySource(fixtureFiles()), bankFolder)).bank!.tests.single;
+    expect(plain.order, TestOrder.random);
+    expect(plain.mixFrom, isNull);
+  });
+
+  test('writes exam order', () async {
+    final t = (await loadBank(fixtureWith({'$bankFolder/tests.yaml': examTests}), bankFolder)).bank!.tests;
+    final again = await loadBank(fixtureWith({'$bankFolder/tests.yaml': writeTestsYaml(t)}), bankFolder);
+    expect(again.bank!.tests, t);
+  });
+
+  test('mix_from must be one of the test sections', () async {
+    final bad = examTests.replaceFirst('mix_from: part-6', 'mix_from: part-4-ads');
+    final r = await loadBank(fixtureWith({'$bankFolder/tests.yaml': bad}), bankFolder);
+    expect(r.issues.map((i) => i.message), contains('Test "paper": mix_from must be one of its sections'));
+    final none = examTests.replaceFirst('    mix_from: part-6\n', '');
+    final r2 = await loadBank(fixtureWith({'$bankFolder/tests.yaml': none}), bankFolder);
+    expect(r2.issues.map((i) => i.message), contains('Test "paper": exam order needs mix_from'));
+  });
+
   test('missing tests.yaml means no tests', () async {
     final r = await loadBank(fixtureWith({'$bankFolder/tests.yaml': null}), bankFolder);
     expect(r.issues, isEmpty);
