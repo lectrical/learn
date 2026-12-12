@@ -304,14 +304,28 @@ class _PracticeSetupScreenState extends ConsumerState<PracticeSetupScreen> {
     );
   }
 
-  Widget _topics(PracticeData data) => _card([
-    for (final t in data.tags)
-      if (t.group == TagGroup.topics) ...[
-        if (t.children.isEmpty) _row(data, t) else _bigTopic(data, t),
-        if (t.id == _open)
-          for (final child in t.children) _row(data, child, inside: true),
-      ],
-  ]);
+  /// Topics that would find nothing are left out, like skills and stats, unless
+  /// they are ticked (so they can be unticked).
+  Widget _topics(PracticeData data) {
+    final rows = <Widget>[];
+    for (final t in data.tags) {
+      if (t.group != TagGroup.topics) continue;
+      if (t.children.isEmpty) {
+        if (_listed(t)) rows.add(_row(data, t));
+      } else if (_listed(t) || _choices.childrenOn(t).on > 0) {
+        rows.add(_bigTopic(data, t));
+        if (t.id == _open) {
+          rows.addAll([
+            for (final child in t.children)
+              if (_listed(child)) _row(data, child, inside: true),
+          ]);
+        }
+      }
+    }
+    return rows.isEmpty ? _info(_nothingHere) : _card(rows);
+  }
+
+  bool _listed(Tag tag) => _choices.count(tag) > 0 || _choices.isOn(tag);
 
   Widget _bigTopic(PracticeData data, Tag topic) {
     final chosen = _choices.childrenOn(topic);
