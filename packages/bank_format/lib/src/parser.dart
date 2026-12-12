@@ -205,9 +205,9 @@ class _BankLoader {
         if (!seen.add(id)) _issue(file, n.nodes['id'], 'Duplicate book id: $id');
         final title = _string(n, 'title');
         if (title == null || title.trim().isEmpty) _issue(file, n, 'Missing field: title');
-        final confusedWith = _idList(n['confusedWith']);
+        final confusedWith = _idList(n['confused_with']);
         for (final c in confusedWith) {
-          confusions.add((c, n.nodes['confusedWith']!));
+          confusions.add((c, n.nodes['confused_with']!));
         }
         final children = n.nodes['children'];
         out.add(BookEntry(
@@ -266,8 +266,8 @@ class _BankLoader {
     final note = FindNote(
       keys: _stringList(f['keys']),
       why: text('why'),
-      notHere: text('notHere'),
-      notHereWhy: text('notHereWhy'),
+      notHere: text('not_here'),
+      notHereWhy: text('not_here_why'),
       index: text('index'),
       place: text('place'),
     );

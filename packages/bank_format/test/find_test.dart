@@ -10,8 +10,8 @@ const base = 'id: q-00000001\n    question: A 20 A circuit supplies mobile equip
 const note = '    find:\n'
     '      keys: [mobile equipment, outdoors]\n'
     '      why: Chapter 41 says when extra protection is needed.\n'
-    '      notHere: "531"\n'
-    '      notHereWhy: Section 531 is about choosing the device.\n'
+    '      not_here: "531"\n'
+    '      not_here_why: Section 531 is about choosing the device.\n'
     '      index: Socket-outlets\n'
     '      place: "411"\n';
 
@@ -60,7 +60,7 @@ void main() {
   });
 
   test('notHere must be a place', () async {
-    final r = await load('${base}    find:\n      notHere: "5x3"\n');
+    final r = await load('${base}    find:\n      not_here: "5x3"\n');
     expect(r.issues.map((i) => i.message), contains('Not here must be a place in the book: 5x3'));
   });
 

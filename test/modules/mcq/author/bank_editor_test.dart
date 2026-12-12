@@ -158,7 +158,7 @@ void main() {
     final yaml = File(p.join(repo, folder, 'bank.yaml'));
     yaml.writeAsStringSync(yaml.readAsStringSync().replaceFirst(
           'sections:',
-          'book:\n  - id: "4"\n    title: Protection for safety\n    confusedWith: ["5"]\n'
+          'book:\n  - id: "4"\n    title: Protection for safety\n    confused_with: ["5"]\n'
               '  - id: "5"\n    title: Selection and erection\n'
               'guide:\n  - title: Part 4 or Part 5?\n    text: Part 4 first.\n    places: ["4"]\n'
               'sections:',

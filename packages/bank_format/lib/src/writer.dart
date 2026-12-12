@@ -64,7 +64,7 @@ void _writeBook(StringBuffer b, String key, List<BookEntry> entries, int indent)
     b
       ..writeln('$pad  - id: ${_quote(e.id)}')
       ..writeln('$pad    title: ${_inline(e.title)}');
-    if (e.confusedWith.isNotEmpty) b.writeln('$pad    confusedWith: ${_idFlowList(e.confusedWith)}');
+    if (e.confusedWith.isNotEmpty) b.writeln('$pad    confused_with: ${_idFlowList(e.confusedWith)}');
     _writeBook(b, 'children', e.children, indent + 4);
   }
 }
@@ -118,8 +118,8 @@ String writeSectionYaml(String sectionId, List<Question> questions) {
       b.writeln('    find:');
       if (find.keys.isNotEmpty) b.writeln('      keys: ${_flowList(find.keys)}');
       if (_has(find.why)) _field(b, 'why', find.why!, 6);
-      if (_has(find.notHere)) b.writeln('      notHere: ${_quote(find.notHere!)}');
-      if (_has(find.notHereWhy)) _field(b, 'notHereWhy', find.notHereWhy!, 6);
+      if (_has(find.notHere)) b.writeln('      not_here: ${_quote(find.notHere!)}');
+      if (_has(find.notHereWhy)) _field(b, 'not_here_why', find.notHereWhy!, 6);
       if (_has(find.index)) _field(b, 'index', find.index!, 6);
       if (_has(find.place)) b.writeln('      place: ${_quote(find.place!)}');
     }

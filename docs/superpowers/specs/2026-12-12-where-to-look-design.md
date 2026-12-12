@@ -66,13 +66,13 @@ book:
         children:
           - id: "433"
             title: Protection against overload
-            confusedWith: ["533", "523"]
+            confused_with: ["533", "523"]
   - id: "5"
     title: Selection and erection of equipment
     ...
 ```
 
-- `confusedWith` lists places (ids anywhere in the outline) that a learner might pick instead. It works both
+- `confused_with` lists places (ids anywhere in the outline) that a learner might pick instead. It works both
   ways: listing 533 under 433 also makes 433 a confusion of 533.
 - Without `book`, everything still works with numbers only, and wrong places come from the same Part.
 - The first list of overlaps for the 2382 bank is Claude's call, to be checked by the owner and drafted
@@ -96,14 +96,14 @@ references read cleanly. A question may also give `find.place` to set its place 
 find:
   keys: [mobile equipment, outdoors]
   why: Mobile equipment used outdoors needs extra protection, and Chapter 41 says when that is required.
-  notHere: "531"
-  notHereWhy: Section 531 is about choosing and fitting the RCD; this asks when one is needed.
+  not_here: "531"
+  not_here_why: Section 531 is about choosing and fitting the RCD; this asks when one is needed.
   index: Socket-outlets        # optional: the book's index entry that leads here
 ```
 
 - `keys`: words or phrases from the question. The validator checks each appears in the question text.
 - `why`: why the answer is in this place, in our own words.
-- `notHere` and `notHereWhy`: the tempting wrong place and why it isn't that. `notHere` must be a place the
+- `not_here` and `not_here_why`: the tempting wrong place and why it isn't that. `not_here` must be a place the
   validator can read.
 - `index`: an index word that leads to the place, as a backup route. A reference-books tool checks it against
   the book's printed index (which is in the checked pages) so it never sends anyone to the wrong place.
@@ -120,7 +120,7 @@ When on, each question with a place goes through these steps before its answers 
 1. **Key words** (only where the question has `find.keys`): the question text, with each word tappable to
    mark it. **Check** shows the author's key words marked, each with nothing more than its highlight, then
    **Next**. Not scored: it is practice in reading.
-2. **Chapter:** four choices, each the number and our title. The right chapter, its `confusedWith` chapters
+2. **Chapter:** four choices, each the number and our title. The right chapter, its `confused_with` chapters
    first, then others from the same Part, then the neighbouring Part. Right or wrong is shown with the right
    place, then the learner goes on.
 3. **Section** (Chapter and section only, and only where the place has a section): the same, from the
@@ -173,9 +173,9 @@ them.
 
 ### A mock test like the real one
 
-A test template may say `order: exam` and `mixFrom: <section id>`. Questions are picked by section counts as
-now; questions from sections before `mixFrom` are placed in book order, and from `mixFrom` onwards they are
-shuffled together. For the 2382 bank: `mixFrom: lo4`, so Parts 1 to 3 come in order and Parts 4 to 8 mixed.
+A test template may say `order: exam` and `mix_from: <section id>`. Questions are picked by section counts as
+now; questions from sections before `mix_from` are placed in book order, and from `mix_from` onwards they are
+shuffled together. For the 2382 bank: `mix_from: lo4`, so Parts 1 to 3 come in order and Parts 4 to 8 mixed.
 Nothing during the test names a section.
 
 ### Progress
@@ -205,7 +205,7 @@ is updated.
 
 - Claude drafts, in our own words and marked `claude-draft` for the owner to check: the `book` outline and
   overlaps, the `guide` rules, and `find` notes for Parts 4 and 5 first, in batches like the question drafts.
-- The brief for `find`: key words come from the question; `why` names the place and the reason; `notHere` is
+- The brief for `find`: key words come from the question; `why` names the place and the reason; `not_here` is
   the place a learner would most likely open instead; never hint at which answer is right; check against the
   checked text, never memory.
 

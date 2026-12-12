@@ -23,7 +23,7 @@ book:
         children:
           - id: "433"
             title: Protection against overload
-            confusedWith: ["533"]
+            confused_with: ["533"]
   - id: "5"
     title: Selection and erection
     children:
@@ -94,7 +94,7 @@ void main() {
 
   test('confusedWith must name a place in the outline', () async {
     expect(
-      await problems('book:\n  - id: "4"\n    title: A\n    confusedWith: ["5"]\n'),
+      await problems('book:\n  - id: "4"\n    title: A\n    confused_with: ["5"]\n'),
       contains('Confused with a place not in the outline: 5'),
     );
   });
