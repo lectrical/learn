@@ -210,6 +210,9 @@ class _BankLoader {
           confusions.add((c, n.nodes['confused_with']!));
         }
         final children = n.nodes['children'];
+        if (children != null && children is! YamlList && !(children is YamlScalar && children.value == null)) {
+          _issue(file, children, 'Missing field: children must be a list');
+        }
         out.add(BookEntry(
           id: id,
           title: title ?? id,
@@ -255,9 +258,15 @@ class _BankLoader {
   }
 
   /// A question's `find` note, or null when it has none.
-  FindNote? _find(YamlMap node) {
+  FindNote? _find(String file, YamlMap node) {
     final f = node['find'];
-    if (f is! YamlMap) return null;
+    if (f == null) return null;
+    // A note the app can't read would be lost on the next save: say so, so
+    // the Author area refuses to write over it ("Missing field" guards the file).
+    if (f is! YamlMap || (f['keys'] != null && f['keys'] is! List)) {
+      _issue(file, node.nodes['find'], 'Missing field: find must be a map with keys as a list');
+      return null;
+    }
     String? text(String key) {
       final v = f[key]?.toString().trim();
       return v == null || v.isEmpty ? null : v;
@@ -449,7 +458,7 @@ class _BankLoader {
       hint: _string(node, 'hint'),
       explanation: _string(node, 'explanation'),
       reference: _string(node, 'reference'),
-      find: _find(node),
+      find: _find(file, node),
       further: _further(file, node),
       difficulty: difficultyValue is int ? difficultyValue : (difficultyValue == null ? null : 0),
       tags: _stringList(node['tags']),

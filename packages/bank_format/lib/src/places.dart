@@ -80,6 +80,14 @@ bool containsKey(String text, String key) {
   return k.isNotEmpty && ' ${_words(text)} '.contains(' $k ');
 }
 
+/// [s] as the plain words key words are matched on: lower case, without a
+/// trailing 's, split at anything that isn't a letter or digit ("RCD-protected"
+/// is "rcd", "protected"). The validator and the highlighter both use this.
+List<String> keyTokens(String s) => [
+  for (final w in _words(s).split(' '))
+    if (w.isNotEmpty) w,
+];
+
 String _words(String s) => s
     .toLowerCase()
     .replaceAll(RegExp(r"['\u2019]s\b"), '')

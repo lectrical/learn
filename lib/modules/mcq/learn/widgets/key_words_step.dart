@@ -1,32 +1,37 @@
+import 'package:bank_format/bank_format.dart';
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/app_theme.dart';
 import '../../../../core/layout.dart';
 
-/// The positions in [words] that belong to one of [keys], matched as whole
-/// words whatever the case and punctuation (and with or without a trailing 's).
+/// The positions in [words] that hold part of one of [keys], matched the same
+/// way the validator matches them ([keyTokens]): whole words, whatever the
+/// case and punctuation, with or without a trailing 's.
 Set<int> keyWordIndexes(List<String> words, List<String> keys) {
-  final plain = [for (final w in words) _plain(w)];
+  // Each plain token, with the word on screen it came from.
+  final tokens = <String>[];
+  final owner = <int>[];
+  for (final (i, w) in words.indexed) {
+    for (final t in keyTokens(w)) {
+      tokens.add(t);
+      owner.add(i);
+    }
+  }
   final out = <int>{};
   for (final key in keys) {
-    final parts = [
-      for (final p in key.split(RegExp(r'\s+')))
-        if (_plain(p).isNotEmpty) _plain(p),
-    ];
+    final parts = keyTokens(key);
     if (parts.isEmpty) continue;
-    for (var i = 0; i + parts.length <= plain.length; i++) {
+    for (var i = 0; i + parts.length <= tokens.length; i++) {
       var match = true;
       for (var j = 0; j < parts.length && match; j++) {
-        match = plain[i + j] == parts[j];
+        match = tokens[i + j] == parts[j];
       }
-      if (match) out.addAll([for (var j = 0; j < parts.length; j++) i + j]);
+      if (match) out.addAll([for (var j = 0; j < parts.length; j++) owner[i + j]]);
     }
   }
   return out;
 }
-
-String _plain(String w) => w.toLowerCase().replaceAll(RegExp(r"['’]s$"), '').replaceAll(RegExp(r'[^a-z0-9]'), '');
 
 /// Reading the question: the learner taps the words that say where to look,
 /// then checks them against the author's key words. Not scored.

@@ -380,6 +380,15 @@ tests:
     text = file.readAsStringSync();
     expect(text, contains('title: Paper one'));
     expect(text, contains('order: exam'));
+    // Removing the section it mixes from moves the mixing to one it still has.
+    await tester.tap(find.bySemanticsLabel('Remove section').last);
+    await settle(tester);
+    await tester.tap(find.text('Save'));
+    await settle(tester, rounds: 60);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    text = file.readAsStringSync();
+    expect(text, contains('mix_from: part-4'));
+    expect(text, isNot(contains('part-6')));
     await unmount(tester);
   });
 }

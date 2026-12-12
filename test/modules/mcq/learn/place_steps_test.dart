@@ -99,6 +99,18 @@ void main() {
     expect(keyWordIndexes(words, ["rcd's"]), {5});
   });
 
+  test('key words that validate are highlighted: units, hyphens and the rest', () {
+    // Words as the screen shows them: a unit stays with its number.
+    final words = ['Which', '30\u00a0mA', 'RCD-protected', 'socket-outlets', 'need', 'the', "RCD's,", 'rating?'];
+    for (final key in ['30 mA', 'RCD', 'socket outlets', 'protected socket-outlets']) {
+      expect(containsKey(words.join(' '), key), isTrue, reason: key);
+      expect(keyWordIndexes(words, [key]), isNotEmpty, reason: key);
+    }
+    expect(keyWordIndexes(words, ['30 mA']), {1});
+    expect(keyWordIndexes(words, ['RCD']), {2, 6});
+    expect(keyWordIndexes(words, ['protected socket-outlets']), {2, 3});
+  });
+
   testWidgets('a question with no place goes straight to the answers', (tester) async {
     useTallPhone(tester);
     final b = placedBank();

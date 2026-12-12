@@ -88,6 +88,11 @@ void main() {
     expect(await problems('book:\n  - id: "4"\n    title: A\n  - id: "4"\n    title: B\n'), contains('Duplicate book id: 4'));
   });
 
+  test('children that are not a list are an issue, not dropped quietly', () async {
+    final r = await loadBank(bankWith('book:\n  - id: "4"\n    title: Four\n    children: "41"\n'), bankFolder);
+    expect(r.issues.map((i) => i.message), contains('Missing field: children must be a list'));
+  });
+
   test('a book id that is not a place is an issue', () async {
     expect(await problems('book:\n  - id: "4x"\n    title: A\n'), contains('Not a place in the book: 4x'));
   });

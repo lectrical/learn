@@ -222,16 +222,29 @@ class _TestsEditorState extends ConsumerState<TestsEditor> {
     List<TestSection>? sections,
     TestOrder? order,
     String? Function()? mixFrom,
-  }) =>
-      TestTemplate(
-        id: t.id,
-        title: title ?? t.title,
-        timeLimitMinutes: time ?? t.timeLimitMinutes,
-        passMarkPercent: pass ?? t.passMarkPercent,
-        sections: sections ?? t.sections,
-        order: order ?? t.order,
-        mixFrom: mixFrom != null ? mixFrom() : t.mixFrom,
-      );
+  }) {
+    final next = TestTemplate(
+      id: t.id,
+      title: title ?? t.title,
+      timeLimitMinutes: time ?? t.timeLimitMinutes,
+      passMarkPercent: pass ?? t.passMarkPercent,
+      sections: sections ?? t.sections,
+      order: order ?? t.order,
+      mixFrom: mixFrom != null ? mixFrom() : t.mixFrom,
+    );
+    // An exam-order paper always mixes from one of its own sections, even
+    // after that section is removed or changed, or when sections come later.
+    if (next.order != TestOrder.exam || next.sections.any((s) => s.sectionId == next.mixFrom)) return next;
+    return TestTemplate(
+      id: next.id,
+      title: next.title,
+      timeLimitMinutes: next.timeLimitMinutes,
+      passMarkPercent: next.passMarkPercent,
+      sections: next.sections,
+      order: next.order,
+      mixFrom: _defaultMixFrom(TestTemplate(id: next.id, title: next.title, timeLimitMinutes: 0, passMarkPercent: 0, sections: next.sections)),
+    );
+  }
 
   /// Where an exam-order paper starts mixing, until the author chooses: its
   /// second section, or its first if it has only one.

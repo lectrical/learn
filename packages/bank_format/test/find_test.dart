@@ -59,6 +59,13 @@ void main() {
     expect(containsKey('outdoorsy', 'outdoors'), isFalse);
   });
 
+  test('a find note of the wrong shape is an issue, not dropped quietly', () async {
+    for (final bad in ['    find: RCD\n', '    find:\n      keys: RCD\n']) {
+      final r = await load('$base$bad');
+      expect(r.issues.map((i) => i.message), contains('Missing field: find must be a map with keys as a list'), reason: bad);
+    }
+  });
+
   test('notHere must be a place', () async {
     final r = await load('$base    find:\n      not_here: "5x3"\n');
     expect(r.issues.map((i) => i.message), contains('Not here must be a place in the book: 5x3'));

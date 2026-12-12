@@ -51,4 +51,18 @@ void main() {
     await tap(tester, find.text('Save outline'));
     expect((await bankOf(tester, repo)).guide, hasLength(1), reason: 'saving the outline keeps the guide');
   });
+
+  authorTest('removing a place keeps the next one as it was, and editable', (tester) async {
+    final repo = await pumpSettings(tester);
+    for (final (i, id) in [(0, '41'), (1, '43')]) {
+      await tap(tester, find.text('Add place'));
+      await type(tester, 'book-id-$i', id);
+      await type(tester, 'book-title-$i', 'Title $id');
+    }
+    await tap(tester, find.byKey(const Key('remove-place-0')));
+    await type(tester, 'book-title-0', 'Overcurrent');
+    await tap(tester, find.text('Save outline'));
+    final book = (await bankOf(tester, repo)).book;
+    expect(book.map((e) => (e.id, e.title)), [('43', 'Overcurrent')]);
+  });
 }
