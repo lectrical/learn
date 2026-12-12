@@ -44,7 +44,6 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   PageController? _pages;
   int _index = 0;
   DateTime _shownAt = DateTime.now();
-  final _hintsOpen = <String>{};
   Timer? _ticker;
   bool _finishing = false;
 
@@ -155,8 +154,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   }
 
   Future<void> _showHint(SessionItem item) async {
-    await _repo.useHint(item.id);
-    _hintsOpen.add(item.id);
+    await _repo.useHintStep(item.id);
     await _load();
   }
 
@@ -330,7 +328,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 snapshot: view.snapshots[i],
                 item: view.items[i],
                 mock: _isMock,
-                hintOpen: _hintsOpen.contains(view.items[i].id) || view.items[i].hintUsed,
+                hintLadder: hintLadder(_bank, view.snapshots[i]),
                 bankFolder: bankFolderPath(_imageRoot, _bank, view.session.bankId),
                 onAnswer: (choice) => _answer(i, choice),
                 onHint: () => _showHint(view.items[i]),
@@ -397,7 +395,7 @@ class _QuestionPage extends StatelessWidget {
     required this.snapshot,
     required this.item,
     required this.mock,
-    required this.hintOpen,
+    required this.hintLadder,
     required this.bankFolder,
     required this.onAnswer,
     required this.onHint,
@@ -410,7 +408,7 @@ class _QuestionPage extends StatelessWidget {
   final QuestionSnapshot snapshot;
   final SessionItem item;
   final bool mock;
-  final bool hintOpen;
+  final List<String> hintLadder;
   final String bankFolder;
   final ValueChanged<int> onAnswer;
   final VoidCallback onHint;
@@ -453,19 +451,21 @@ class _QuestionPage extends StatelessWidget {
               state: _stateFor(i),
               onTap: showResult ? null : () => onAnswer(i),
             ),
-        if (!mock && !answered && showAnswers && snapshot.hint != null)
-          hintOpen
-              ? HintPanel(hint: snapshot.hint!)
-              : Align(
-                  alignment: Alignment.centerLeft,
-                  child: FButton(
-                    variant: .ghost,
-                    mainAxisSize: MainAxisSize.min,
-                    onPress: onHint,
-                    prefix: const Icon(FLucideIcons.lightbulb),
-                    child: const Text('Hint'),
-                  ),
-                ),
+        if (!mock && !answered && showAnswers && hintLadder.isNotEmpty) ...[
+          // A hint used before steps were counted showed all of it.
+          if (_hintShown > 0) HintPanel(steps: hintLadder.take(_hintShown).toList()),
+          if (_hintShown < hintLadder.length)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FButton(
+                variant: .ghost,
+                mainAxisSize: MainAxisSize.min,
+                onPress: onHint,
+                prefix: const Icon(FLucideIcons.lightbulb),
+                child: Text(hintLadder.length > 1 ? 'Where to look' : 'Hint'),
+              ),
+            ),
+        ],
         if (showResult)
           ExplanationPanel(
             correct: item.isCorrect == true,
@@ -476,6 +476,8 @@ class _QuestionPage extends StatelessWidget {
       ],
     );
   }
+
+  int get _hintShown => item.hintSteps == 0 && item.hintUsed ? hintLadder.length : item.hintSteps;
 
   AnswerState _stateFor(int i) {
     final chosen = item.chosenIndex;

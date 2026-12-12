@@ -265,7 +265,14 @@ void main() {
           size: size,
           palette: palette,
           seed: (h) => startSession(h, SessionMode.practice),
-          act: (t) => tapText(t, 'Hint'),
+          act: (t) async {
+            // A question with a place gives its hint step by step.
+            for (var i = 0; i < 4 && find.text('Where to look').evaluate().isNotEmpty; i++) {
+              await tapText(t, 'Where to look');
+              await t.pumpAndSettle();
+            }
+            if (find.text('Hint').evaluate().isNotEmpty) await tapText(t, 'Hint');
+          },
         );
         await shoot(
           tester,

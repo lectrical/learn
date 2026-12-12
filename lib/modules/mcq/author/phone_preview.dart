@@ -78,7 +78,7 @@ class _PhonePreviewState extends State<PhonePreview> {
                   const SizedBox(height: 12),
                   for (var i = 0; i < q.answers.length; i++)
                     AnswerCard(letter: String.fromCharCode(65 + i), text: q.answers[i].text, state: stateFor(i)),
-                  if (chosen == null && q.hint != null) HintPanel(hint: q.hint!),
+                  if (chosen == null && q.hint != null) HintPanel(steps: [q.hint!]),
                   if (chosen != null)
                     ExplanationPanel(
                       correct: q.answers[chosen].correct,
