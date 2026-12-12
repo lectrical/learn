@@ -59,8 +59,8 @@ void main() {
     expect(shade('preview'), colours.midShade);
 
     final boxes = tester.widgetList<AreaBox>(find.byType(AreaBox)).toList();
-    expect([for (final b in boxes) b.area], [Area.violet, Area.pink, Area.coral, Area.slate]);
-    expect([for (final b in boxes) b.title], ['Question and answers', 'Help for the learner', 'Source', 'Filing']);
+    expect([for (final b in boxes) b.area], [Area.violet, Area.pink, Area.coral, Area.violet, Area.slate]);
+    expect([for (final b in boxes) b.title], ['Question and answers', 'Help for the learner', 'Source', 'How to find it', 'Filing']);
   });
 
   testWidgets('ctrl+enter saves and opens a blank question in same section', (tester) async {
@@ -260,6 +260,43 @@ void main() {
       await tester.dragUntilVisible(find.text('Further learning (2)'), preview, const Offset(0, -200));
       expect(find.text('Further learning (2)'), findsOneWidget);
       await tester.pump(const Duration(seconds: 2)); // let the scrollbar fade
+    });
+
+    testWidgets('shows where the reference sits', (tester) async {
+      await pumpAuthor(tester);
+      await openQuestion(tester, part4, disconnection);
+      expect(find.text('Part 4 › Chapter 41 › Section 411'), findsOneWidget);
+    });
+
+    testWidgets('warns when the reference cannot be placed', (tester) async {
+      await pumpAuthor(tester);
+      await openQuestion(tester, part4, disconnection);
+      await tester.enterText(find.byKey(const Key('q-reference')), 'BS 7671 Appendix 4');
+      await settle(tester);
+      expect(find.text("Can't read this reference"), findsOneWidget);
+    });
+
+    testWidgets('editing key words saves a find note', (tester) async {
+      final repo = await pumpAuthor(tester);
+      await openQuestion(tester, part4, disconnection);
+      await tester.enterText(find.byKey(const Key('find-keys')), 'disconnection time, TN system');
+      await tester.enterText(find.byKey(const Key('find-why')), 'Chapter 41 sets the times.');
+      await tester.enterText(find.byKey(const Key('find-index')), 'Disconnection times');
+      await autosave(tester);
+      final q = (await part4Questions(tester, repo)).first;
+      expect(q.find, const FindNote(keys: ['disconnection time', 'TN system'], why: 'Chapter 41 sets the times.', index: 'Disconnection times'));
+      expect(q.further, hasLength(2));
+    });
+
+    testWidgets('clearing every field removes the note', (tester) async {
+      final repo = await pumpAuthor(tester);
+      await openQuestion(tester, part4, disconnection);
+      await tester.enterText(find.byKey(const Key('find-keys')), 'TN system');
+      await autosave(tester);
+      expect((await part4Questions(tester, repo)).first.find, isNotNull);
+      await tester.enterText(find.byKey(const Key('find-keys')), '  ');
+      await autosave(tester);
+      expect((await part4Questions(tester, repo)).first.find, isNull);
     });
   });
 

@@ -25,6 +25,7 @@ import 'bank_editor.dart';
 import 'image_import.dart';
 import 'phone_preview.dart';
 import 'tag_picker.dart';
+import '../engine/place_choices.dart';
 
 /// Right pane: edit one question, with live checks and a phone preview.
 /// Saves automatically 0.8 s after the last change when the question is
@@ -47,6 +48,18 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
   final _hint = TextEditingController();
   final _explanation = TextEditingController();
   final _reference = TextEditingController();
+
+  /// How to find it: key words (separated by commas), why here, the place it
+  /// gets mixed up with and why not, and the word to look up in the index.
+  final _findKeys = TextEditingController();
+  final _findWhy = TextEditingController();
+  final _findNotHere = TextEditingController();
+  final _findNotHereWhy = TextEditingController();
+  final _findIndex = TextEditingController();
+  List<TextEditingController> get _findFields => [_findKeys, _findWhy, _findNotHere, _findNotHereWhy, _findIndex];
+
+  /// A place the author set by hand, kept as it is (the editor has no field for it).
+  String? _findPlace;
 
   /// The tags of a bank with no topics or skills, separated by commas.
   final _tags = TextEditingController();
@@ -125,7 +138,7 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
   void dispose() {
     if (_controller.beforeLeave == _beforeLeave) _controller.beforeLeave = null;
     _autosave?.cancel();
-    for (final c in [_text, _hint, _explanation, _reference, _tags, _labels, ..._answers]) {
+    for (final c in [_text, _hint, _explanation, _reference, _tags, _labels, ..._findFields, ..._answers]) {
       c.dispose();
     }
     for (final l in _links) {
@@ -143,6 +156,12 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
     _hint.text = q?.hint ?? '';
     _explanation.text = q?.explanation ?? '';
     _reference.text = q?.reference ?? (q == null ? ref.read(authorControllerProvider).newReference : '');
+    _findKeys.text = (q?.find?.keys ?? const []).join(', ');
+    _findWhy.text = q?.find?.why ?? '';
+    _findNotHere.text = q?.find?.notHere ?? '';
+    _findNotHereWhy.text = q?.find?.notHereWhy ?? '';
+    _findIndex.text = q?.find?.index ?? '';
+    _findPlace = q?.find?.place;
     _tags.text = (q?.tags ?? const []).join(', ');
     _tagIds = [...?q?.tags];
     _labels.text = (q?.labels ?? const []).join(', ');
@@ -179,6 +198,22 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
 
   String? _opt(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
 
+  /// The How to find it note, or null when every field is empty.
+  FindNote? _findNote() {
+    final note = FindNote(
+      keys: [
+        for (final k in _findKeys.text.split(','))
+          if (k.trim().isNotEmpty) k.trim(),
+      ],
+      why: _opt(_findWhy),
+      notHere: _opt(_findNotHere),
+      notHereWhy: _opt(_findNotHereWhy),
+      index: _opt(_findIndex),
+      place: _findPlace,
+    );
+    return note.isEmpty ? null : note;
+  }
+
   Question _draft() => Question(
     id: _id,
     sectionId: _sectionId,
@@ -190,6 +225,7 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
     explanation: _explanation.text.trim().isEmpty ? null : _explanation.text.trimRight(),
     reference: _opt(_reference),
     further: [for (final l in _links) l.link],
+    find: _findNote(),
     difficulty: _difficulty,
     tags: widget.bank.hasTagLists
         ? _tagIds
@@ -469,7 +505,12 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                           ),
                       ]),
                       AreaBox(area: Area.coral, title: 'Source', children: [
-                        FTextField(control: _field(_reference), label: const Text('Reference (e.g. Reg 411.3.2)')),
+                        FTextField(
+                          key: const Key('q-reference'),
+                          control: _field(_reference),
+                          label: const Text('Reference (e.g. Reg 411.3.2)'),
+                        ),
+                        _PlaceReadout(reference: _reference.text),
                         const SizedBox(height: 8),
                         RegulationPanel(reference: _reference.text),
                         const SizedBox(height: 12),
@@ -488,6 +529,33 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                             prefix: const Icon(FLucideIcons.plus),
                             child: const Text('Add link'),
                           ),
+                        ),
+                      ]),
+                      AreaBox(area: Area.violet, title: 'How to find it', children: [
+                        FTextField(
+                          key: const Key('find-keys'),
+                          control: _field(_findKeys),
+                          label: const Text('Key words (separated by commas, each in the question)'),
+                        ),
+                        const SizedBox(height: 8),
+                        FTextField(key: const Key('find-why'), control: _field(_findWhy), label: const Text('Why here')),
+                        const SizedBox(height: 8),
+                        FTextField(
+                          key: const Key('find-not-here'),
+                          control: _field(_findNotHere),
+                          label: const Text('Not here (the place it gets mixed up with, e.g. 533)'),
+                        ),
+                        const SizedBox(height: 8),
+                        FTextField(
+                          key: const Key('find-not-here-why'),
+                          control: _field(_findNotHereWhy),
+                          label: const Text('Why not'),
+                        ),
+                        const SizedBox(height: 8),
+                        FTextField(
+                          key: const Key('find-index'),
+                          control: _field(_findIndex),
+                          label: const Text('Index word'),
                         ),
                       ]),
                       AreaBox(area: Area.slate, title: 'Filing', children: [
@@ -758,5 +826,34 @@ class _LinkFields {
   void dispose() {
     title.dispose();
     url.dispose();
+  }
+}
+
+/// Where the reference sits in the book ("Part 4 › Chapter 41 › Section 411"),
+/// or a warning when it can't be read. Nothing while the reference is empty.
+class _PlaceReadout extends StatelessWidget {
+  const _PlaceReadout({required this.reference});
+
+  final String reference;
+
+  @override
+  Widget build(BuildContext context) {
+    if (reference.trim().isEmpty) return const SizedBox.shrink();
+    final c = context.colours;
+    final type = context.theme.typography.body;
+    final place = placeOf(reference);
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(children: [
+        Icon(place == null ? FLucideIcons.triangleAlert : FLucideIcons.map, size: 16, color: place == null ? c.flag : c.mutedText),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            place == null ? "Can't read this reference" : placePath(place.deepest),
+            style: type.sm.copyWith(color: place == null ? c.text : c.mutedText),
+          ),
+        ),
+      ]),
+    );
   }
 }

@@ -50,4 +50,10 @@ void main() {
     await tap(tester, find.text('Chapter 41'));
     expect(find.text('Skipped: Only points elsewhere'), findsOneWidget);
   });
+
+  authorTest('counts find notes by chapter', (tester) async {
+    await openCoverage(tester);
+    // The ADS question sits in Chapter 41 and has no How to find it note yet.
+    expect(find.text('0 of 1 with How to find it'), findsOneWidget);
+  });
 }
