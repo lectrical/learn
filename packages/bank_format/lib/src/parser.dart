@@ -254,6 +254,26 @@ class _BankLoader {
     return out;
   }
 
+  /// A question's `find` note, or null when it has none.
+  FindNote? _find(YamlMap node) {
+    final f = node['find'];
+    if (f is! YamlMap) return null;
+    String? text(String key) {
+      final v = f[key]?.toString().trim();
+      return v == null || v.isEmpty ? null : v;
+    }
+
+    final note = FindNote(
+      keys: _stringList(f['keys']),
+      why: text('why'),
+      notHere: text('notHere'),
+      notHereWhy: text('notHereWhy'),
+      index: text('index'),
+      place: text('place'),
+    );
+    return note.isEmpty ? null : note;
+  }
+
   /// A list of place ids, which YAML may have read as numbers.
   List<String> _idList(Object? value) => value is List ? [for (final v in value) v.toString()] : const [];
 
@@ -429,6 +449,7 @@ class _BankLoader {
       hint: _string(node, 'hint'),
       explanation: _string(node, 'explanation'),
       reference: _string(node, 'reference'),
+      find: _find(node),
       further: _further(file, node),
       difficulty: difficultyValue is int ? difficultyValue : (difficultyValue == null ? null : 0),
       tags: _stringList(node['tags']),

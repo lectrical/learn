@@ -46,6 +46,60 @@ class FurtherLink {
   String toString() => 'FurtherLink($type, $title, $url)';
 }
 
+/// "How to find it": the words in a question that say where to look, why the
+/// answer is in that place, and the place a learner might open instead.
+class FindNote {
+  const FindNote({this.keys = const [], this.why, this.notHere, this.notHereWhy, this.index, this.place});
+
+  /// Words or phrases from the question.
+  final List<String> keys;
+  final String? why;
+
+  /// The tempting wrong place (a place id), and why it isn't that.
+  final String? notHere;
+  final String? notHereWhy;
+
+  /// An entry in the book's index that leads to the place.
+  final String? index;
+
+  /// The question's place, when its reference doesn't give it (a place id).
+  final String? place;
+
+  bool get isEmpty =>
+      keys.isEmpty && why == null && notHere == null && notHereWhy == null && index == null && place == null;
+
+  Map<String, Object?> toJson() => {
+    if (keys.isNotEmpty) 'keys': keys,
+    'why': ?why,
+    'notHere': ?notHere,
+    'notHereWhy': ?notHereWhy,
+    'index': ?index,
+    'place': ?place,
+  };
+
+  factory FindNote.fromJson(Map<String, Object?> json) => FindNote(
+    keys: [for (final k in (json['keys'] as List<Object?>? ?? const [])) k as String],
+    why: json['why'] as String?,
+    notHere: json['notHere'] as String?,
+    notHereWhy: json['notHereWhy'] as String?,
+    index: json['index'] as String?,
+    place: json['place'] as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is FindNote &&
+      _listEq(other.keys, keys) &&
+      other.why == why &&
+      other.notHere == notHere &&
+      other.notHereWhy == notHereWhy &&
+      other.index == index &&
+      other.place == place;
+
+  @override
+  int get hashCode => Object.hash(Object.hashAll(keys), why, notHere, notHereWhy, index, place);
+}
+
 /// A multiple-choice question as stored in a section file.
 class Question {
   const Question({
@@ -58,6 +112,7 @@ class Question {
     this.hint,
     this.explanation,
     this.reference,
+    this.find,
     this.further = const [],
     this.difficulty,
     this.tags = const [],
@@ -76,6 +131,9 @@ class Question {
   final String? hint;
   final String? explanation;
   final String? reference;
+
+  /// "How to find it", or null when not written yet.
+  final FindNote? find;
 
   /// Videos and web pages for learning more, shown after the explanation.
   final List<FurtherLink> further;
@@ -100,6 +158,7 @@ class Question {
     String? Function()? hint,
     String? Function()? explanation,
     String? Function()? reference,
+    FindNote? Function()? find,
     List<FurtherLink>? further,
     int? Function()? difficulty,
     List<String>? tags,
@@ -114,6 +173,7 @@ class Question {
     hint: hint != null ? hint() : this.hint,
     explanation: explanation != null ? explanation() : this.explanation,
     reference: reference != null ? reference() : this.reference,
+    find: find != null ? find() : this.find,
     further: further ?? this.further,
     difficulty: difficulty != null ? difficulty() : this.difficulty,
     tags: tags ?? this.tags,
@@ -132,6 +192,7 @@ class Question {
       other.hint == hint &&
       other.explanation == explanation &&
       other.reference == reference &&
+      other.find == find &&
       _listEq(other.further, further) &&
       other.difficulty == difficulty &&
       _listEq(other.tags, tags) &&
@@ -148,6 +209,7 @@ class Question {
     hint,
     explanation,
     reference,
+    find,
     Object.hashAll(further),
     difficulty,
     Object.hashAll(tags),

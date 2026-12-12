@@ -1,3 +1,5 @@
+import 'models.dart';
+
 // Where a question sits in the book: its Part, chapter and section, read
 // from its reference (`BS 7671 Reg 411.3.3` sits in Part 4, Chapter 41,
 // Section 411).
@@ -64,3 +66,22 @@ Place? placeFromId(String id) {
   if (part == '7') return Place(part: part, chapter: id);
   return Place(part: part, chapter: id.substring(0, 2), section: id);
 }
+
+/// Where [q] sits: its `find.place` if it has one, else where its reference points.
+Place? placeOfQuestion(Question q) {
+  final own = q.find?.place;
+  return own != null ? placeFromId(own) : placeOf(q.reference);
+}
+
+/// Whether [key] appears in [text] as whole words, whatever the case and
+/// punctuation, and with or without a trailing 's.
+bool containsKey(String text, String key) {
+  final k = _words(key);
+  return k.isNotEmpty && ' ${_words(text)} '.contains(' $k ');
+}
+
+String _words(String s) => s
+    .toLowerCase()
+    .replaceAll(RegExp(r"['\u2019]s\b"), '')
+    .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+    .trim();

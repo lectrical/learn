@@ -113,6 +113,16 @@ String writeSectionYaml(String sectionId, List<Question> questions) {
     if (_has(q.hint)) _field(b, 'hint', q.hint!, 4);
     if (_has(q.explanation)) _field(b, 'explanation', q.explanation!, 4);
     if (_has(q.reference)) _field(b, 'reference', q.reference!, 4);
+    final find = q.find;
+    if (find != null && !find.isEmpty) {
+      b.writeln('    find:');
+      if (find.keys.isNotEmpty) b.writeln('      keys: ${_flowList(find.keys)}');
+      if (_has(find.why)) _field(b, 'why', find.why!, 6);
+      if (_has(find.notHere)) b.writeln('      notHere: ${_quote(find.notHere!)}');
+      if (_has(find.notHereWhy)) _field(b, 'notHereWhy', find.notHereWhy!, 6);
+      if (_has(find.index)) _field(b, 'index', find.index!, 6);
+      if (_has(find.place)) b.writeln('      place: ${_quote(find.place!)}');
+    }
     if (q.further.isNotEmpty) {
       b.writeln('    further:');
       for (final l in q.further) {
