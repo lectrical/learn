@@ -67,6 +67,31 @@ void main() {
     });
   }
 
+  test('upgrading adds the place columns', () async {
+    final db = v1Database();
+    addTearDown(db.close);
+    final item = await db.select(db.sessionItems).getSingle();
+    expect(item.keysChecked, isFalse);
+    expect((item.chapterChoice, item.sectionChoice), (null, null));
+    expect(item.hintSteps, 0);
+  });
+
+  test('a version 2 database is upgraded to add the place columns', () async {
+    final db = ProgressDb(NativeDatabase.memory(setup: (raw) {
+      raw.execute(v1Tables);
+      steps.forEach(raw.execute);
+      raw.execute("INSERT INTO sessions (id, mode, bank_id, title, created_at, status) "
+          "VALUES ('s1', 'practice', 'b', 'P', '2026-11-29T09:00:00.000Z', 'active')");
+      raw.execute("INSERT INTO session_items (id, session_id, position, question_id, snapshot_json) "
+          "VALUES ('i1', 's1', 0, 'q-1', '$snapshot')");
+      raw.execute('PRAGMA user_version = 2');
+    }));
+    addTearDown(db.close);
+    final item = await db.select(db.sessionItems).getSingle();
+    expect(item.hintSteps, 0);
+    expect(item.chapterChoice, isNull);
+  });
+
   test('the first choice survives an upgrade halfway through a mock', () async {
     final db = v1Database();
     addTearDown(db.close);

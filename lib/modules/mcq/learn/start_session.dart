@@ -6,6 +6,7 @@ import '../../../core/settings.dart';
 import '../../../core/widgets/dialogs.dart';
 
 import '../data/session_repository.dart';
+import '../engine/place_choices.dart';
 import '../engine/selection.dart';
 import 'mcq_providers.dart';
 
@@ -22,6 +23,7 @@ Future<void> startSession(
   required List<Picked> picked,
   int? limitSeconds,
   int? passMarkPercent,
+  PlaceDrill drill = PlaceDrill.off,
 }) async {
   final repo = ref.read(sessionRepositoryProvider);
   final open = await repo.findOpen(mode);
@@ -61,6 +63,8 @@ Future<void> startSession(
     limitSeconds: limitSeconds,
     passMarkPercent: passMarkPercent,
     shuffleAnswers: ref.read(settingsProvider).shuffleAnswers,
+    bank: drill == PlaceDrill.off ? null : await ref.read(bankByIdProvider(bankId).future),
+    drill: drill,
   );
   ref.invalidate(openSessionProvider);
   if (context.mounted) context.go('/mcq/session/$id');
