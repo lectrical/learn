@@ -169,6 +169,18 @@ class BankEditor {
     return load(folder);
   }
 
+  /// Saves the book outline (where things are in the book, and which places get mixed up).
+  Future<LoadResult> saveBook(String folder, List<BookEntry> book) async {
+    await _writeBankYaml(folder, await _bank(folder), book: book);
+    return load(folder);
+  }
+
+  /// Saves the guide's rules for telling places apart.
+  Future<LoadResult> saveGuide(String folder, List<GuideRule> guide) async {
+    await _writeBankYaml(folder, await _bank(folder), guide: guide);
+    return load(folder);
+  }
+
   // ---- Sections -----------------------------------------------------------
 
   Future<LoadResult> addSection(String folder, String title, {String? parentId}) async {

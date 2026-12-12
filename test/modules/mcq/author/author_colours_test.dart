@@ -15,6 +15,8 @@ void main() {
       (Area.violet, 'Bank details'),
       (Area.coral, 'Section shares'),
       (Area.slate, 'Topics and skills'),
+      (Area.pink, 'Book outline'),
+      (Area.violet, 'Guide'),
     ]);
   });
 

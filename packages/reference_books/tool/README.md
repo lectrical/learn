@@ -99,5 +99,16 @@ checks each one in the Author area ("Unchecked drafts", then "Mark checked"). Fr
      for the owner to check.
    - The owner commits the batch in the banks repo.
 
+## Checking "How to find it" index words
+
+A question's `find.index` names the word a learner looks up in the book's index. From
+`packages/reference_books`:
+
+- `dart run reference_books:find_check "<banks>/banks/bs7671-2382"` reads the index pages of
+  `reference-materials/BS 7671.checked/` (from the page headed INDEX to the last page) and prints
+  one line for each question whose index word isn't an entry, or leads somewhere other than the
+  question's place. It prints ids and reasons only, never the book's text. Exits with 1 when
+  anything is wrong.
+
 The targets, batches and skipped files hold book text or come from it, so they stay in
 `reference-materials/` like everything else made from the book.
