@@ -4,9 +4,22 @@ import 'package:bank_format/bank_format.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../engine/place_choices.dart';
 import '../engine/snapshot.dart';
 import 'progress_db.dart';
 import 'session_repository.dart';
+
+/// A "Which chapter?" or "Which section?" pick: what was chosen, what was
+/// right, and what was offered.
+class PlacePick {
+  const PlacePick({required this.chosen, required this.correct, required this.offered});
+
+  final String chosen;
+  final String correct;
+  final List<String> offered;
+
+  bool get right => chosen == correct;
+}
 
 /// One answer the learner gave, marked against the bank as it is now.
 class LoggedAnswer {
@@ -20,6 +33,9 @@ class LoggedAnswer {
     this.hintUsed = false,
     this.timeMs,
     this.firstText,
+    this.chapterPick,
+    this.sectionPick,
+    this.hintSteps = 0,
   });
 
   final String questionId;
@@ -37,6 +53,13 @@ class LoggedAnswer {
   /// The first answer picked in a mock test, when known. It differs from
   /// [chosenText] if the learner changed their mind.
   final String? firstText;
+
+  /// The place picks made before answering, when practice asked for them.
+  final PlacePick? chapterPick;
+  final PlacePick? sectionPick;
+
+  /// How many steps of the "Where to look" hint were shown.
+  final int hintSteps;
 }
 
 /// Every answer the learner gave to a bank's questions, oldest first. Every
@@ -60,6 +83,9 @@ class AnswerLog {
       if (ids.contains(a.questionId)) a,
   ];
 }
+
+PlacePick? _pick(String? chosen, PlaceStep? step) =>
+    chosen == null || step == null ? null : PlacePick(chosen: chosen, correct: step.correct, offered: step.choices);
 
 /// Reads the saved answers.
 class AnswerLogRepository {
@@ -122,6 +148,9 @@ class AnswerLogRepository {
       hintUsed: item.hintUsed,
       timeMs: timed ? item.timeMs : null,
       firstText: mode == SessionMode.mock ? textAt(item.firstChosenIndex) : null,
+      chapterPick: _pick(item.chapterChoice, snapshot.chapterStep),
+      sectionPick: _pick(item.sectionChoice, snapshot.sectionStep),
+      hintSteps: item.hintSteps,
     );
   }
 }

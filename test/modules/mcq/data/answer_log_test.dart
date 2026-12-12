@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lectrical_learn/modules/mcq/data/answer_log.dart';
 import 'package:lectrical_learn/modules/mcq/data/progress_db.dart';
 import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
+import 'package:lectrical_learn/modules/mcq/engine/place_choices.dart';
 import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
 
 late ProgressDb db;
@@ -55,6 +56,41 @@ void main() {
     sessions = SessionRepository(db, () => now, Random(1));
   });
   tearDown(() => db.close());
+
+  test('a chapter pick is logged with the answer', () async {
+    final placed = [
+      for (final (i, r) in ['433.1', '533.1', '411.1', '461.1'].indexed)
+        question('q-p$i', ['a', 'b']).copyWith(reference: () => 'BS 7671 Reg $r'),
+    ];
+    final b = bankOf(placed);
+    final id = await sessions.start(
+      mode: SessionMode.practice,
+      bankId: 'b',
+      title: 't',
+      picked: [Picked(placed.first, 's')],
+      bank: b,
+      drill: PlaceDrill.chapterAndSection,
+    );
+    final v = await sessions.load(id);
+    await sessions.pickChapter(v.items[0].id, '53');
+    await sessions.pickSection(v.items[0].id, '433');
+    await sessions.useHintStep(v.items[0].id);
+    await pick(v, 0, 'a');
+    final a = (await log(b)).answers.single;
+    expect(a.chapterPick!.chosen, '53');
+    expect(a.chapterPick!.correct, '43');
+    expect(a.chapterPick!.right, isFalse);
+    expect(a.chapterPick!.offered, v.snapshots[0].chapterStep!.choices);
+    expect(a.sectionPick!.right, isTrue);
+    expect(a.hintSteps, 1);
+  });
+
+  test('old answers have no picks', () async {
+    final v = await begin([q1]);
+    await pick(v, 0, '10 A');
+    final a = (await log()).answers.single;
+    expect((a.chapterPick, a.sectionPick, a.hintSteps), (null, null, 0));
+  });
 
   test('finished sessions and unfinished practice count; unfinished mocks do not', () async {
     var v = await begin([q1]);
