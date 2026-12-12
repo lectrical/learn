@@ -27,6 +27,13 @@ final screens = <(String, Future<String> Function(Harness h))>[
   ('mock setup', (h) async => '/mcq/bank/bs7671/mock'),
   ('practice question', (h) async => '/mcq/session/${await startPractice(h, [q1, q2])}'),
   ('mock question', (h) async => '/mcq/session/${await startMock(h, [q1, q2])}'),
+  (
+    'guide',
+    (h) async {
+      h.banks = [placedBank()];
+      return '/mcq/bank/placed/guide';
+    },
+  ),
   ('practice key words', (h) async => '/mcq/session/${await placed(h, 'q-50000000')}'),
   ('practice chapter step', (h) async => '/mcq/session/${await placed(h, 'q-50000001')}'),
   (
