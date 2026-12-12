@@ -5,6 +5,7 @@ import 'package:yaml/yaml.dart';
 import 'ids.dart';
 import 'issue.dart';
 import 'models.dart';
+import 'places.dart';
 import 'source.dart';
 import 'validator.dart';
 
@@ -138,6 +139,8 @@ class _BankLoader {
 
     final topics = _tagList(bankFile, root, 'topics');
     final skills = _tagList(bankFile, root, 'skills');
+    final book = _book(bankFile, root);
+    final guide = _guide(bankFile, root);
 
     final sectionIds = <String>{};
     final sectionsNode = root.nodes['sections'];
@@ -173,9 +176,86 @@ class _BankLoader {
       folder: folder,
       topics: topics,
       skills: skills,
+      book: book,
+      guide: guide,
     );
     return LoadResult(folder: folder, bank: bank, issues: issues);
   }
+
+  /// The bank's `book` outline. Ids must be places and unique, and every
+  /// confused place must be in the outline.
+  List<BookEntry> _book(String file, YamlMap root) {
+    final node = root.nodes['book'];
+    if (node == null || node.value == null) return const [];
+    if (node is! YamlList) {
+      _issue(file, node, 'Missing field: book must be a list');
+      return const [];
+    }
+    final seen = <String>{};
+    final confusions = <(String, YamlNode)>[];
+    List<BookEntry> entries(YamlList list) {
+      final out = <BookEntry>[];
+      for (final n in list.nodes) {
+        final id = n is YamlMap ? n['id']?.toString() : null;
+        if (n is! YamlMap || id == null) {
+          _issue(file, n, 'Missing field: id');
+          continue;
+        }
+        if (placeFromId(id) == null) _issue(file, n.nodes['id'], 'Not a place in the book: $id');
+        if (!seen.add(id)) _issue(file, n.nodes['id'], 'Duplicate book id: $id');
+        final title = _string(n, 'title');
+        if (title == null || title.trim().isEmpty) _issue(file, n, 'Missing field: title');
+        final confusedWith = _idList(n['confusedWith']);
+        for (final c in confusedWith) {
+          confusions.add((c, n.nodes['confusedWith']!));
+        }
+        final children = n.nodes['children'];
+        out.add(BookEntry(
+          id: id,
+          title: title ?? id,
+          confusedWith: confusedWith,
+          children: children is YamlList ? entries(children) : const [],
+        ));
+      }
+      return out;
+    }
+
+    final book = entries(node);
+    for (final (id, at) in confusions) {
+      if (!seen.contains(id)) _issue(file, at, 'Confused with a place not in the outline: $id');
+    }
+    return book;
+  }
+
+  /// The bank's `guide` rules.
+  List<GuideRule> _guide(String file, YamlMap root) {
+    final node = root.nodes['guide'];
+    if (node == null || node.value == null) return const [];
+    if (node is! YamlList) {
+      _issue(file, node, 'Missing field: guide must be a list');
+      return const [];
+    }
+    final out = <GuideRule>[];
+    for (final n in node.nodes) {
+      if (n is! YamlMap) {
+        _issue(file, n, 'Missing field: title');
+        continue;
+      }
+      final title = _string(n, 'title');
+      final text = _string(n, 'text');
+      if (title == null || title.trim().isEmpty) _issue(file, n, 'Missing field: title');
+      if (text == null || text.trim().isEmpty) _issue(file, n, 'Missing field: text');
+      final places = _idList(n['places']);
+      for (final p in places) {
+        if (placeFromId(p) == null) _issue(file, n.nodes['places'], 'Not a place in the book: $p');
+      }
+      out.add(GuideRule(title: title ?? '', text: text ?? '', places: places));
+    }
+    return out;
+  }
+
+  /// A list of place ids, which YAML may have read as numbers.
+  List<String> _idList(Object? value) => value is List ? [for (final v in value) v.toString()] : const [];
 
   /// Every topic and skill, at both levels, by id.
   final _tagDefs = <String, TagDef>{};

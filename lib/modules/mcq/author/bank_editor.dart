@@ -95,6 +95,8 @@ class BankEditor {
     List<SectionDef>? sections,
     List<TagDef>? topics,
     List<TagDef>? skills,
+    List<BookEntry>? book,
+    List<GuideRule>? guide,
   }) {
     _guard(folder, 'bank.yaml');
     return _file(folder, 'bank.yaml').writeAsString(
@@ -103,6 +105,8 @@ class BankEditor {
         sections ?? bank.sections,
         topics: topics ?? bank.topics,
         skills: skills ?? bank.skills,
+        book: book ?? bank.book,
+        guide: guide ?? bank.guide,
       ),
     );
   }

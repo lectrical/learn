@@ -10,6 +10,8 @@ String writeBankYaml(
   List<SectionDef> sections, {
   List<TagDef> topics = const [],
   List<TagDef> skills = const [],
+  List<BookEntry> book = const [],
+  List<GuideRule> guide = const [],
 }) {
   final b = StringBuffer()
     ..writeln('id: ${_inline(meta.id)}')
@@ -22,6 +24,15 @@ String writeBankYaml(
   if (_has(meta.licence)) b.writeln('licence: ${_inline(meta.licence!)}');
   _writeTags(b, 'topics', topics, 0);
   _writeTags(b, 'skills', skills, 0);
+  _writeBook(b, 'book', book, 0);
+  if (guide.isNotEmpty) {
+    b.writeln('guide:');
+    for (final g in guide) {
+      b.writeln('  - title: ${_inline(g.title)}');
+      _field(b, 'text', g.text, 4);
+      if (g.places.isNotEmpty) b.writeln('    places: ${_idFlowList(g.places)}');
+    }
+  }
   if (sections.isEmpty) {
     b.writeln('sections: []');
   } else {
@@ -44,6 +55,22 @@ void _writeTags(StringBuffer b, String key, List<TagDef> tags, int indent) {
     _writeTags(b, 'children', t.children, indent + 4);
   }
 }
+
+void _writeBook(StringBuffer b, String key, List<BookEntry> entries, int indent) {
+  if (entries.isEmpty) return;
+  final pad = ' ' * indent;
+  b.writeln('$pad$key:');
+  for (final e in entries) {
+    b
+      ..writeln('$pad  - id: ${_quote(e.id)}')
+      ..writeln('$pad    title: ${_inline(e.title)}');
+    if (e.confusedWith.isNotEmpty) b.writeln('$pad    confusedWith: ${_idFlowList(e.confusedWith)}');
+    _writeBook(b, 'children', e.children, indent + 4);
+  }
+}
+
+/// Place ids, always quoted so YAML keeps them as text.
+String _idFlowList(List<String> ids) => '[${ids.map(_quote).join(', ')}]';
 
 void _writeSections(StringBuffer b, List<SectionDef> sections, int indent) {
   final pad = ' ' * indent;

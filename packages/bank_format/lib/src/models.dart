@@ -225,6 +225,49 @@ class TagDef {
   int get hashCode => Object.hash(id, title, weight, Object.hashAll(children));
 }
 
+/// A Part, chapter or section in the bank's outline of the book, in our own
+/// short words, with the places a learner might open instead.
+class BookEntry {
+  const BookEntry({required this.id, required this.title, this.confusedWith = const [], this.children = const []});
+
+  /// A place id: `4`, `41`, `411` (see `placeFromId`).
+  final String id;
+  final String title;
+
+  /// Place ids anywhere in the outline. Works both ways.
+  final List<String> confusedWith;
+  final List<BookEntry> children;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BookEntry &&
+      other.id == id &&
+      other.title == title &&
+      _listEq(other.confusedWith, confusedWith) &&
+      _listEq(other.children, children);
+
+  @override
+  int get hashCode => Object.hash(id, title, Object.hashAll(confusedWith), Object.hashAll(children));
+}
+
+/// One rule in the bank's "How the book is laid out" guide.
+class GuideRule {
+  const GuideRule({required this.title, required this.text, this.places = const []});
+
+  final String title;
+  final String text;
+
+  /// Place ids the rule is about, for "Practise these".
+  final List<String> places;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GuideRule && other.title == title && other.text == text && _listEq(other.places, places);
+
+  @override
+  int get hashCode => Object.hash(title, text, Object.hashAll(places));
+}
+
 /// The bank's own details, from `bank.yaml`.
 class BankMeta {
   const BankMeta({
@@ -335,6 +378,8 @@ class Bank {
     required this.folder,
     this.topics = const [],
     this.skills = const [],
+    this.book = const [],
+    this.guide = const [],
   });
 
   final BankMeta meta;
@@ -351,6 +396,24 @@ class Bank {
   /// The topics and skills questions can be tagged with, in display order.
   final List<TagDef> topics;
   final List<TagDef> skills;
+
+  /// The bank's outline of the book, and its guide to how the book is laid out.
+  final List<BookEntry> book;
+  final List<GuideRule> guide;
+
+  /// The outline entry with [id], at any level.
+  BookEntry? bookEntry(String id) {
+    BookEntry? find(List<BookEntry> list) {
+      for (final e in list) {
+        if (e.id == id) return e;
+        final inner = find(e.children);
+        if (inner != null) return inner;
+      }
+      return null;
+    }
+
+    return find(book);
+  }
 
   /// Whether this bank lists its topics or skills. If it doesn't, the tags on
   /// its questions are free text.

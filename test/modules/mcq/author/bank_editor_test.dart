@@ -153,6 +153,25 @@ void main() {
     expect(r.bank!.meta.description, 'Testing questions');
   });
 
+  test('saving bank details keeps the book outline and guide', () async {
+    final repo = copyRepo();
+    final yaml = File(p.join(repo, folder, 'bank.yaml'));
+    yaml.writeAsStringSync(yaml.readAsStringSync().replaceFirst(
+          'sections:',
+          'book:\n  - id: "4"\n    title: Protection for safety\n    confusedWith: ["5"]\n'
+              '  - id: "5"\n    title: Selection and erection\n'
+              'guide:\n  - title: Part 4 or Part 5?\n    text: Part 4 first.\n    places: ["4"]\n'
+              'sections:',
+        ));
+    final editor = BankEditor(repo);
+    final before = (await editor.load(folder)).bank!;
+    expect(before.book, hasLength(2));
+    final r = await editor.saveMeta(folder, before.meta.copyWith(colour: '#2E7D32'));
+    expect(r.issues, isEmpty);
+    expect(r.bank!.book, before.book);
+    expect(r.bank!.guide, before.guide);
+  });
+
   test('saveTests writes templates', () async {
     final editor = BankEditor(copyRepo());
     final r = await editor.saveTests(folder, const [
