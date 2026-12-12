@@ -85,7 +85,8 @@ book:
 
 A pure function reads the first regulation, section, chapter or table number in a `reference` and gives its
 Part, chapter and section: `411.3.3` gives 4, 41, 411; `Table 41.1` gives 4, 41; `Section 537` gives 5, 53,
-537; `Chapter 46` gives 4, 46; `701.411.3.3` gives 7, 70, 701. References it can't read (appendices,
+537; `Chapter 46` gives 4, 46. Part 7 has sections but no chapters, so there the section stands in as the
+chapter: `701.411.3.3` gives 7, 701, and no section step. References it can't read (appendices,
 Part 2 definitions, other documents) give null; those questions skip the placing steps. About 97% of current
 references read cleanly. A question may also give `find.place` to set its place by hand.
 
@@ -188,8 +189,8 @@ Nothing during the test names a section.
 
 ### Storage
 
-`SessionItems` gains `keysChecked` (bool), `chapterChoice`, `sectionChoice` (text, nullable),
-`chapterCorrect`, `sectionCorrect` (bool, nullable) and `hintSteps` (int, default 0); Drift migration with a
+`SessionItems` gains `keysChecked` (bool), `chapterChoice`, `sectionChoice` (text, nullable)
+and `hintSteps` (int, default 0); right or wrong is worked out from the snapshot. Drift migration with a
 test. The snapshot gains the place, the choices offered and `find`, so past results never change when a bank
 is updated.
 
