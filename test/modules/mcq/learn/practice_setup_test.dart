@@ -2,7 +2,6 @@ import 'package:bank_format/bank_format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
-import 'package:lectrical_learn/core/app_theme.dart';
 import 'package:lectrical_learn/modules/mcq/data/bank_store.dart';
 import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
 import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
@@ -161,26 +160,46 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('a topic with none is dim and cannot be ticked', (tester) async {
+  testWidgets('a topic with no questions is not listed', (tester) async {
     await open(tester);
-    await tapText(tester, 'Voltage drop');
-    expect(button(6), findsOneWidget);
-    final text = tester.widget<Text>(find.text('Voltage drop'));
-    final colours = tester.element(find.text('Voltage drop')).colours;
-    expect(text.style!.color, colours.mutedText);
-    expect(tester.widget<Text>(find.text('Colours')).style!.color, colours.text);
+    expect(find.text('Colours'), findsOneWidget);
+    expect(find.text('Voltage drop'), findsNothing);
+    await tapText(tester, 'Heat and fire');
+    expect(find.text('Fire'), findsOneWidget);
+    expect(find.text('Hot surfaces'), findsNothing);
     await unmount(tester);
   });
 
-  testWidgets('a big topic with none can still be opened', (tester) async {
+  testWidgets('a section limit lists only the topics that have questions in it', (tester) async {
+    await open(tester, query: '?sections=s2');
+    expect(find.text('Heat and fire'), findsOneWidget);
+    expect(find.text('Colours'), findsOneWidget);
+    expect(find.text('Earthing and bonding'), findsNothing);
+    await unmount(tester);
+  });
+
+  testWidgets('a big topic that a skill leaves with none is not listed', (tester) async {
     await open(tester);
     await tapText(tester, 'Skills');
     await tapText(tester, 'Formulas');
     await tapText(tester, 'Topics');
-    await tapText(tester, 'Heat and fire');
-    expect(find.text('Fire'), findsOneWidget);
-    await tapLabel(tester, 'All of Heat and fire');
-    expect(find.text('Topics'), findsOneWidget);
+    expect(find.text('Earthing and bonding'), findsOneWidget);
+    expect(find.text('Heat and fire'), findsNothing);
+    expect(find.text('Colours'), findsNothing);
+    await unmount(tester);
+  });
+
+  testWidgets('a topic you ticked stays listed so you can untick it', (tester) async {
+    await open(tester);
+    await tapText(tester, 'Colours');
+    await tapText(tester, 'Earthing and bonding');
+    await tapText(tester, 'Earthing');
+    await tapText(tester, 'Skills');
+    await tapText(tester, 'Tables'); // Earthing has none with Tables, but it is ticked
+    await tapText(tester, 'Topics (2)');
+    expect(find.text('Earthing'), findsOneWidget);
+    expect(find.text('Bonding'), findsOneWidget);
+    expect(find.text('PME supplies'), findsNothing);
     await unmount(tester);
   });
 
