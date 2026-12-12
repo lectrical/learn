@@ -9,6 +9,7 @@ import '../data/session_repository.dart';
 import '../engine/place_choices.dart';
 import '../engine/selection.dart';
 import 'mcq_providers.dart';
+import 'widgets/practice_options.dart';
 
 /// Starts a session and opens it. If one is already open for [mode], asks
 /// first: a practice session is ended and its answers kept, and a mock test is
@@ -23,8 +24,10 @@ Future<void> startSession(
   required List<Picked> picked,
   int? limitSeconds,
   int? passMarkPercent,
-  PlaceDrill drill = PlaceDrill.off,
+  PlaceDrill? drill,
 }) async {
+  // Practice asks where to look when the learner has chosen it.
+  final steps = drill ?? (mode == SessionMode.practice ? placeDrillOf(ref.read(settingsProvider)) : PlaceDrill.off);
   final repo = ref.read(sessionRepositoryProvider);
   final open = await repo.findOpen(mode);
   if (open != null) {
@@ -63,8 +66,8 @@ Future<void> startSession(
     limitSeconds: limitSeconds,
     passMarkPercent: passMarkPercent,
     shuffleAnswers: ref.read(settingsProvider).shuffleAnswers,
-    bank: drill == PlaceDrill.off ? null : await ref.read(bankByIdProvider(bankId).future),
-    drill: drill,
+    bank: steps == PlaceDrill.off ? null : await ref.read(bankByIdProvider(bankId).future),
+    drill: steps,
   );
   ref.invalidate(openSessionProvider);
   if (context.mounted) context.go('/mcq/session/$id');

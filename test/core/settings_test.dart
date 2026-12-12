@@ -50,6 +50,13 @@ void main() {
     expect(again.banksRepo, 'someone/banks');
   });
 
+  test('where to look is off by default and remembered', () async {
+    final s = await makeSettings();
+    expect(s.placeDrill, 'off');
+    await s.setPlaceDrill('chapterAndSection');
+    expect(s.placeDrill, 'chapterAndSection');
+  });
+
   test('practice options are remembered, and All and no timer can be chosen again', () async {
     final s = await makeSettings();
     expect((s.practiceCount, s.practiceRandom, s.practiceTimer), (20, true, null));
