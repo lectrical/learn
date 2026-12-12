@@ -47,12 +47,12 @@ void main() {
   });
 
   test('a key word not in the question is an issue', () async {
-    final r = await load('${base}    find:\n      keys: [sauna]\n');
+    final r = await load('$base    find:\n      keys: [sauna]\n');
     expect(r.issues.map((i) => i.message), contains('Key word not in the question: "sauna"'));
   });
 
   test('key words match whatever the case and punctuation', () async {
-    final r = await load('${base}    find:\n      keys: [rcd, Rating, Mobile Equipment]\n');
+    final r = await load('$base    find:\n      keys: [rcd, Rating, Mobile Equipment]\n');
     expect(r.issues, isEmpty);
     expect(containsKey('mobile equipment, outdoors', 'Mobile Equipment'), isTrue);
     expect(containsKey("Which RCD's rating?", 'RCD'), isTrue);
@@ -60,12 +60,12 @@ void main() {
   });
 
   test('notHere must be a place', () async {
-    final r = await load('${base}    find:\n      not_here: "5x3"\n');
+    final r = await load('$base    find:\n      not_here: "5x3"\n');
     expect(r.issues.map((i) => i.message), contains('Not here must be a place in the book: 5x3'));
   });
 
   test('find.place overrides the reference', () async {
-    final q = await only('${base}    find:\n      place: "533"\n');
+    final q = await only('$base    find:\n      place: "533"\n');
     expect(placeOfQuestion(q), const Place(part: '5', chapter: '53', section: '533'));
     final plain = await only(base);
     expect(placeOfQuestion(plain), const Place(part: '4', chapter: '41', section: '411'));
