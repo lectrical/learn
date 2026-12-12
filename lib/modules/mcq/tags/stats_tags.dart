@@ -34,6 +34,7 @@ const statsRules = <StatsRule>[
   StatsRule(id: 'same-mistake', title: 'Same mistake', covers: _sameMistake),
   StatsRule(id: 'slow', title: 'Slow', covers: _slow),
   StatsRule(id: 'needed-hint', title: 'Needed a hint', covers: _neededHint),
+  StatsRule(id: 'hard-to-find', title: 'Hard to find', covers: _hardToFind),
   StatsRule(id: 'not-seen', title: 'Not seen yet', covers: _notSeen),
   StatsRule(id: bookmarkedId, title: 'Bookmarked', covers: _bookmarked),
 ];
@@ -60,6 +61,13 @@ bool _slow(StatsInput i) {
 }
 
 bool _neededHint(StatsInput i) => i.answers.isNotEmpty && i.answers.last.hintUsed;
+
+/// The latest answer where the learner picked a place had a wrong pick.
+bool _hardToFind(StatsInput i) {
+  final latest = i.answers.where((a) => a.chapterPick != null || a.sectionPick != null).lastOrNull;
+  if (latest == null) return false;
+  return latest.chapterPick?.right == false || latest.sectionPick?.right == false;
+}
 
 bool _notSeen(StatsInput i) => i.answers.isEmpty;
 
