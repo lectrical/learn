@@ -275,7 +275,7 @@ void main() {
       expect(after.session.endedEarly, isTrue);
       expect(after.session.scorePercent, 62.5);
       expect(after.items, hasLength(8));
-      expect(await repo.tally(id), (right: 5, total: 8));
+      expect(after.items.where((i) => i.isCorrect == true), hasLength(5));
       expect(await repo.findOpen(SessionMode.practice), isNull);
     });
 

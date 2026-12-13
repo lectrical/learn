@@ -43,6 +43,9 @@ Learners find questions with tags. Every kind of tag becomes a plain `Tag` (id, 
 question ids) in `lib/modules/mcq/tags/`; the Practise screen treats them all the same.
 
 - **Topics and skills** come from lists in `bank.yaml`; questions name their ids in `tags`.
+- **Places in the book** are Part → chapter → section tags (`book_tags.dart`), from each
+  question's place. Practise chooses one place at a time (`TagChoices.choosePlace`), then narrows
+  by topic and stats inside it, showing only what's in that place.
 - **Stats tags** are worked out from the learner's answers. Each is one rule in `statsRules`
   (`stats_tags.dart`). To add one, add an entry there and a test.
 - A whole new kind of tag is a `TagSource` added to `tagSources` in `tag.dart`.
@@ -131,8 +134,25 @@ third-party step to a full commit with its version in a comment; Dependabot keep
   (`deepShade`, `midShade`, `background`), and a group of related things sits in its own
   `AreaBox` (`lib/core/widgets/area_box.dart`) with a heading. Neighbouring boxes never share
   a colour, and colour is never the only clue. Green, red, amber and blue are kept for right,
-  wrong, flag and hint, so boxes use the `Area` colours. The Author area follows this; learner
-  screens don't yet.
+  wrong, flag and hint, so boxes use the `Area` colours. On learner screens each colour means
+  one thing:
+
+  | Colour | Means |
+  |---|---|
+  | Green | right (answers, rings, Pass) |
+  | Red | wrong (answers, rings, Fail) |
+  | Amber (`flag`) | flags and warnings: mock flags, bookmarks, low time, time's up |
+  | Blue (`hint`) | hints |
+  | `primary` | what's chosen, ticks, buttons, the selected tab, answered but unmarked in a mock |
+  | `Area.slate` | places in the book: Where in the book, Finding your way, Where you went wrong |
+  | `Area.coral` | topics (and skills) |
+  | `Area.pink` | you: Your stats, your tests (mock tests on Progress, practice papers) |
+
+  `Area.violet` isn't used on learner screens (it matches `primary` in Aura). Groups with none
+  of these meanings, like Settings, sit in a `ShadeBox`, alternating `midShade` and `deepShade`.
+- Progress is always the answer ring (`AnswerRing`), never a bar: `test/core/no_bars_test.dart`
+  enforces it. A number in a ring always means % right, rounded down; "–" means nothing tried.
+  Its figures come from `AnswerLog` (`tally`), or from one session's items (`AnswerTally.ofItems`).
 - Corners are very slightly rounded: never sharp, never round. Use `corners` /
   `cornerRadius` (4 px) from `lib/core/app_theme.dart`, never your own
   `BorderRadius.circular(...)`. Circles (dots, letter badges, radio buttons) stay circles.

@@ -26,6 +26,15 @@ Future<Harness> setUpHarness(WidgetTester tester) async {
   return (await tester.runAsync(Harness.create))!;
 }
 
+/// Opens Make your own and starts the custom mock.
+Future<void> startCustomMock(WidgetTester tester) async {
+  await tapVisible(tester, find.text('Make your own'));
+  await settle(tester);
+  await tester.ensureVisible(find.text('Start custom mock'));
+  await settle(tester);
+  await tester.tap(find.text('Start custom mock'));
+}
+
 void main() {
   testWidgets('an exam-order mock starts in book order', (tester) async {
     usePhoneScreen(tester);
@@ -83,7 +92,7 @@ void main() {
     });
     await tester.pumpWidget(h.app('/mcq/bank/bs7671/mock'));
     await settle(tester);
-    await tapVisible(tester, find.text('Start custom mock'));
+    await startCustomMock(tester);
     await settle(tester);
     expect(find.text('You have a paused mock test. Discard it and start a new one?'), findsOneWidget);
     await tester.tap(find.text('Discard'));
@@ -101,7 +110,7 @@ void main() {
     await tapVisible(tester, find.text('Shuffled'));
     await settle(tester);
     expect(h.settings.shuffleAnswers, isTrue);
-    await tapVisible(tester, find.text('Start custom mock'));
+    await startCustomMock(tester);
     await settle(tester);
     final v = (await tester.runAsync(() => h.sessions.findOpen(SessionMode.mock)))!;
     final bank = h.banks.first;
@@ -147,12 +156,12 @@ void main() {
     await settle(tester);
     await tapVisible(tester, find.text('Next'));
     await settle(tester);
-    expect(find.text('Question 3 of 3'), findsOneWidget);
+    expect(find.text('3 of 3'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Pause'));
     await settle(tester);
     await tapVisible(tester, find.text('Resume'));
     await settle(tester);
-    expect(find.text('Question 3 of 3'), findsOneWidget);
+    expect(find.text('3 of 3'), findsOneWidget);
     expect(find.text(keepUnitsTogether(view.snapshots[2].question)), findsOneWidget);
     expect(find.text(keepUnitsTogether(view.snapshots[0].question)), findsNothing);
   });
@@ -166,7 +175,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(const Key('grid-3')));
     await settle(tester);
-    expect(find.text('Question 3 of 3'), findsOneWidget);
+    expect(find.text('3 of 3'), findsOneWidget);
   });
 
   testWidgets('submit dialog counts unanswered and flagged', (tester) async {
@@ -190,7 +199,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await settle(tester);
     expect(find.text("Time's up"), findsOneWidget);
-    expect(find.text('0 / 2 (0.0%)'), findsOneWidget);
+    expect(find.text('0 right · 0 wrong · 2 not answered'), findsOneWidget);
   });
 
   testWidgets('pass mark inclusive on results', (tester) async {
@@ -204,8 +213,8 @@ void main() {
     await settle(tester);
     await tester.tap(find.descendant(of: find.byType(FDialog), matching: find.text('Submit')));
     await settle(tester);
-    expect(find.text('1 / 2 (50.0%)'), findsOneWidget);
-    expect(find.text('Pass'), findsOneWidget);
+    expect(find.text('1 right · 0 wrong · 1 not answered'), findsOneWidget);
+    expect(find.text('✓ Pass · needed 50%'), findsOneWidget);
   });
 
   testWidgets('mock setup lists templates with shortfall warning', (tester) async {
@@ -214,6 +223,7 @@ void main() {
     await settle(tester);
     expect(find.text('Part 4 mock paper'), findsOneWidget);
     expect(find.textContaining('Only 3 of 25 questions available'), findsOneWidget);
-    expect(find.text('Custom mock'), findsOneWidget);
+    expect(find.text('Make your own'), findsOneWidget);
+    await unmount(tester);
   });
 }

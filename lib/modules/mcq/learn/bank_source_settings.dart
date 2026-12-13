@@ -82,7 +82,7 @@ class _BankSourceSettingsState extends ConsumerState<BankSourceSettings> {
     }
     if (result.status == UpdateStatus.updated) {
       ref.invalidate(bankLoadProvider);
-      ref.invalidate(bankStatsProvider);
+      ref.invalidate(answerLogProvider);
     }
     if (mounted) {
       setState(() {

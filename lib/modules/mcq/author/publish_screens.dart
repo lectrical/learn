@@ -237,7 +237,7 @@ class _PublishingSettingsScreenState extends ConsumerState<PublishingSettingsScr
               child: const Text('Open folder in VS Code'),
             ),
           ]),
-          if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: FProgress()),
+          if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: FCircularProgress()),
           if (_message != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_message!, style: TextStyle(color: c.text))),
         ],
       ),
@@ -320,7 +320,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
               ),
             ),
           AreaBox(area: Area.violet, title: 'Changes', children: [
-            if (changes == null) const FProgress(),
+            if (changes == null) const FCircularProgress(),
             if (changes != null && changes.isEmpty) Text('No changes since the last publish.', style: TextStyle(color: c.mutedText)),
             for (final e in byBank.entries) ...[
               Padding(
@@ -352,7 +352,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
               ),
             ]),
           ]),
-          if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: FProgress()),
+          if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: FCircularProgress()),
           if (_outcome != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),

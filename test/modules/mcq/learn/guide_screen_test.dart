@@ -66,11 +66,11 @@ void main() {
     final h = (await tester.runAsync(() async => Harness.create(banks: [guidedBank(), await fixtureBank()])))!;
     await tester.pumpWidget(h.app('/mcq/bank/placed'));
     await settle(tester);
-    expect(find.text('How the book is laid out'), findsOneWidget);
+    expect(find.bySemanticsLabel('How the book is laid out'), findsOneWidget);
     await unmount(tester);
     await tester.pumpWidget(h.app('/mcq/bank/bs7671'));
     await settle(tester);
-    expect(find.text('How the book is laid out'), findsNothing);
+    expect(find.bySemanticsLabel('How the book is laid out'), findsNothing);
     await unmount(tester);
   });
 }

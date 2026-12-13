@@ -30,6 +30,35 @@ jobs:
         with:
           persist-credentials: false
 
+      # Windows images from 7 December 2026 have no unzip (actions/runner-images#15504), and
+      # flutter-action needs it whenever Flutter isn't cached yet (subosito/flutter-action#408).
+      # This stand-in hands the zip to Windows' own tar.exe, which reads zip files.
+      # Remove it once either issue is fixed.
+      - name: Stand-in for unzip
+        shell: bash
+        run: |
+          if command -v unzip >/dev/null; then exit 0; fi
+          dir="$RUNNER_TEMP/unzip-stand-in"
+          mkdir -p "$dir"
+          cat > "$dir/unzip" <<'EOF'
+          #!/usr/bin/env bash
+          # Takes only what flutter-action passes: unzip -q -o <zip> -d <folder>
+          set -euo pipefail
+          zip="" folder="."
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              -q | -o) shift ;;
+              -d) folder="$2"; shift 2 ;;
+              -*) echo "unzip stand-in: $1 is not supported" >&2; exit 2 ;;
+              *) zip="$1"; shift ;;
+            esac
+          done
+          mkdir -p "$folder"
+          "$(cygpath --sysdir)/tar.exe" -xf "$zip" -C "$folder"
+          EOF
+          chmod +x "$dir/unzip"
+          cygpath -w "$dir" >> "$GITHUB_PATH"
+
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable

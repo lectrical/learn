@@ -2,10 +2,10 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/app_theme.dart';
-import '../../tags/topic_label.dart';
-import 'label_dot.dart';
+import '../../data/answer_log.dart';
+import 'answer_ring.dart';
 
-/// One choice on the Practise screen: circle, name, how many questions, box.
+/// One choice on the Practise tab: ring, name, how many questions, box.
 ///
 /// A row with smaller ones inside it has two parts to tap: the row opens it
 /// and the box ticks all of it. Any other row is ticked by tapping anywhere.
@@ -16,7 +16,7 @@ class TagRow extends StatelessWidget {
     required this.count,
     required this.on,
     required this.onTick,
-    this.label,
+    this.tally,
     this.note,
     this.partlyOn = false,
     this.inside = false,
@@ -38,8 +38,8 @@ class TagRow extends StatelessWidget {
   /// Null when it can't be ticked.
   final VoidCallback? onTick;
 
-  /// How well the learner is doing, or null for no circle.
-  final TopicLabel? label;
+  /// How the questions this row gives have gone, or null for no ring.
+  final AnswerTally? tally;
 
   /// A line under the name, e.g. "1 of 3 chosen".
   final String? note;
@@ -56,13 +56,13 @@ class TagRow extends StatelessWidget {
     final c = context.colours;
     final type = context.theme.typography.body;
     final open = this.open;
-    final words = [title, ?label?.text, count == 1 ? '1 question' : '$count questions', ?note].join(', ');
+    final words = [title, count == 1 ? '1 question' : '$count questions', ?tally?.spoken, ?note].join(', ');
 
     final name = Padding(
       padding: EdgeInsets.fromLTRB(inside ? 40 : 14, 6, 4, 6),
       child: Row(
         children: [
-          if (label != null) ...[LabelDot(label: label!), const SizedBox(width: 12)],
+          if (tally != null) ...[AnswerRing(tally: tally!), const SizedBox(width: 12)],
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,

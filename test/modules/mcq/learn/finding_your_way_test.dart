@@ -28,10 +28,16 @@ Future<Harness> openProgress(WidgetTester tester, {bool picks = true}) async {
   return h;
 }
 
+/// Finding your way is folded until tapped.
+Future<void> openFindingYourWay(WidgetTester tester) async {
+  await tapVisible(tester, find.text('Finding your way'));
+  await settle(tester);
+}
+
 void main() {
   testWidgets('shows overlaps weakest first', (tester) async {
     await openProgress(tester);
-    expect(find.text('Finding your way'), findsOneWidget);
+    await openFindingYourWay(tester);
     const overlap = 'Section 433 or Section 533 · right 0 of 1';
     const weak = 'Chapter 43 · right 0 of 1';
     const strong = 'Chapter 41 · right 1 of 1';
@@ -52,6 +58,7 @@ void main() {
 
   testWidgets('tapping an overlap starts practice on it', (tester) async {
     final h = await openProgress(tester);
+    await openFindingYourWay(tester);
     await tapVisible(tester, find.text('Section 433 or Section 533 · right 0 of 1'));
     await settle(tester);
     final v = (await tester.runAsync(() => h.sessions.findOpen(SessionMode.practice)))!;
