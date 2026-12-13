@@ -4,9 +4,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Progress is always shown as the answer ring (`AnswerRing`), or a spinner
 /// while something loads, never as a bar.
-final _bar = RegExp(r'\b(ProgressBar|FProgress|LinearProgressIndicator)\(');
+final _bar = RegExp(r'\b(ProgressBar|FProgress|FDeterminateProgress|LinearProgressIndicator)\(');
 
 void main() {
+  test('the check knows every bar widget', () {
+    for (final bar in ['ProgressBar(', 'FProgress(', 'FDeterminateProgress(', 'LinearProgressIndicator(']) {
+      expect(_bar.hasMatch(bar), isTrue, reason: bar);
+    }
+    expect(_bar.hasMatch('FCircularProgress('), isFalse);
+  });
+
   test('there are no progress bars', () {
     final problems = <String>[];
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {

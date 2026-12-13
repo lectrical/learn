@@ -20,6 +20,8 @@ class AnswerRing extends StatelessWidget {
 
   /// 34 on rows, 56 on cards, 96 on results, 26 in a page header.
   final double size;
+
+  /// The % right in the middle. Never shown when not [marked].
   final bool showNumber;
   final bool marked;
 
@@ -48,7 +50,7 @@ class AnswerRing extends StatelessWidget {
             wrong: c.wrong,
             answered: c.primary,
           ),
-          child: showNumber
+          child: showNumber && marked
               ? Center(
                   child: Padding(
                     padding: EdgeInsets.all(size * 0.16),

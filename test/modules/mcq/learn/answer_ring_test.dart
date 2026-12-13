@@ -23,6 +23,13 @@ void main() {
     expect(tester.getSize(find.byType(AnswerRing)), const Size(34, 34));
   });
 
+  testWidgets('an unmarked ring never shows % right, even when asked for a number', (tester) async {
+    await show(tester, const AnswerRing(tally: AnswerTally(right: 1, wrong: 1, notTried: 2), marked: false));
+    expect(find.text('50'), findsNothing);
+    expect(find.byType(Text), findsNothing);
+    expect(find.bySemanticsLabel('2 of 4 answered'), findsOneWidget);
+  });
+
   testWidgets('shows – before anything is tried', (tester) async {
     await show(tester, const AnswerRing(tally: AnswerTally(right: 0, wrong: 0, notTried: 40)));
     expect(find.text('–'), findsOneWidget);
