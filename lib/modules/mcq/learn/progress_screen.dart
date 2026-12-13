@@ -26,10 +26,6 @@ import 'practise_tab.dart';
 import 'widgets/answer_ring.dart';
 import 'widgets/place_box.dart';
 
-final _finishedProvider = StreamProvider.autoDispose<List<Session>>(
-  (ref) => ref.watch(sessionRepositoryProvider).watchFinished(),
-);
-
 /// Progress for one bank: its ring, the book's Parts and chapters to practise,
 /// mock scores over time, and how well the learner finds their way in the book.
 class ProgressScreen extends ConsumerStatefulWidget {
@@ -66,7 +62,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
     final log = ref.watch(answerLogProvider(bank.meta.id)).value;
     // Newest first. History lists every bank's mock tests.
     final mocks = [
-      for (final s in ref.watch(_finishedProvider).value ?? const <Session>[])
+      for (final s in ref.watch(finishedSessionsProvider).value ?? const <Session>[])
         if (s.mode == SessionMode.mock.name) s,
     ];
 

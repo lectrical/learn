@@ -14,6 +14,7 @@ import '../helpers/app_harness.dart';
 import '../helpers/fixture_bank.dart';
 import '../modules/mcq/learn/finding_your_way_test.dart' show drilled;
 import '../modules/mcq/learn/mock_flow_test.dart' show startMock;
+import '../modules/mcq/learn/mock_tab_test.dart' show satPaper;
 import '../modules/mcq/learn/practice_flow_test.dart' show startPractice;
 import '../modules/mcq/learn/place_steps_test.dart' show startDrill;
 import '../modules/mcq/learn/practise_tab_test.dart' show answered, practiceBank, tapText;
@@ -232,6 +233,26 @@ void main() {
         semantics.dispose();
       });
     }
+    testWidgets('mock tab: a paper sat before, and make your own, is accessible in ${palette.name} ${palette.brightness.name}', (
+      tester,
+    ) async {
+      usePhoneScreen(tester);
+      final semantics = tester.ensureSemantics();
+      final h = (await tester.runAsync(Harness.create))!;
+      await tester.runAsync(() async {
+        await setTheme(h, palette);
+        await satPaper(h, right: 3);
+      });
+      await tester.pumpWidget(h.app('/mcq/bank/bs7671/mock'));
+      await settle(tester);
+      expect(find.textContaining('Last time'), findsOneWidget);
+      await check(tester);
+      await tapVisible(tester, find.text('Make your own'));
+      await settle(tester);
+      await check(tester);
+      await unmount(tester);
+      semantics.dispose();
+    });
     for (final (name, route) in screens) {
       testWidgets('$name is accessible in ${palette.name} ${palette.brightness.name}', (tester) async {
         usePhoneScreen(tester);

@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 
 import '../data/answer_log.dart';
 import '../data/bank_store.dart';
+import '../data/progress_db.dart';
 import '../data/session_repository.dart';
 import '../tags/tag.dart';
 
@@ -44,6 +45,11 @@ final answerLogProvider = FutureProvider.autoDispose.family<AnswerLog, String>((
   final bank = await ref.watch(bankByIdProvider(bankId).future);
   return bank == null ? AnswerLog(const []) : ref.watch(answerLogRepositoryProvider).forBank(bank);
 });
+
+/// Every finished session, newest first.
+final finishedSessionsProvider = StreamProvider.autoDispose<List<Session>>(
+  (ref) => ref.watch(sessionRepositoryProvider).watchFinished(),
+);
 
 final openSessionProvider = FutureProvider.autoDispose.family<SessionView?, SessionMode>(
   (ref, mode) => ref.watch(sessionRepositoryProvider).findOpen(mode),

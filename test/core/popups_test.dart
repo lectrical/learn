@@ -158,6 +158,43 @@ void main() {
     });
   });
 
+  group('make your own mock', () {
+    Future<void> openSheet(WidgetTester tester) async {
+      usePhoneScreen(tester);
+      final h = (await tester.runAsync(Harness.create))!;
+      await tester.pumpWidget(h.app('/mcq/bank/bs7671/mock'));
+      await settle(tester);
+      await tapVisible(tester, find.text('Make your own'));
+      await settle(tester);
+      expect(find.text('Start custom mock'), findsOneWidget);
+    }
+
+    testWidgets('closes when swiped down', (tester) async {
+      await openSheet(tester);
+      await tester.drag(find.text('Your own mock'), const Offset(0, 600));
+      await settle(tester);
+      expect(find.text('Start custom mock'), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('closes when you tap outside it', (tester) async {
+      await openSheet(tester);
+      await tester.tapAt(const Offset(195, 60));
+      await settle(tester);
+      expect(find.text('Start custom mock'), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets("closes with the phone's back gesture", (tester) async {
+      await openSheet(tester);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(find.text('Start custom mock'), findsNothing);
+      expect(find.text('Make your own'), findsOneWidget);
+      await unmount(tester);
+    });
+  });
+
   for (final (name, offset) in [('down', Offset(0, 300)), ('left', Offset(-300, 0)), ('right', Offset(300, 0))]) {
     testWidgets('a toast can be swiped away $name', (tester) async {
       await showLaunchToast(tester);
