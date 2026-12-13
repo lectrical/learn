@@ -5,10 +5,9 @@ import 'package:path/path.dart' as p;
 
 import '../data/answer_log.dart';
 import '../data/bank_store.dart';
+import '../data/progress_db.dart';
 import '../data/session_repository.dart';
-import '../data/stats_repository.dart';
 import '../tags/tag.dart';
-import '../tags/topic_label.dart';
 
 /// The folder that bank folders (and so their images) live in.
 final imageRootProvider = FutureProvider<String>((ref) => ref.watch(bankStoreProvider).sourceRoot());
@@ -30,13 +29,6 @@ class PracticeData {
 
   /// Every topic, skill, difficulty and stats tag, in display order.
   final List<Tag> tags;
-
-  /// How well the learner is doing on each topic (big and small) and skill.
-  late final Map<Tag, TopicLabel> labels = {
-    for (final t in tags)
-      if (t.group == TagGroup.topics || t.group == TagGroup.skills)
-        for (final row in [t, ...t.children]) row: scoreOf(row.questionIds, log).label,
-  };
 }
 
 /// Null if the bank is missing.
@@ -54,14 +46,14 @@ final answerLogProvider = FutureProvider.autoDispose.family<AnswerLog, String>((
   return bank == null ? AnswerLog(const []) : ref.watch(answerLogRepositoryProvider).forBank(bank);
 });
 
+/// Every finished session, newest first.
+final finishedSessionsProvider = StreamProvider.autoDispose<List<Session>>(
+  (ref) => ref.watch(sessionRepositoryProvider).watchFinished(),
+);
+
 final openSessionProvider = FutureProvider.autoDispose.family<SessionView?, SessionMode>(
   (ref, mode) => ref.watch(sessionRepositoryProvider).findOpen(mode),
 );
-
-final bankStatsProvider = FutureProvider.autoDispose.family<BankStats?, String>((ref, bankId) async {
-  final bank = await ref.watch(bankByIdProvider(bankId).future);
-  return bank == null ? null : ref.watch(statsRepositoryProvider).forBank(bank);
-});
 
 /// A bank's accent colour from its `#RRGGBB` value.
 Color bankColour(String hex) {

@@ -6,15 +6,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/layout.dart';
 import '../../../core/app_theme.dart';
+import '../../../core/palette.dart';
+import '../../../core/widgets/area_box.dart';
 import '../../../core/widgets/app_page.dart';
+import '../data/answer_log.dart';
 import '../data/session_repository.dart';
 import '../engine/scoring.dart';
+import '../engine/place_choices.dart';
 import '../engine/selection.dart';
+import '../engine/wrong_places.dart';
 import 'mcq_providers.dart';
 import 'start_session.dart';
 import 'widgets/answer_card.dart';
+import 'widgets/answer_ring.dart';
 import 'widgets/panels.dart';
-import 'widgets/question_feedback.dart';
+import 'widgets/place_box.dart';
 import 'widgets/question_image.dart';
 
 final _sessionViewProvider = FutureProvider.autoDispose.family<SessionView, String>(
@@ -27,7 +33,7 @@ List<ScoreItem> _itemsOf(SessionView v) => [
 
 Score _scoreOf(SessionView v) => score(_itemsOf(v), passMarkPercent: v.session.passMarkPercent);
 
-/// The score and breakdown after a session.
+/// How a session went: one ring, the places it went wrong, and what to do next.
 class ResultsScreen extends ConsumerWidget {
   const ResultsScreen({super.key, required this.sessionId, this.timeUp = false});
 
@@ -36,17 +42,19 @@ class ResultsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final viewAsync = ref.watch(_sessionViewProvider(sessionId));
-    final view = viewAsync.value;
+    final view = ref.watch(_sessionViewProvider(sessionId)).value;
     if (view == null) return const LoadingPage();
     final bank = ref.watch(bankByIdProvider(view.session.bankId)).value;
-    final s = _scoreOf(view);
     final c = context.colours;
     final type = context.theme.typography.body;
-    final passed = s.passed;
+    final tally = AnswerTally.ofItems(view.items);
+    final passed = _scoreOf(view).passed;
+    final places = wrongPlaces(view.items, view.snapshots);
+    // The wrong (or unanswered) ones the bank still has, to practise again.
     final wrongIds = [
       for (var i = 0; i < view.items.length; i++)
-        if (view.items[i].isCorrect != true) view.snapshots[i].questionId,
+        if (view.items[i].isCorrect != true && bank?.questionById(view.snapshots[i].questionId) != null)
+          view.snapshots[i].questionId,
     ];
 
     return AppPage(
@@ -55,12 +63,12 @@ class ResultsScreen extends ConsumerWidget {
       body: ListView(
         padding: pagePadding(context),
         children: [
-          if (timeUp)
+          if (timeUp) ...[
             StatusBox(
-              status: c.wrong,
+              status: c.flag,
               child: Row(
                 children: [
-                  Icon(FLucideIcons.timerOff, color: c.wrong),
+                  Icon(FLucideIcons.timerOff, color: c.flag),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -74,89 +82,53 @@ class ResultsScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 8),
+          ],
           const SizedBox(height: 8),
+          Center(child: AnswerRing(tally: tally, size: 96)),
+          const SizedBox(height: 12),
           Center(
             child: Text(
-              '${s.correct} / ${s.total} (${s.percent.toStringAsFixed(1)}%)',
-              style: type.xl3.copyWith(fontWeight: FontWeight.w600, color: c.text),
+              tally.words(notTried: 'not answered'),
+              textAlign: TextAlign.center,
+              style: type.md.copyWith(color: c.text),
             ),
           ),
-          const SizedBox(height: 8),
-          if (passed != null)
+          if (passed != null) ...[
+            const SizedBox(height: 12),
             Center(
               child: StatusBox(
                 status: passed ? c.correct : c.wrong,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      passed ? FLucideIcons.circleCheck : FLucideIcons.circleX,
-                      size: 18,
-                      color: passed ? c.correct : c.wrong,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(passed ? 'Pass' : 'Fail', style: type.md.copyWith(fontWeight: FontWeight.w600)),
-                  ],
+                child: Text(
+                  '${passed ? '✓ Pass' : '✕ Fail'} · needed ${view.session.passMarkPercent}%',
+                  style: type.md.copyWith(fontWeight: FontWeight.w600, color: c.text),
                 ),
               ),
             ),
-          if (passed != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Center(
-                child: Text('Pass mark ${view.session.passMarkPercent}%', style: type.sm.copyWith(color: c.mutedText)),
-              ),
-            ),
-          const SizedBox(height: 12),
-          Center(
-            child: DefaultTextStyle.merge(
-              style: type.sm.copyWith(color: c.text),
-              child: Wrap(
-                spacing: 16,
-                children: [
-                  Text('Time taken: ${formatDuration(view.clock.elapsed(view.session.finishedAt ?? DateTime.now()))}'),
-                  if (view.mode == SessionMode.practice) Text('Hints used: ${s.hintsUsed}'),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          QuestionFeedback(
-            groups: questionFeedback(_itemsOf(view)),
-            titleOf: (id) => bank?.sectionById(id ?? '')?.title ?? (id == null ? 'Other' : '(deleted section)'),
-            onTap: (n) => context.push('/mcq/session/$sessionId/review?q=${n - 1}'),
-          ),
+          ],
           const SizedBox(height: 24),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.center,
-            children: [
-              FButton(
-                variant: .outline,
-                mainAxisSize: MainAxisSize.min,
-                onPress: () => context.push('/mcq/session/$sessionId/review'),
-                prefix: const Icon(FLucideIcons.list),
-                child: const ButtonLabel('Review all'),
-              ),
-              FButton(
-                variant: .outline,
-                mainAxisSize: MainAxisSize.min,
-                onPress: wrongIds.isEmpty ? null : () => context.push('/mcq/session/$sessionId/review?wrong=1'),
-                prefix: const Icon(FLucideIcons.x),
-                child: const ButtonLabel('Review wrong'),
-              ),
-              FButton(
-                mainAxisSize: MainAxisSize.min,
-                onPress: wrongIds.isEmpty || bank == null
-                    ? null
-                    : () => _practiseMistakes(context, ref, bank, wrongIds),
-                prefix: const Icon(FLucideIcons.rotateCcw),
-                child: const ButtonLabel('Practise my mistakes'),
-              ),
-            ],
+          if (places.isNotEmpty)
+            _WrongPlaces(
+              places: places,
+              bank: bank,
+              onOpen: (index) => context.push('/mcq/session/$sessionId/review?q=$index'),
+            ),
+          const SizedBox(height: 8),
+          FButton(
+            variant: .outline,
+            onPress: () => context.push('/mcq/session/$sessionId/review'),
+            prefix: const Icon(FLucideIcons.list),
+            child: const ButtonLabel('Review answers'),
           ),
+          if (wrongIds.isNotEmpty && bank != null) ...[
+            const SizedBox(height: 8),
+            FButton(
+              onPress: () => _practiseMistakes(context, ref, bank, wrongIds),
+              prefix: const Icon(FLucideIcons.rotateCcw),
+              child: ButtonLabel('Practise the ${wrongIds.length}'),
+            ),
+          ],
         ],
       ),
     );
@@ -175,6 +147,79 @@ class ResultsScreen extends ConsumerWidget {
       bankId: bank.meta.id,
       title: 'My mistakes — ${bank.meta.title}',
       picked: picked,
+    );
+  }
+}
+
+/// Where a session went wrong, worst first: three places, then the rest when
+/// asked (all of them when only one more would be left).
+class _WrongPlaces extends StatefulWidget {
+  const _WrongPlaces({required this.places, required this.bank, required this.onOpen});
+
+  final List<WrongPlace> places;
+
+  /// Null when the bank has gone: places then show without their titles.
+  final Bank? bank;
+
+  /// Opens the review at a position in the session.
+  final void Function(int index) onOpen;
+
+  @override
+  State<_WrongPlaces> createState() => _WrongPlacesState();
+}
+
+class _WrongPlacesState extends State<_WrongPlaces> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final places = widget.places;
+    final shown = _all || places.length <= 4 ? places : places.take(3).toList();
+    final more = places.length - shown.length;
+    return AreaBox(
+      area: Area.slate,
+      title: 'Where you went wrong',
+      children: [
+        RowCard(
+          rows: [
+            for (final p in shown) _row(context, p),
+            if (more > 0) LinkRow(label: '$more more places ›', onTap: () => setState(() => _all = true)),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context, WrongPlace p) {
+    final c = context.colours;
+    final type = context.theme.typography.body;
+    final id = p.placeId;
+    final bank = widget.bank;
+    final label = id == null ? 'Elsewhere' : (bank == null ? placeName(id) : placeLabel(bank, id));
+    return FTappable(
+      behavior: HitTestBehavior.opaque,
+      onPress: () => widget.onOpen(p.firstWrong),
+      semanticsLabel: [label, '${p.wrong} wrong', p.tally.spoken].join(', '),
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              AnswerRing(tally: p.tally),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(label, style: type.md.copyWith(fontWeight: FontWeight.w600, color: c.text)),
+              ),
+              const SizedBox(width: 8),
+              Text('${p.wrong} wrong', style: type.sm.copyWith(color: c.mutedText)),
+              const SizedBox(width: 6),
+              Icon(FLucideIcons.chevronRight, size: 18, color: c.mutedText),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -256,9 +301,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     }
     final n = indexes.length;
     final isLast = _page == n - 1;
+    final taken = formatDuration(view.clock.elapsed(view.session.finishedAt ?? DateTime.now()));
+    final hints = view.mode == SessionMode.practice ? ' · Hints used: ${_scoreOf(view).hintsUsed}' : '';
 
     return AppPage(
-      title: widget.wrongOnly ? 'Wrong answer ${_page + 1} of $n' : 'Question ${_page + 1} of $n',
+      title: widget.wrongOnly ? 'Wrong answer ${_page + 1} of $n' : '${_page + 1} of $n',
+      titleLeading: AnswerRing(tally: AnswerTally.ofItems(view.items), size: 26, showNumber: false),
       actions: [
         FHeaderAction(
           icon: const Icon(FLucideIcons.layoutGrid),
@@ -268,7 +316,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       ],
       body: Column(
         children: [
-          ProgressBar(value: (_page + 1) / n, colour: c.primary, height: 4),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Text(
+              'Time taken: $taken$hints',
+              textAlign: TextAlign.center,
+              style: context.theme.typography.body.sm.copyWith(color: c.mutedText),
+            ),
+          ),
           Expanded(
             child: PageView.builder(
               controller: _pages,

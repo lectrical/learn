@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:bank_format/bank_format.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -262,78 +260,6 @@ class _FurtherLearningState extends ConsumerState<FurtherLearning> {
       ),
     );
   }
-}
-
-/// A ring showing a fraction (0–1) with its percentage in the middle.
-class ProgressRing extends StatelessWidget {
-  const ProgressRing({super.key, required this.value, required this.colour, this.size = 52});
-
-  final double value;
-  final Color colour;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          SizedBox.expand(child: CustomPaint(painter: _RingPainter(value.clamp(0, 1).toDouble(), colour))),
-          Text('${(value * 100).round()}%',
-              style: context.theme.typography.body.xs.copyWith(fontWeight: FontWeight.w600, color: context.colours.text)),
-        ],
-      ),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  _RingPainter(this.value, this.colour);
-
-  final double value;
-  final Color colour;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const stroke = 5.0;
-    final rect = Offset.zero & size;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round;
-    final arc = rect.deflate(stroke / 2);
-    canvas.drawArc(arc, 0, math.pi * 2, false, paint..color = colour.withValues(alpha: 0.2));
-    if (value > 0) canvas.drawArc(arc, -math.pi / 2, math.pi * 2 * value, false, paint..color = colour);
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) => old.value != value || old.colour != colour;
-}
-
-/// A thin bar showing a fraction (0–1).
-class ProgressBar extends StatelessWidget {
-  const ProgressBar({super.key, required this.value, required this.colour, this.height = 6});
-
-  final double value;
-  final Color colour;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: corners,
-        child: Container(
-          height: height,
-          color: colour.withValues(alpha: 0.2),
-          alignment: Alignment.centerLeft,
-          child: FractionallySizedBox(
-            widthFactor: value.clamp(0, 1).toDouble(),
-            heightFactor: 1,
-            child: ColoredBox(color: colour),
-          ),
-        ),
-      );
 }
 
 /// Markdown styles taken from our theme. The Markdown package can't read the

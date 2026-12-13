@@ -6,21 +6,66 @@ import 'package:lectrical_learn/modules/mcq/tags/tag.dart';
 
 import '../../../helpers/fixture_bank.dart';
 
-void main() {
-  final bank = placedBank();
-  final tags = const BookTags().tags(bank, AnswerLog(const []), const {});
+List<Tag> tagsOf(Bank bank) => const BookTags().tags(bank, AnswerLog(const []), const {});
 
-  test('chapters with questions become tags with their sections', () {
-    expect(tags.every((t) => t.group == TagGroup.book), isTrue);
-    expect(tags.map((t) => t.id), ['book-41', 'book-43', 'book-46', 'book-52', 'book-53']);
-    final c43 = tags.firstWhere((t) => t.id == 'book-43');
+Iterable<Tag> everyTag(List<Tag> tags) => tags.expand((t) => [t, ...everyTag(t.children)]);
+
+Tag byId(List<Tag> tags, String id) => everyTag(tags).firstWhere((t) => t.id == id);
+
+void main() {
+  final tags = tagsOf(placedBank());
+
+  test('Parts hold their chapters, and chapters their sections', () {
+    expect(everyTag(tags).every((t) => t.group == TagGroup.book), isTrue);
+    expect(tags.map((t) => t.id), ['book-4', 'book-5']);
+    final p4 = tags.first;
+    expect(p4.title, 'Part 4 · Protection for safety');
+    expect(p4.questionIds, {'q-50000000', 'q-50000001', 'q-50000002'});
+    expect(p4.children.map((t) => t.id), ['book-41', 'book-43', 'book-46']);
+    final c43 = p4.children[1];
     expect(c43.title, 'Chapter 43 · Protection against overcurrent');
     expect(c43.questionIds, {'q-50000001'});
     expect(c43.children.map((t) => (t.id, t.title)), [('book-433', 'Section 433 · Overload')]);
-    final c53 = tags.firstWhere((t) => t.id == 'book-53');
+    final c53 = byId(tags, 'book-53');
     expect(c53.children.map((t) => t.id), ['book-533', 'book-537']);
     expect(c53.questionIds, {'q-50000004', 'q-50000005'});
   });
+
+  group('places at different levels', () {
+    final levels = tagsOf(placedLevelsBank());
+
+    test('a question placed at a chapter with no section is in the chapter and its Part', () {
+      expect(byId(levels, 'book-4').questionIds, contains('q-5000000a'));
+      final c42 = byId(levels, 'book-42');
+      expect(c42.questionIds, {'q-5000000a'});
+      expect(c42.children, isEmpty);
+    });
+
+    test('Part 7 sections sit straight under the Part', () {
+      final p7 = byId(levels, 'book-7');
+      expect(p7.children.map((t) => t.id), ['book-701']);
+      expect(p7.children.single.children, isEmpty);
+      expect(p7.questionIds, {'q-5000000b'});
+    });
+
+    test('a question placed only at a Part is in that Part', () {
+      final p8 = byId(levels, 'book-8');
+      expect(p8.questionIds, {'q-5000000c'});
+      expect(p8.children, isEmpty);
+    });
+
+    test('Parts come in number order', () {
+      expect(levels.map((t) => t.id), ['book-4', 'book-5', 'book-7', 'book-8']);
+    });
+  });
+
+  test('tagPath gives the Part, chapter and section', () {
+    expect(tagPath(tags, 'book-433').map((t) => t.id), ['book-4', 'book-43', 'book-433']);
+    expect(tagPath(tags, 'book-5').map((t) => t.id), ['book-5']);
+    expect(tagPath(tags, 'book-99'), isEmpty);
+  });
+
+  test('placeIdOf strips the tag prefix', () => expect(placeIdOf(byId(tags, 'book-433')), '433'));
 
   test('questions with no place are in no book tag', () {
     final b = placedBank();
@@ -33,7 +78,6 @@ void main() {
       book: b.book,
       questionsBySection: {'all': [...b.allQuestions, unplaced]},
     );
-    final all = const BookTags().tags(more, AnswerLog(const []), const {});
-    expect(all.expand((t) => [t, ...t.children]).any((t) => t.questionIds.contains('q-5000009f')), isFalse);
+    expect(everyTag(tagsOf(more)).any((t) => t.questionIds.contains('q-5000009f')), isFalse);
   });
 }

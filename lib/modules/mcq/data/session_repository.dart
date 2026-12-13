@@ -217,12 +217,6 @@ class SessionRepository {
 
   Future<bool> hasAnswers(String sessionId) async => (await load(sessionId)).items.any((i) => i.chosenIndex != null);
 
-  /// How many of a session's questions were right, out of how many.
-  Future<({int right, int total})> tally(String sessionId) async {
-    final items = (await load(sessionId)).items;
-    return (right: items.where((i) => i.isCorrect == true).length, total: items.length);
-  }
-
   /// The open (active or paused) session for [mode], if any.
   Future<SessionView?> findOpen(SessionMode mode) async {
     final s = await _openSession(mode);

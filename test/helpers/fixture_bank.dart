@@ -81,3 +81,33 @@ Bank placedBank() {
     ],
   );
 }
+
+/// [placedBank] plus questions placed only at Chapter 42 (no section), at
+/// Section 701 in Part 7 (no chapters there), and only at Part 8.
+Bank placedLevelsBank() {
+  final b = placedBank();
+  Question q(String id, {String? reference, String? place}) => Question(
+    id: id,
+    sectionId: 'all',
+    question: 'Question $id',
+    answers: const [Answer(text: 'right', correct: true), Answer(text: 'wrong')],
+    reference: reference,
+    find: place == null ? null : FindNote(place: place),
+  );
+  return Bank(
+    meta: b.meta,
+    sections: b.sections,
+    questionsBySection: {
+      'all': [
+        ...b.allQuestions,
+        q('q-5000000a', reference: 'BS 7671 Chapter 42'),
+        q('q-5000000b', reference: 'BS 7671 Reg 701.410.3'),
+        q('q-5000000c', place: '8'),
+      ],
+    },
+    tests: const [],
+    folder: b.folder,
+    book: b.book,
+    guide: b.guide,
+  );
+}

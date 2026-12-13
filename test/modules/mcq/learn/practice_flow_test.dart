@@ -77,7 +77,7 @@ void main() {
     await settle(tester);
     await tapVisible(tester, find.widgetWithText(FButton, 'Finish'));
     await settle(tester);
-    expect(find.text('1 / 1 (100.0%)'), findsOneWidget);
+    expect(find.text('1 right · 0 wrong'), findsOneWidget);
   });
 
   testWidgets('a bookmarked question shows a different icon, not just a colour', (tester) async {

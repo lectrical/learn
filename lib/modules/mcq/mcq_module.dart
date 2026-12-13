@@ -13,13 +13,11 @@ import 'author/bank_settings_screen.dart';
 import 'author/coverage_screen.dart';
 import 'author/publish_screens.dart';
 import 'author/tests_editor.dart';
-import 'learn/bank_screen.dart';
+import 'learn/bank_page.dart';
 import 'learn/guide_screen.dart';
 import 'learn/history_screen.dart';
 import 'learn/mcq_home_screen.dart';
 import 'learn/mcq_settings_screen.dart';
-import 'learn/mock_setup_screen.dart';
-import 'learn/practice_setup_screen.dart';
 import 'learn/progress_screen.dart';
 import 'learn/results_screen.dart';
 import 'learn/session_screen.dart';
@@ -48,13 +46,16 @@ class McqModule extends LearningModule {
   List<RouteBase> get routes => [
         GoRoute(path: '/mcq', builder: (context, state) => const McqHomeScreen()),
         GoRoute(path: '/mcq/progress', builder: (context, state) => const ProgressScreen()),
-        GoRoute(path: '/mcq/history', builder: (context, state) => const MockHistoryScreen()),
+        GoRoute(
+          path: '/mcq/history',
+          builder: (context, state) => MockHistoryScreen(bankId: state.uri.queryParameters['bank']),
+        ),
         GoRoute(path: '/mcq/settings', builder: (context, state) => const McqSettingsScreen()),
         GoRoute(path: '/mcq/settings/theme-credits', builder: (context, state) => const ThemeCreditsScreen()),
         GoRoute(path: '/mcq/reports', builder: (context, state) => const ReportsScreen()),
         GoRoute(
           path: '/mcq/bank/:bankId',
-          builder: (context, state) => BankScreen(bankId: state.pathParameters['bankId']!),
+          builder: (context, state) => BankPage(bankId: state.pathParameters['bankId']!),
         ),
         GoRoute(
           path: '/mcq/bank/:bankId/guide',
@@ -62,15 +63,15 @@ class McqModule extends LearningModule {
         ),
         GoRoute(
           path: '/mcq/bank/:bankId/practice',
-          builder: (context, state) => PracticeSetupScreen(
+          builder: (context, state) => BankPage(
             bankId: state.pathParameters['bankId']!,
-            sectionIds: state.uri.queryParameters['sections']?.split(','),
+            place: state.uri.queryParameters['place'],
             filter: state.uri.queryParameters['filter'],
           ),
         ),
         GoRoute(
           path: '/mcq/bank/:bankId/mock',
-          builder: (context, state) => MockSetupScreen(bankId: state.pathParameters['bankId']!),
+          builder: (context, state) => BankPage(bankId: state.pathParameters['bankId']!, tab: BankTab.mock),
         ),
         GoRoute(
           path: '/mcq/session/:id',

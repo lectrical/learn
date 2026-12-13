@@ -13,6 +13,7 @@ import '../../../core/clock.dart';
 import '../../../core/error_log.dart';
 import '../../../core/layout.dart';
 import '../../../core/settings.dart';
+import '../../../core/widgets/area_box.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../data/bank_store.dart';
@@ -43,70 +44,95 @@ class McqSettingsScreen extends ConsumerWidget {
         builder: (context, _) => ListView(
           padding: pagePadding(context, maxWidth: formWidth),
           children: [
-            const SectionHeading('Look and feel', first: true),
-            const ThemePicker(),
-            const SizedBox(height: 16),
-            TapRow(
-              child: FSwitch(
-                label: const Text('Vibrate on answer'),
-                semanticsLabel: 'Vibrate on answer',
-                value: settings.haptics,
-                onChange: settings.setHaptics,
-              ),
-            ),
-            const SectionHeading('Banks shown'),
-            FTileGroup(
-              description: const Text('Hidden banks stay downloaded but are left off the home screen.'),
+            ShadeBox(
+              title: 'Look and feel',
               children: [
-                for (final b in banks)
-                  FTile(
-                    prefix: ColourDot(colour: bankColour(b.meta.colour)),
-                    title: Text(b.meta.title),
-                    suffix: settings.hiddenBankIds.contains(b.meta.id) ? const Text('Hidden') : const Icon(FLucideIcons.check),
-                    selected: !settings.hiddenBankIds.contains(b.meta.id),
-                    semanticsLabel: b.meta.title,
-                    onPress: () {
-                      final hidden = {...settings.hiddenBankIds};
-                      hidden.contains(b.meta.id) ? hidden.remove(b.meta.id) : hidden.add(b.meta.id);
-                      settings.setHiddenBankIds(hidden);
-                    },
+                const ThemePicker(),
+                const SizedBox(height: 16),
+                TapRow(
+                  child: FSwitch(
+                    label: const Text('Vibrate on answer'),
+                    semanticsLabel: 'Vibrate on answer',
+                    value: settings.haptics,
+                    onChange: settings.setHaptics,
                   ),
+                ),
               ],
             ),
-            const BankSourceSettings(),
-            const SectionHeading('Progress backup'),
-            FTileGroup(
+            ShadeBox(
+              title: 'Banks shown',
+              deep: true,
               children: [
-                FTile(
-                  prefix: const Icon(FLucideIcons.upload),
-                  title: const Text('Export progress'),
-                  subtitle: const Text('Save your scores and history to a file'),
-                  onPress: () => _export(context, ref),
+                FTileGroup(
+                  description: const Text('Hidden banks stay downloaded but are left off the home screen.'),
+                  children: [
+                    for (final b in banks)
+                      FTile(
+                        prefix: ColourDot(colour: bankColour(b.meta.colour)),
+                        title: Text(b.meta.title),
+                        suffix: settings.hiddenBankIds.contains(b.meta.id)
+                            ? const Text('Hidden')
+                            : const Icon(FLucideIcons.check),
+                        selected: !settings.hiddenBankIds.contains(b.meta.id),
+                        semanticsLabel: b.meta.title,
+                        onPress: () {
+                          final hidden = {...settings.hiddenBankIds};
+                          hidden.contains(b.meta.id) ? hidden.remove(b.meta.id) : hidden.add(b.meta.id);
+                          settings.setHiddenBankIds(hidden);
+                        },
+                      ),
+                  ],
                 ),
-                FTile(
-                  prefix: const Icon(FLucideIcons.download),
-                  title: const Text('Import progress'),
-                  subtitle: const Text('Replace this device’s scores and history from a file'),
-                  onPress: () => _import(context, ref),
+                const BankSourceSettings(),
+              ],
+            ),
+            ShadeBox(
+              title: 'Progress backup',
+              children: [
+                FTileGroup(
+                  children: [
+                    FTile(
+                      prefix: const Icon(FLucideIcons.upload),
+                      title: const Text('Export progress'),
+                      subtitle: const Text('Save your scores and history to a file'),
+                      onPress: () => _export(context, ref),
+                    ),
+                    FTile(
+                      prefix: const Icon(FLucideIcons.download),
+                      title: const Text('Import progress'),
+                      subtitle: const Text('Replace this device’s scores and history from a file'),
+                      onPress: () => _import(context, ref),
+                    ),
+                  ],
                 ),
-                FTile(
-                  prefix: const Icon(FLucideIcons.messageSquareWarning),
-                  title: const Text('Reported problems'),
-                  suffix: const Icon(FLucideIcons.chevronRight),
-                  onPress: () => context.push('/mcq/reports'),
-                ),
-                FTile(
-                  prefix: const Icon(FLucideIcons.bug),
-                  title: const Text('Error log'),
-                  subtitle: const Text('Errors recorded on this device'),
-                  suffix: ListenableBuilder(
-                    listenable: ref.watch(errorLogProvider),
-                    builder: (context, _) {
-                      final n = ref.read(errorLogProvider).newCount;
-                      return n > 0 ? Text('$n new') : const Icon(FLucideIcons.chevronRight);
-                    },
-                  ),
-                  onPress: () => context.push('/error-log'),
+              ],
+            ),
+            ShadeBox(
+              title: 'Problems',
+              deep: true,
+              children: [
+                FTileGroup(
+                  children: [
+                    FTile(
+                      prefix: const Icon(FLucideIcons.messageSquareWarning),
+                      title: const Text('Reported problems'),
+                      suffix: const Icon(FLucideIcons.chevronRight),
+                      onPress: () => context.push('/mcq/reports'),
+                    ),
+                    FTile(
+                      prefix: const Icon(FLucideIcons.bug),
+                      title: const Text('Error log'),
+                      subtitle: const Text('Errors recorded on this device'),
+                      suffix: ListenableBuilder(
+                        listenable: ref.watch(errorLogProvider),
+                        builder: (context, _) {
+                          final n = ref.read(errorLogProvider).newCount;
+                          return n > 0 ? Text('$n new') : const Icon(FLucideIcons.chevronRight);
+                        },
+                      ),
+                      onPress: () => context.push('/error-log'),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -139,7 +165,7 @@ class McqSettingsScreen extends ConsumerWidget {
     try {
       await _backup(ref).import(File(path));
       ref.invalidate(openSessionProvider);
-      ref.invalidate(bankStatsProvider);
+      ref.invalidate(answerLogProvider);
       if (context.mounted) showToast(context, 'Progress restored');
     } on BackupFormatException catch (e) {
       if (context.mounted) showToast(context, e.message);
