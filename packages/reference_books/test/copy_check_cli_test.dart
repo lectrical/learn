@@ -19,12 +19,13 @@ void main() {
   late String folder;
   late String bank;
 
-  void writeQuestion(String explanation) => File(p.join(bank, 'sections', 'lo4.yaml')).writeAsStringSync(
-    'section: lo4-protection-for-safety\nquestions:\n'
-    '  - id: q-00000001\n    question: Which widgets need a trip device?\n    answers:\n'
-    '      - text: Outdoor ones\n        correct: true\n      - Indoor ones\n'
-    '    explanation: $explanation\n    reference: BS 7671 Reg 411.1\n',
-  );
+  void writeQuestion(String explanation, {String find = ''}) =>
+      File(p.join(bank, 'sections', 'lo4.yaml')).writeAsStringSync(
+        'section: lo4-protection-for-safety\nquestions:\n'
+        '  - id: q-00000001\n    question: Which widgets need a trip device?\n    answers:\n'
+        '      - text: Outdoor ones\n        correct: true\n      - Indoor ones\n'
+        '    explanation: $explanation\n    reference: BS 7671 Reg 411.1\n$find',
+      );
 
   setUp(() {
     folder = tempFolder();
@@ -45,6 +46,20 @@ void main() {
 
   test('exits 1 and names the question when a run is copied', () async {
     writeQuestion('Every made-up widget installed outdoors shall be protected, says the book.');
+
+    final r = await copyCheck([folder, 'Book', bank]);
+
+    expect(r.exitCode, 1, reason: '${r.stdout}${r.stderr}');
+    expect(r.stdout, contains('q-00000001: "every made up widget installed outdoors shall be protected"'));
+  });
+
+  test('checks a find note\'s reasons too', () async {
+    writeQuestion(
+      'Widgets outside get wet, so they need a trip device to cut the supply.',
+      find:
+          '    find:\n      why: Chapter 41, because every made-up widget installed outdoors shall be protected.\n'
+          '      not_here: "53"\n      not_here_why: Chapter 53 picks the device, not when one is needed.\n',
+    );
 
     final r = await copyCheck([folder, 'Book', bank]);
 
