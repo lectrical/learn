@@ -11,7 +11,7 @@ import '../../../core/widgets/app_page.dart';
 import '../data/bank_store.dart';
 import '../data/session_repository.dart';
 import 'mcq_providers.dart';
-import 'practice_setup_screen.dart';
+import 'practise_tab.dart';
 import 'widgets/panels.dart';
 
 /// The multiple-choice home: paused sessions, quick actions and the banks.

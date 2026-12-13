@@ -14,7 +14,7 @@ import '../modules/mcq/learn/finding_your_way_test.dart' show drilled;
 import '../modules/mcq/learn/mock_flow_test.dart' show startMock;
 import '../modules/mcq/learn/practice_flow_test.dart' show startPractice;
 import '../modules/mcq/learn/place_steps_test.dart' show startDrill;
-import '../modules/mcq/learn/practice_setup_test.dart' show answered, practiceBank;
+import '../modules/mcq/learn/practise_tab_test.dart' show answered, practiceBank;
 
 const q1 = 'q-7f3a2c9e';
 const q2 = 'q-aa11bb22';

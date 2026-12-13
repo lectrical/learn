@@ -14,7 +14,7 @@ import '../data/progress_db.dart';
 import '../data/session_repository.dart';
 import '../data/stats_repository.dart';
 import 'mcq_providers.dart';
-import 'practice_setup_screen.dart';
+import 'practise_tab.dart';
 import 'widgets/panels.dart';
 import '../../../core/palette.dart';
 import '../../../core/widgets/area_box.dart';

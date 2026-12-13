@@ -28,7 +28,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers/app_harness.dart';
-import '../modules/mcq/learn/practice_setup_test.dart' show answered, practiceBank;
+import '../modules/mcq/learn/practise_tab_test.dart' show answered, practiceBank;
 
 final shotsDir = Platform.environment['SHOTS_DIR'];
 const fonts = 'C:/dev/flutter/bin/cache/artifacts/material_fonts';
