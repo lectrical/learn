@@ -177,7 +177,7 @@ class _BankCard extends StatelessWidget {
               children: [
                 Text(bank.meta.title, style: type.lg.copyWith(fontWeight: FontWeight.w600, color: c.text)),
                 const SizedBox(height: 4),
-                Text(tally.words(), style: type.md.copyWith(color: c.text)),
+                Text(tally.summary, style: type.md.copyWith(color: c.text)),
               ],
             ),
           ),

@@ -114,7 +114,7 @@ class _BankCard extends ConsumerWidget {
         AnswerTally(right: 0, wrong: 0, notTried: ids.length);
     final c = context.colours;
     final type = context.theme.typography.body;
-    final words = tally.tried ? tally.words() : 'Not started · ${ids.length == 1 ? '1 question' : '${ids.length} questions'}';
+    final words = tally.summary;
     return AppCard(
       onPress: () => context.push('/mcq/bank/${bank.meta.id}'),
       child: Row(children: [

@@ -66,6 +66,12 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('an untried bank reads as it does on Home', (tester) async {
+    await progressOf(tester);
+    expect(find.text('Not started · 4 questions'), findsOneWidget);
+    await unmount(tester);
+  });
+
   testWidgets('a Part opens its chapters, and a chapter opens Practise on it', (tester) async {
     await progressOf(tester, banks: [placedBank()]);
     expect(find.text('Where in the book'), findsOneWidget);

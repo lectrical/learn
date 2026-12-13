@@ -130,6 +130,10 @@ class AnswerTally {
   String words({String notTried = 'not tried'}) =>
       ['$right right', '$wrong wrong', if (this.notTried > 0) '${this.notTried} $notTried'].join(' · ');
 
+  /// A bank or place in words, the same everywhere: "Not started · 40 questions"
+  /// before any answer, then [words].
+  String get summary => tried ? words() : 'Not started · ${total == 1 ? '1 question' : '$total questions'}';
+
   /// What a screen reader says for the ring.
   String get spoken => tried
       ? '$percentRight% right: ${words().replaceAll(' · ', ', ')}'

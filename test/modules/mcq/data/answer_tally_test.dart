@@ -35,6 +35,12 @@ void main() {
     expect(const AnswerTally(right: 0, wrong: 0, notTried: 0).percentRight, 0);
   });
 
+  test('a summary says Not started before any answer, then the words', () {
+    expect(const AnswerTally(right: 0, wrong: 0, notTried: 40).summary, 'Not started · 40 questions');
+    expect(const AnswerTally(right: 0, wrong: 0, notTried: 1).summary, 'Not started · 1 question');
+    expect(const AnswerTally(right: 1, wrong: 0, notTried: 3).summary, '1 right · 0 wrong · 3 not tried');
+  });
+
   test('tried means something was answered', () {
     expect(const AnswerTally(right: 0, wrong: 0, notTried: 3).tried, isFalse);
     expect(const AnswerTally(right: 0, wrong: 1, notTried: 3).tried, isTrue);
