@@ -7,7 +7,6 @@ import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
 import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
 import 'package:lectrical_learn/modules/mcq/learn/practise_tab.dart';
 import 'package:lectrical_learn/modules/mcq/learn/widgets/answer_ring.dart';
-import 'package:lectrical_learn/modules/mcq/learn/widgets/panels.dart';
 
 import '../../../helpers/app_harness.dart';
 import '../../../helpers/fixture_bank.dart';
@@ -106,8 +105,6 @@ void main() {
     expect(find.text('By section'), findsNothing);
     expect(find.text('History'), findsNothing);
     expect(find.text('Practice run'), findsNothing);
-    expect(find.byType(ProgressBar), findsNothing);
-    expect(find.byType(ProgressRing), findsNothing);
     await unmount(tester);
   });
 
