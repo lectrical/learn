@@ -46,7 +46,10 @@ class McqModule extends LearningModule {
   List<RouteBase> get routes => [
         GoRoute(path: '/mcq', builder: (context, state) => const McqHomeScreen()),
         GoRoute(path: '/mcq/progress', builder: (context, state) => const ProgressScreen()),
-        GoRoute(path: '/mcq/history', builder: (context, state) => const MockHistoryScreen()),
+        GoRoute(
+          path: '/mcq/history',
+          builder: (context, state) => MockHistoryScreen(bankId: state.uri.queryParameters['bank']),
+        ),
         GoRoute(path: '/mcq/settings', builder: (context, state) => const McqSettingsScreen()),
         GoRoute(path: '/mcq/settings/theme-credits', builder: (context, state) => const ThemeCreditsScreen()),
         GoRoute(path: '/mcq/reports', builder: (context, state) => const ReportsScreen()),

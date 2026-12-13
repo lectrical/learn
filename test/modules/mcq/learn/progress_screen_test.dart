@@ -16,13 +16,36 @@ import 'history_screen_test.dart' show sitMock;
 /// The Progress page's own list (a chart lower down scrolls too).
 final page = find.byType(Scrollable).first;
 
-Future<Harness> progressOf(WidgetTester tester, {List<Bank>? banks, Future<void> Function(Harness)? before}) async {
+/// [wide] makes room for two bank pills: the test font draws every letter 1 em wide.
+Future<Harness> progressOf(
+  WidgetTester tester, {
+  List<Bank>? banks,
+  Future<void> Function(Harness)? before,
+  bool wide = false,
+}) async {
   usePhoneScreen(tester);
+  if (wide) tester.view.physicalSize = const Size(1800, 2340);
   final h = (await tester.runAsync(() => Harness.create(banks: banks)))!;
   if (before != null) await tester.runAsync(() => before(h));
   await tester.pumpWidget(h.app('/mcq/progress'));
   await settle(tester);
   return h;
+}
+
+/// A finished mock test in the synthetic bank (added after the fixture bank).
+Future<void> sitSyntheticMock(Harness h) async {
+  final q = h.banks.last.allQuestions.first;
+  final id = await h.sessions.start(
+    mode: SessionMode.mock,
+    bankId: 'synthetic',
+    title: 'Synthetic mock',
+    picked: [Picked(q, q.sectionId)],
+    limitSeconds: 600,
+    passMarkPercent: 50,
+  );
+  final v = await h.sessions.load(id);
+  await h.sessions.answer(v.items.single.id, v.snapshots.single.correctIndex, timeMs: 1000);
+  await h.sessions.finish(id);
 }
 
 Future<void> practiseOne(Harness h) async {
@@ -79,6 +102,33 @@ void main() {
     await tapVisible(tester, find.text('All 2 tests ›'));
     await settle(tester);
     expect(find.text('Mock test history'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets("the tests link counts this bank's mock tests, and History shows only those", (tester) async {
+    await progressOf(tester, wide: true, before: (h) async {
+      h.banks = [...h.banks, syntheticBank()];
+      await sitMock(h, right: true);
+      await sitMock(h, right: false);
+      await sitSyntheticMock(h);
+    });
+    await tapVisible(tester, find.text('All 2 tests ›'));
+    await settle(tester);
+    expect(find.text('Mock test history'), findsOneWidget);
+    expect(find.text('Mock'), findsNWidgets(2));
+    expect(find.text('Synthetic mock'), findsNothing);
+    await unmount(tester);
+  });
+
+  testWidgets('a bank with no mock tests has no tests link, though another bank has some', (tester) async {
+    await progressOf(tester, wide: true, before: (h) async {
+      h.banks = [...h.banks, syntheticBank()];
+      await sitMock(h, right: true);
+    });
+    await tapVisible(tester, find.text('Synthetic'));
+    await settle(tester);
+    expect(find.text('Sit a mock test to see your scores here.'), findsOneWidget);
+    expect(find.textContaining('test ›'), findsNothing);
     await unmount(tester);
   });
 

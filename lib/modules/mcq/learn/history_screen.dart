@@ -20,13 +20,16 @@ final _mockAttemptsProvider = StreamProvider.autoDispose<List<SessionView>>((ref
 /// Past mock tests: when, how long, the score and pass or fail. Tapping one
 /// opens its results, where its answers can be reviewed.
 class MockHistoryScreen extends ConsumerWidget {
-  const MockHistoryScreen({super.key});
+  const MockHistoryScreen({super.key, this.bankId});
+
+  /// Only this bank's tests, when given (as Progress links to it).
+  final String? bankId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final attempts = ref.watch(_mockAttemptsProvider);
     final c = context.colours;
-    final list = attempts.value;
+    final list = attempts.value?.where((v) => bankId == null || v.session.bankId == bankId).toList();
     return AppPage(
       title: 'Mock test history',
       body: list == null

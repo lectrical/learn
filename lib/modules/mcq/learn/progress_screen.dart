@@ -60,10 +60,10 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
     }
     final bank = banks.firstWhere((b) => b.meta.id == _bankId, orElse: () => banks.first);
     final log = ref.watch(answerLogProvider(bank.meta.id)).value;
-    // Newest first. History lists every bank's mock tests.
+    // This bank's, newest first.
     final mocks = [
       for (final s in ref.watch(finishedSessionsProvider).value ?? const <Session>[])
-        if (s.mode == SessionMode.mock.name) s,
+        if (s.mode == SessionMode.mock.name && s.bankId == bank.meta.id) s,
     ];
 
     return AppPage(
@@ -100,16 +100,12 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
             area: Area.pink,
             title: 'Mock tests',
             children: [
-              _MockChart(
-                sessions: [
-                  for (final s in mocks.reversed)
-                    if (s.bankId == bank.meta.id) s,
-                ],
-              ),
+              _MockChart(sessions: mocks.reversed.toList()),
               if (mocks.isNotEmpty)
                 _LinkRow(
                   label: mocks.length == 1 ? '1 test ›' : 'All ${mocks.length} tests ›',
-                  onTap: () => context.push('/mcq/history'),
+                  onTap: () =>
+                      context.push(Uri(path: '/mcq/history', queryParameters: {'bank': bank.meta.id}).toString()),
                 ),
             ],
           ),
