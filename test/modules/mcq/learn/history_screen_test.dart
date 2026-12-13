@@ -49,7 +49,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Pass'));
     await settle(tester);
-    expect(find.text('Question feedback'), findsOneWidget);
+    expect(find.text('Review answers'), findsOneWidget);
     await unmount(tester);
   });
 

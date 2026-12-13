@@ -190,7 +190,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await settle(tester);
     expect(find.text("Time's up"), findsOneWidget);
-    expect(find.text('0 / 2 (0.0%)'), findsOneWidget);
+    expect(find.text('0 right · 0 wrong · 2 not answered'), findsOneWidget);
   });
 
   testWidgets('pass mark inclusive on results', (tester) async {
@@ -204,8 +204,8 @@ void main() {
     await settle(tester);
     await tester.tap(find.descendant(of: find.byType(FDialog), matching: find.text('Submit')));
     await settle(tester);
-    expect(find.text('1 / 2 (50.0%)'), findsOneWidget);
-    expect(find.text('Pass'), findsOneWidget);
+    expect(find.text('1 right · 0 wrong · 1 not answered'), findsOneWidget);
+    expect(find.text('✓ Pass · needed 50%'), findsOneWidget);
   });
 
   testWidgets('mock setup lists templates with shortfall warning', (tester) async {

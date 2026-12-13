@@ -87,6 +87,15 @@ final screens = <(String, Future<String> Function(Harness h))>[
     },
   ),
   (
+    // The amber "Time's up" box.
+    'results, time up',
+    (h) async {
+      final id = await startMock(h, [q1, q2]);
+      await h.sessions.finish(id);
+      return '/mcq/session/$id/results?timeup=1';
+    },
+  ),
+  (
     'review',
     (h) async {
       final id = await startPractice(h, [q1, q2]);

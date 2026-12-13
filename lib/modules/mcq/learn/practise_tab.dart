@@ -217,22 +217,7 @@ class _PractiseTabState extends ConsumerState<PractiseTab> {
   );
 
   /// Rows on a solid card inside a box, with lines between them.
-  Widget _card(List<Widget> rows) {
-    final c = context.colours;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: c.card, borderRadius: corners),
-      foregroundDecoration: BoxDecoration(
-        borderRadius: corners,
-        border: Border.all(color: c.border),
-      ),
-      child: Column(
-        children: [
-          for (final (i, row) in rows.indexed) ...[if (i > 0) Container(height: 1, color: c.border), row],
-        ],
-      ),
-    );
-  }
+  Widget _card(List<Widget> rows) => RowCard(rows: rows);
 
   AnswerTally _tallyOf(Tag tag) => _data!.log.tally(_choices.idsFor(tag));
 

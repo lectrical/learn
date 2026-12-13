@@ -81,3 +81,28 @@ class PlaceRow extends StatelessWidget {
     );
   }
 }
+
+/// Rows on a card, with a line between each.
+class RowCard extends StatelessWidget {
+  const RowCard({super.key, required this.rows});
+
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colours;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: c.card, borderRadius: corners),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: corners,
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        children: [
+          for (final (i, row) in rows.indexed) ...[if (i > 0) Container(height: 1, color: c.border), row],
+        ],
+      ),
+    );
+  }
+}
