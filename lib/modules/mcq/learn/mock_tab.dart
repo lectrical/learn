@@ -47,7 +47,11 @@ class MockTab extends ConsumerStatefulWidget {
   ConsumerState<MockTab> createState() => _MockTabState();
 }
 
-class _MockTabState extends ConsumerState<MockTab> {
+class _MockTabState extends ConsumerState<MockTab> with AutomaticKeepAliveClientMixin {
+  // Kept while the other tab is shown, so a visit there loses nothing.
+  @override
+  bool get wantKeepAlive => true;
+
   /// The last custom mock made here, so the sheet opens with it.
   CustomMock? _custom;
 
@@ -93,6 +97,7 @@ class _MockTabState extends ConsumerState<MockTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final bank = ref.watch(bankByIdProvider(widget.bankId)).value;
     if (bank == null) return const Center(child: FCircularProgress());
     final c = context.colours;

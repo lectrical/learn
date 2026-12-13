@@ -691,6 +691,20 @@ void whereTests() {
       await unmount(tester);
     });
 
+    testWidgets('a visit to the Mock test tab keeps what was chosen', (tester) async {
+      await open(tester, bank: whereBank());
+      await tapText(tester, 'Part 4');
+      await tapText(tester, 'RCD protection');
+      expect(button(2), findsOneWidget);
+      await tester.tap(find.text('Mock test'));
+      await settle(tester);
+      await tester.tap(find.text('Practise'));
+      await settle(tester);
+      expect(find.bySemanticsLabel('Remove RCD protection'), findsOneWidget);
+      expect(button(2), findsOneWidget);
+      await unmount(tester);
+    });
+
     testWidgets('a bank with no places starts on Topic', (tester) async {
       await open(tester);
       expect(find.text('Where in the book'), findsNothing);

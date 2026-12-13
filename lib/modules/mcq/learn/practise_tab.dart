@@ -46,7 +46,11 @@ class PractiseTab extends ConsumerStatefulWidget {
   ConsumerState<PractiseTab> createState() => _PractiseTabState();
 }
 
-class _PractiseTabState extends ConsumerState<PractiseTab> {
+class _PractiseTabState extends ConsumerState<PractiseTab> with AutomaticKeepAliveClientMixin {
+  // Kept while the other tab is shown, so a visit there loses nothing.
+  @override
+  bool get wantKeepAlive => true;
+
   PracticeData? _data;
   late TagChoices _choices;
   _Box? _open;
@@ -178,6 +182,7 @@ class _PractiseTabState extends ConsumerState<PractiseTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final async = ref.watch(practiceDataProvider(widget.bankId));
     final data = async.value;
     final c = context.colours;
