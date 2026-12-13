@@ -35,6 +35,14 @@ final screens = <(String, Future<String> Function(Harness h))>[
       return '/mcq/bank/placed/practice?place=4';
     },
   ),
+  (
+    // Its path, Part 4 › Chapter 43, has a step to tap.
+    'practise tab with a chapter chosen',
+    (h) async {
+      h.banks = [placedBank()];
+      return '/mcq/bank/placed/practice?place=43';
+    },
+  ),
   ('mock setup', (h) async => '/mcq/bank/bs7671/mock'),
   ('practice question', (h) async => '/mcq/session/${await startPractice(h, [q1, q2])}'),
   ('mock question', (h) async => '/mcq/session/${await startMock(h, [q1, q2])}'),

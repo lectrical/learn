@@ -669,6 +669,17 @@ void whereTests() {
       await unmount(tester);
     });
 
+    testWidgets('a step back in the path is at least 48 wide, however short its words', (tester) async {
+      // The test font draws every letter 1 em wide; small text stands in for a phone's narrower font.
+      tester.platformDispatcher.textScaleFactorTestValue = 0.4;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await open(tester, bank: whereBank(), query: '?place=41');
+      final step = tester.getSize(find.bySemanticsLabel('Back to all of Part 4'));
+      expect(step.width, greaterThanOrEqualTo(48));
+      expect(step.height, greaterThanOrEqualTo(48));
+      await unmount(tester);
+    });
+
     testWidgets('a place link that finds nothing is ignored', (tester) async {
       await open(tester, bank: whereBank(), query: '?place=99');
       expect(find.text('Part 7'), findsOneWidget);

@@ -307,7 +307,7 @@ class _PractiseTabState extends ConsumerState<PractiseTab> with AutomaticKeepAli
                             excludeSemantics: true,
                             onPress: () => _choosePlace(step),
                             child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 48),
+                              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                               child: Center(
                                 widthFactor: 1,
                                 child: Text(
