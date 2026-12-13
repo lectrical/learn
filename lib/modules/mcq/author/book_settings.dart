@@ -103,6 +103,13 @@ class _BookSettingsState extends ConsumerState<BookSettings> {
     ];
   }
 
+  /// How far in a place sits: a Part 0, a chapter 1, a section 2. Part 7's
+  /// sections stand in as chapters, so they sit at 1.
+  static int _level(String id) {
+    final p = placeFromId(id);
+    return p == null ? 0 : (p.section != null ? 2 : (p.chapter != null ? 1 : 0));
+  }
+
   /// Sorts "4" before "41" before "411" before "42".
   static String _bookOrder(String id) => id.padRight(3, ' ');
 
@@ -123,7 +130,7 @@ class _BookSettingsState extends ConsumerState<BookSettings> {
         const SizedBox(height: 8),
         for (final (i, r) in _rows.indexed)
           Padding(
-            padding: EdgeInsets.only(left: 20.0 * ((placeFromId(r.id.text.trim())?.deepest.length ?? 1) - 1), bottom: 6),
+            padding: EdgeInsets.only(left: 20.0 * _level(r.id.text.trim()), bottom: 6),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

@@ -38,12 +38,16 @@ Set<int> keyWordIndexes(List<String> words, List<String> keys) {
 class KeyWordsStep extends StatefulWidget {
   const KeyWordsStep({
     super.key,
+    required this.itemId,
     required this.question,
     required this.keys,
     required this.checked,
     required this.onCheck,
   });
 
+  /// The session question these words belong to: the words marked are kept
+  /// by it, so they're still marked after a pause (until the app closes).
+  final String itemId;
   final String question;
   final List<String> keys;
 
@@ -56,7 +60,9 @@ class KeyWordsStep extends StatefulWidget {
 }
 
 class _KeyWordsStepState extends State<KeyWordsStep> {
-  final _marked = <int>{};
+  static final _markedByItem = <String, Set<int>>{};
+
+  Set<int> get _marked => _markedByItem.putIfAbsent(widget.itemId, () => {});
 
   @override
   Widget build(BuildContext context) {

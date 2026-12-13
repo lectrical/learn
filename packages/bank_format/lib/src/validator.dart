@@ -20,6 +20,8 @@ List<String> questionProblems(Question q) {
   if (find != null) {
     for (final k in find.keys) {
       if (!containsKey(q.question, k)) out.add('Key word not in the question: "$k"');
+      // The Author area writes key words separated by commas.
+      if (k.contains(',')) out.add('Key word can\'t contain a comma: "$k"');
     }
     final notHere = find.notHere;
     if (notHere != null && placeFromId(notHere) == null) out.add('Not here must be a place in the book: $notHere');

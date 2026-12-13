@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'dart:math';
 
 import 'package:bank_format/bank_format.dart';
@@ -18,6 +19,13 @@ class PlaceStep {
 
   factory PlaceStep.fromJson(Map<String, Object?> json) =>
       PlaceStep(json['correct'] as String, [for (final c in json['choices'] as List<Object?>) c as String]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlaceStep && other.correct == correct && listEquals(other.choices, choices);
+
+  @override
+  int get hashCode => Object.hash(correct, Object.hashAll(choices));
 }
 
 const _choiceCount = 4;

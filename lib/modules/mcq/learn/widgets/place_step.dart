@@ -38,9 +38,11 @@ class PlaceChoiceStep extends StatelessWidget {
             children: [
               Icon(FLucideIcons.bookOpen, size: 18, color: c.primaryText),
               const SizedBox(width: 8),
-              Text(
-                heading,
-                style: type.lg.copyWith(fontWeight: FontWeight.w600, color: c.text),
+              Flexible(
+                child: Text(
+                  heading,
+                  style: type.lg.copyWith(fontWeight: FontWeight.w600, color: c.text),
+                ),
               ),
             ],
           ),

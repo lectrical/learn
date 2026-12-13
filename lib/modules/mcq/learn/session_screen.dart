@@ -332,7 +332,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 bankFolder: bankFolderPath(_imageRoot, _bank, view.session.bankId),
                 onAnswer: (choice) => _answer(i, choice),
                 onHint: () => _showHint(view.items[i]),
-                placeLabel: (id) => _bank == null ? id : placeLabel(_bank!, id),
+                placeLabel: (id) => _bank == null ? placeName(id) : placeLabel(_bank!, id),
                 onCheckKeys: () => _checkKeys(view.items[i]),
                 onPickChapter: (id) => _pickChapter(view.items[i], id),
                 onPickSection: (id) => _pickSection(view.items[i], id),
@@ -433,13 +433,16 @@ class _QuestionPage extends StatelessWidget {
       padding: pagePadding(context, top: 20),
       children: [
         if (keys.isNotEmpty)
-          KeyWordsStep(question: snapshot.question, keys: keys, checked: item.keysChecked, onCheck: onCheckKeys)
+          KeyWordsStep(itemId: item.id, question: snapshot.question, keys: keys, checked: item.keysChecked, onCheck: onCheckKeys)
         else
           Text(keepUnitsTogether(snapshot.question),
               style: context.theme.typography.body.xl.copyWith(fontWeight: FontWeight.w600, color: context.colours.text)),
         QuestionImage(path: snapshot.image, bankFolderPath: bankFolder),
         if (chapter != null && keysDone)
-          PlaceChoiceStep(heading: 'Which chapter?', step: chapter, picked: item.chapterChoice, label: placeLabel, onPick: onPickChapter),
+          PlaceChoiceStep(
+              // Part 7's sections stand in as chapters.
+              heading: chapter.choices.any((id) => placeFromId(id)?.part == '7') ? 'Which chapter or section?' : 'Which chapter?',
+              step: chapter, picked: item.chapterChoice, label: placeLabel, onPick: onPickChapter),
         if (section != null && keysDone && chapterDone)
           PlaceChoiceStep(heading: 'Which section?', step: section, picked: item.sectionChoice, label: placeLabel, onPick: onPickSection),
         const SizedBox(height: 12),

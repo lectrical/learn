@@ -66,6 +66,11 @@ void main() {
     }
   });
 
+  test('a key word with a comma in it is an issue', () async {
+    final r = await load('$base    find:\n      keys: ["test, inspect"]\n');
+    expect(r.issues.map((i) => i.message), contains('Key word can\'t contain a comma: "test, inspect"'));
+  });
+
   test('notHere must be a place', () async {
     final r = await load('$base    find:\n      not_here: "5x3"\n');
     expect(r.issues.map((i) => i.message), contains('Not here must be a place in the book: 5x3'));

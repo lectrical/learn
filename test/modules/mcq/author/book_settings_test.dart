@@ -65,4 +65,15 @@ void main() {
     final book = (await bankOf(tester, repo)).book;
     expect(book.map((e) => (e.id, e.title)), [('43', 'Overcurrent')]);
   });
+
+  authorTest('Part 7 sections sit at chapter level in the outline', (tester) async {
+    await pumpSettings(tester);
+    for (final (i, id) in [(0, '41'), (1, '411'), (2, '701')]) {
+      await tap(tester, find.text('Add place'));
+      await type(tester, 'book-id-$i', id);
+    }
+    double left(int i) => tester.getTopLeft(find.byKey(Key('book-id-$i'))).dx;
+    expect(left(2), left(0));
+    expect(left(1), greaterThan(left(0)));
+  });
 }

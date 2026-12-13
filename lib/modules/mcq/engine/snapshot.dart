@@ -108,11 +108,13 @@ class QuestionSnapshot {
       listEquals(other.answers, answers) &&
       other.correctIndex == correctIndex &&
       other.place == place &&
-      other.find == find;
+      other.find == find &&
+      other.chapterStep == chapterStep &&
+      other.sectionStep == sectionStep;
 
   @override
   int get hashCode => Object.hash(bankId, questionId, sectionId, question, image, hint, explanation, reference,
-      Object.hashAll(further), Object.hashAll(answers), correctIndex, place, find);
+      Object.hashAll(further), Object.hashAll(answers), correctIndex, place, find, chapterStep, sectionStep);
 }
 
 /// Takes a snapshot of [q]. The answers stay in the bank's order unless

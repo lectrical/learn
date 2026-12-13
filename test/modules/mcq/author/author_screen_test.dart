@@ -9,6 +9,7 @@ import 'package:lectrical_learn/core/app_theme.dart';
 import 'package:lectrical_learn/core/palette.dart';
 import 'package:lectrical_learn/core/widgets/area_box.dart';
 import 'package:lectrical_learn/core/settings.dart';
+import 'package:lectrical_learn/modules/mcq/author/bank_editor.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -266,6 +267,18 @@ void main() {
       await pumpAuthor(tester);
       await openQuestion(tester, part4, disconnection);
       expect(find.text('Part 4 › Chapter 41 › Section 411'), findsOneWidget);
+    });
+
+    testWidgets('a hand-set place is shown, not a warning', (tester) async {
+      final repo = await pumpAuthor(tester);
+      final q = (await part4Questions(tester, repo)).first;
+      await tester.runAsync(() => BankEditor(repo).saveQuestion(
+            'banks/bs7671',
+            q.copyWith(reference: () => 'BS 7671 Appendix 4', find: () => const FindNote(place: '411')),
+          ));
+      await openQuestion(tester, part4, disconnection);
+      expect(find.text('Part 4 › Chapter 41 › Section 411'), findsOneWidget);
+      expect(find.text("Can't read this reference"), findsNothing);
     });
 
     testWidgets('warns when the reference cannot be placed', (tester) async {

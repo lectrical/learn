@@ -510,7 +510,7 @@ class _QuestionEditorState extends ConsumerState<QuestionEditor> {
                           control: _field(_reference),
                           label: const Text('Reference (e.g. Reg 411.3.2)'),
                         ),
-                        _PlaceReadout(reference: _reference.text),
+                        _PlaceReadout(reference: _reference.text, findPlace: _findPlace),
                         const SizedBox(height: 8),
                         RegulationPanel(reference: _reference.text),
                         const SizedBox(height: 12),
@@ -832,16 +832,20 @@ class _LinkFields {
 /// Where the reference sits in the book ("Part 4 › Chapter 41 › Section 411"),
 /// or a warning when it can't be read. Nothing while the reference is empty.
 class _PlaceReadout extends StatelessWidget {
-  const _PlaceReadout({required this.reference});
+  const _PlaceReadout({required this.reference, this.findPlace});
 
   final String reference;
 
+  /// A place set by hand in the question's find note: it wins over the reference.
+  final String? findPlace;
+
   @override
   Widget build(BuildContext context) {
-    if (reference.trim().isEmpty) return const SizedBox.shrink();
+    final own = findPlace == null ? null : placeFromId(findPlace!);
+    if (reference.trim().isEmpty && own == null) return const SizedBox.shrink();
     final c = context.colours;
     final type = context.theme.typography.body;
-    final place = placeOf(reference);
+    final place = own ?? placeOf(reference);
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Row(children: [

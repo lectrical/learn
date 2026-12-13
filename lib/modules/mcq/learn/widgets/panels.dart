@@ -21,7 +21,7 @@ List<String> hintLadder(Bank? bank, QuestionSnapshot s) {
   final place = s.place == null ? null : placeFromId(s.place!);
   final hint = s.hint;
   if (place == null) return [?hint];
-  String label(String id) => bank == null ? id : placeLabel(bank, id);
+  String label(String id) => bank == null ? placeName(id) : placeLabel(bank, id);
   final drilledChapter = s.chapterStep != null;
   final drilledSection = s.sectionStep != null;
   return [
@@ -116,9 +116,9 @@ class ExplanationPanel extends StatelessWidget {
                 Flexible(child: Text(reference!, style: type.sm.copyWith(color: c.mutedText))),
               ]),
             ],
-            if (place != null) ...[
+            if (place != null || (find != null && !find!.isEmpty)) ...[
               const SizedBox(height: 8),
-              HowToFindIt(place: place!, find: find),
+              HowToFindIt(place: place, find: find),
             ],
             if (explanation != null) ...[
               const SizedBox(height: 8),
@@ -145,7 +145,8 @@ class ExplanationPanel extends StatelessWidget {
 class HowToFindIt extends StatelessWidget {
   const HowToFindIt({super.key, required this.place, this.find});
 
-  final String place;
+  /// Where the answer is, or null when the reference can't be read.
+  final String? place;
   final FindNote? find;
 
   @override
@@ -155,10 +156,10 @@ class HowToFindIt extends StatelessWidget {
     final f = find == null || find!.isEmpty ? null : find;
     final text = type.sm.copyWith(color: c.text);
     final lines = <Widget>[
-      if (f == null) Text(placePath(place), style: text),
+      if (f == null && place != null) Text(placePath(place!), style: text),
       if (f != null && f.keys.isNotEmpty)
         Text('Key words: ${f.keys.join(', ')}', style: text.copyWith(fontStyle: FontStyle.italic)),
-      if (f?.why != null) Text(keepUnitsTogether('Why ${placeName(place)}: ${f!.why}'), style: text),
+      if (f?.why != null) Text(keepUnitsTogether('Why ${place == null ? 'here' : placeName(place!)}: ${f!.why}'), style: text),
       if (f?.notHere != null)
         Text(
           keepUnitsTogether('Not ${placeName(f!.notHere!)}${f.notHereWhy == null ? '' : ': ${f.notHereWhy}'}'),

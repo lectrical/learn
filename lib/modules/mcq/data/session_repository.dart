@@ -138,8 +138,13 @@ class SessionRepository {
     final item = await _item(itemId);
     final session = await _session(item.sessionId);
     if (session.mode == SessionMode.mock.name) throw StateError('no-hints-in-mock');
-    await (_db.update(_db.sessionItems)..where((t) => t.id.equals(itemId)))
-        .write(SessionItemsCompanion(hintUsed: const Value(true), hintSteps: Value(item.hintSteps + 1)));
+    // Counted in the database, so two quick taps make two steps.
+    await (_db.update(_db.sessionItems)..where((t) => t.id.equals(itemId))).write(
+      RawValuesInsertable<SessionItem>({
+        'hint_used': const Constant(true),
+        'hint_steps': _db.sessionItems.hintSteps + const Constant(1),
+      }),
+    );
   }
 
   /// Records that the learner checked the key words.
