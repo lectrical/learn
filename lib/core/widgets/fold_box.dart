@@ -38,13 +38,14 @@ class FoldBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (open)
+    if (open) {
       return AreaBox(
         area: area,
         title: title,
         action: action,
         children: children,
       );
+    }
     final c = context.colours;
     final type = context.theme.typography.body;
     final chosen = folded;
