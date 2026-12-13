@@ -6,7 +6,9 @@ import 'package:lectrical_learn/core/palette.dart';
 import 'package:lectrical_learn/core/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
 import 'package:lectrical_learn/modules/mcq/engine/place_choices.dart';
+import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
 
 import '../helpers/app_harness.dart';
 import '../helpers/fixture_bank.dart';
@@ -156,6 +158,25 @@ final practiseScreens = <(String, List<String>)>[
   ('options', ['Up to 20 · Random · Answers fixed · No timer']),
 ];
 
+/// The Progress screen with boxes opened: its name, and what to tap first.
+final progressScreens = <(String, List<String>)>[
+  ('a Part and finding your way open', ['Part 4', 'Finding your way']),
+];
+
+/// A finished mock on the first bank's first two questions, for the chart.
+Future<void> finishedMock(Harness h) async {
+  final bank = h.banks.first;
+  final id = await h.sessions.start(
+    mode: SessionMode.mock,
+    bankId: bank.meta.id,
+    title: 'Mock',
+    picked: [for (final q in bank.allQuestions.take(2)) Picked(q, q.sectionId)],
+    limitSeconds: 600,
+    passMarkPercent: 60,
+  );
+  await h.sessions.finish(id);
+}
+
 Future<void> setTheme(Harness h, AppPalette palette) async {
   await h.settings.setThemeMode(palette.isDark ? ThemeMode.dark : ThemeMode.light);
   await h.settings.setTheme(themes.firstWhere((t) => t.light == palette || t.dark == palette).id);
@@ -184,6 +205,27 @@ void main() {
         await settle(tester);
         for (final t in taps) {
           await tapText(tester, t);
+        }
+        await check(tester);
+        await unmount(tester);
+        semantics.dispose();
+      });
+    }
+    for (final (name, taps) in progressScreens) {
+      testWidgets('progress: $name is accessible in ${palette.name} ${palette.brightness.name}', (tester) async {
+        usePhoneScreen(tester);
+        final semantics = tester.ensureSemantics();
+        final h = (await tester.runAsync(() => Harness.create(banks: [placedBank()])))!;
+        await tester.runAsync(() async {
+          await setTheme(h, palette);
+          await drilled(h);
+          await finishedMock(h);
+        });
+        await tester.pumpWidget(h.app('/mcq/progress'));
+        await settle(tester);
+        for (final t in taps) {
+          await tapVisible(tester, find.text(t));
+          await settle(tester);
         }
         await check(tester);
         await unmount(tester);

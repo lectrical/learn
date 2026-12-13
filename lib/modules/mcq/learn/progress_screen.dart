@@ -5,32 +5,33 @@ import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/layout.dart';
-import '../../../core/settings.dart';
 import '../../../core/app_theme.dart';
+import '../../../core/layout.dart';
+import '../../../core/palette.dart';
+import '../../../core/settings.dart';
 import '../../../core/widgets/app_page.dart';
+import '../../../core/widgets/area_box.dart';
+import '../../../core/widgets/fold_box.dart';
+import '../data/answer_log.dart';
 import '../data/bank_store.dart';
+import '../data/place_scores.dart';
 import '../data/progress_db.dart';
 import '../data/session_repository.dart';
-import '../data/stats_repository.dart';
-import 'mcq_providers.dart';
-import 'widgets/panels.dart';
-import '../../../core/palette.dart';
-import '../../../core/widgets/area_box.dart';
-import '../data/place_scores.dart';
 import '../engine/place_choices.dart';
+import '../tags/book_tags.dart';
+import '../tags/tag.dart';
 import 'guide_screen.dart';
+import 'mcq_providers.dart';
+import 'practise_tab.dart';
+import 'widgets/answer_ring.dart';
+import 'widgets/place_box.dart';
 
 final _finishedProvider = StreamProvider.autoDispose<List<Session>>(
   (ref) => ref.watch(sessionRepositoryProvider).watchFinished(),
 );
 
-final _tallyProvider = FutureProvider.autoDispose.family<({int right, int total}), String>(
-  (ref, sessionId) => ref.watch(sessionRepositoryProvider).tally(sessionId),
-);
-
-/// Progress for one bank: coverage, finding your way in the book, mock scores
-/// over time, accuracy by section and session history.
+/// Progress for one bank: its ring, the book's Parts and chapters to practise,
+/// mock scores over time, and how well the learner finds their way in the book.
 class ProgressScreen extends ConsumerStatefulWidget {
   const ProgressScreen({super.key});
 
@@ -40,6 +41,11 @@ class ProgressScreen extends ConsumerStatefulWidget {
 
 class _ProgressScreenState extends ConsumerState<ProgressScreen> {
   String? _bankId;
+
+  /// The Part whose chapters are listed, or null to list the Parts.
+  String? _part;
+
+  bool _findingOpen = false;
 
   @override
   Widget build(BuildContext context) {
@@ -57,15 +63,12 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       );
     }
     final bank = banks.firstWhere((b) => b.meta.id == _bankId, orElse: () => banks.first);
-    final stats = ref.watch(bankStatsProvider(bank.meta.id)).value;
-    final sessions = [
+    final log = ref.watch(answerLogProvider(bank.meta.id)).value;
+    // Newest first. History lists every bank's mock tests.
+    final mocks = [
       for (final s in ref.watch(_finishedProvider).value ?? const <Session>[])
-        if (s.bankId == bank.meta.id) s,
+        if (s.mode == SessionMode.mock.name) s,
     ];
-    final colour = bankColour(bank.meta.colour);
-    final c = context.colours;
-    final type = context.theme.typography.body;
-    Widget note(String text) => Text(text, style: type.md.copyWith(color: c.mutedText));
 
     return AppPage(
       title: 'Progress',
@@ -83,122 +86,137 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                     ChoicePill(
                       label: b.meta.title,
                       selected: b.meta.id == bank.meta.id,
-                      onPress: () => setState(() => _bankId = b.meta.id),
+                      onPress: () => setState(() {
+                        _bankId = b.meta.id;
+                        _part = null;
+                        _findingOpen = false;
+                      }),
                     ),
                 ],
               ),
             ),
-          if (stats != null) ...[
-            AppCard(
-              child: Row(
-                children: [
-                  ProgressRing(value: stats.coverage, colour: colour, size: 72),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          bank.meta.title,
-                          style: type.lg.copyWith(fontWeight: FontWeight.w600, color: c.text),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${stats.everCorrect} of ${stats.total} questions answered correctly at least once',
-                          style: type.md.copyWith(color: c.text),
-                        ),
-                        Text('${stats.seen} seen', style: type.sm.copyWith(color: c.mutedText)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            _FindingYourWay(bank: bank),
-            const SectionHeading('Mock test scores'),
-            _MockChart(
-              sessions: [
-                for (final s in sessions.reversed)
-                  if (s.mode == SessionMode.mock.name) s,
-              ],
-            ),
-            const SectionHeading('By section'),
-            for (final s in stats.sections.where((s) => s.answered > 0)) _AccuracyRow(stat: s),
-            if (stats.sections.every((s) => s.answered == 0)) note('No answers yet.'),
+          if (log != null) ...[
+            _BankCard(bank: bank, tally: log.tally({for (final q in bank.allQuestions) q.id})),
+            const SizedBox(height: 12),
+            _where(bank, log),
           ],
-          const SectionHeading('History'),
-          if (sessions.isEmpty) note('No finished sessions yet.'),
-          if (sessions.isNotEmpty)
-            FTileGroup(
-              children: [
-                for (final s in sessions)
-                  FTile(
-                    prefix: Icon(s.mode == SessionMode.mock.name ? FLucideIcons.timer : FLucideIcons.graduationCap),
-                    title: Text(s.title),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [Text(_date(s.finishedAt)), if (s.endedEarly == true) _EndedEarly(sessionId: s.id)],
-                    ),
-                    details: Text('${s.scorePercent?.toStringAsFixed(1) ?? '–'}%'),
-                    suffix: const Icon(FLucideIcons.chevronRight),
-                    onPress: () => context.push('/mcq/session/${s.id}/results'),
-                  ),
-              ],
+          AreaBox(
+            area: Area.pink,
+            title: 'Mock tests',
+            children: [
+              _MockChart(
+                sessions: [
+                  for (final s in mocks.reversed)
+                    if (s.bankId == bank.meta.id) s,
+                ],
+              ),
+              if (mocks.isNotEmpty)
+                _LinkRow(
+                  label: mocks.length == 1 ? '1 test ›' : 'All ${mocks.length} tests ›',
+                  onTap: () => context.push('/mcq/history'),
+                ),
+            ],
+          ),
+          if (log != null)
+            _FindingYourWay(
+              bank: bank,
+              log: log,
+              open: _findingOpen,
+              onOpen: () => setState(() => _findingOpen = true),
             ),
         ],
       ),
     );
   }
 
-  static String _date(DateTime? d) {
-    if (d == null) return '';
-    final l = d.toLocal();
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${two(l.day)}/${two(l.month)}/${l.year} ${two(l.hour)}:${two(l.minute)}';
+  /// The Parts with questions, or one Part's chapters; a chapter opens Practise
+  /// on it. Nothing when the bank's questions have no places.
+  Widget _where(Bank bank, AnswerLog log) {
+    final parts = const BookTags().tags(bank, log, const {});
+    if (parts.isEmpty) return const SizedBox.shrink();
+    final open = parts.where((t) => placeIdOf(t) == _part).firstOrNull;
+    void practise(Tag tag) => openPractice(context, bank.meta.id, place: placeIdOf(tag));
+    Widget row(Tag tag, VoidCallback onTap) => PlaceRow(
+      bank: bank,
+      tag: tag,
+      count: tag.questionIds.length,
+      tally: log.tally(tag.questionIds),
+      onTap: onTap,
+    );
+    return AreaBox(
+      area: Area.slate,
+      title: 'Where in the book',
+      children: [
+        RowCard(
+          rows: [
+            if (open == null)
+              for (final part in parts)
+                row(part, part.children.isEmpty ? () => practise(part) : () => setState(() => _part = placeIdOf(part)))
+            else ...[
+              _LinkRow(label: '‹ All Parts', onTap: () => setState(() => _part = null)),
+              for (final chapter in open.children) row(chapter, () => practise(chapter)),
+            ],
+          ],
+        ),
+      ],
+    );
   }
 }
 
-/// How a practice session ended early went, e.g. "Ended early · 5 of 8 right".
-class _EndedEarly extends ConsumerWidget {
-  const _EndedEarly({required this.sessionId});
+/// The bank's ring and how its questions went last time.
+class _BankCard extends StatelessWidget {
+  const _BankCard({required this.bank, required this.tally});
 
-  final String sessionId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tally = ref.watch(_tallyProvider(sessionId)).value;
-    return Text(tally == null ? 'Ended early' : 'Ended early · ${tally.right} of ${tally.total} right');
-  }
-}
-
-class _AccuracyRow extends StatelessWidget {
-  const _AccuracyRow({required this.stat});
-
-  final SectionStat stat;
+  final Bank bank;
+  final AnswerTally tally;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final c = context.colours;
+    final type = context.theme.typography.body;
+    return AppCard(
+      child: Row(
         children: [
-          DefaultTextStyle.merge(
-            style: TextStyle(color: context.colours.text),
-            child: Row(
+          AnswerRing(tally: tally, size: 56),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: Text(stat.title)),
-                Text('${stat.percent.round()}%'),
+                Text(bank.meta.title, style: type.lg.copyWith(fontWeight: FontWeight.w600, color: c.text)),
+                const SizedBox(height: 4),
+                Text(tally.words(), style: type.md.copyWith(color: c.text)),
               ],
             ),
           ),
-          const SizedBox(height: 4),
-          ProgressBar(
-            value: stat.percent / 100,
-            height: 8,
-            colour: stat.percent >= 60 ? context.colours.correct : context.colours.wrong,
-          ),
         ],
+      ),
+    );
+  }
+}
+
+/// A row of text that goes somewhere: "‹ All Parts", "All 4 tests ›".
+class _LinkRow extends StatelessWidget {
+  const _LinkRow({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colours;
+    return FTappable(
+      behavior: HitTestBehavior.opaque,
+      onPress: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48, minWidth: double.infinity),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          child: Text(
+            label,
+            style: context.theme.typography.body.sm.copyWith(fontWeight: FontWeight.w600, color: c.text),
+          ),
+        ),
       ),
     );
   }
@@ -302,20 +320,24 @@ class _MockChart extends StatelessWidget {
 
 /// "Finding your way": how often the learner picked the right place, first
 /// between places that get mixed up, then by chapter, weakest first. Each row
-/// starts practice on those places. Hidden until there are picks.
+/// starts practice on those places. Folded until tapped, and hidden until
+/// there are picks.
 class _FindingYourWay extends ConsumerWidget {
-  const _FindingYourWay({required this.bank});
+  const _FindingYourWay({required this.bank, required this.log, required this.open, required this.onOpen});
 
   final Bank bank;
+  final AnswerLog log;
+  final bool open;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final log = ref.watch(answerLogProvider(bank.meta.id)).value;
-    if (log == null) return const SizedBox.shrink();
     final overlaps = overlapScores(bank, log);
     final chapters = chapterScores(log);
     if (overlaps.isEmpty && chapters.isEmpty) return const SizedBox.shrink();
     final c = context.colours;
+    final right = chapters.fold(0, (n, ch) => n + ch.right);
+    final total = chapters.fold(0, (n, ch) => n + ch.total);
     FTile row(String label, int right, int total, List<String> places) {
       final ids = questionsAt(bank, places);
       return FTile(
@@ -326,20 +348,23 @@ class _FindingYourWay extends ConsumerWidget {
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: AreaBox(
-        area: Area.slate,
-        title: 'Finding your way',
-        children: [
-          FTileGroup(
-            children: [
-              for (final o in overlaps) row(o.places.map(placeName).join(' or '), o.right, o.total, o.places),
-              for (final ch in chapters) row(placeName(ch.chapter), ch.right, ch.total, [ch.chapter]),
-            ],
-          ),
-        ],
+    return FoldBox(
+      area: Area.slate,
+      title: 'Finding your way',
+      open: open,
+      onOpen: onOpen,
+      folded: Text(
+        'Right place $right of $total times',
+        style: context.theme.typography.body.sm.copyWith(color: c.mutedText),
       ),
+      children: [
+        FTileGroup(
+          children: [
+            for (final o in overlaps) row(o.places.map(placeName).join(' or '), o.right, o.total, o.places),
+            for (final ch in chapters) row(placeName(ch.chapter), ch.right, ch.total, [ch.chapter]),
+          ],
+        ),
+      ],
     );
   }
 }

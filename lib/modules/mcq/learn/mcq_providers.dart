@@ -6,7 +6,6 @@ import 'package:path/path.dart' as p;
 import '../data/answer_log.dart';
 import '../data/bank_store.dart';
 import '../data/session_repository.dart';
-import '../data/stats_repository.dart';
 import '../tags/tag.dart';
 
 /// The folder that bank folders (and so their images) live in.
@@ -49,11 +48,6 @@ final answerLogProvider = FutureProvider.autoDispose.family<AnswerLog, String>((
 final openSessionProvider = FutureProvider.autoDispose.family<SessionView?, SessionMode>(
   (ref, mode) => ref.watch(sessionRepositoryProvider).findOpen(mode),
 );
-
-final bankStatsProvider = FutureProvider.autoDispose.family<BankStats?, String>((ref, bankId) async {
-  final bank = await ref.watch(bankByIdProvider(bankId).future);
-  return bank == null ? null : ref.watch(statsRepositoryProvider).forBank(bank);
-});
 
 /// A bank's accent colour from its `#RRGGBB` value.
 Color bankColour(String hex) {

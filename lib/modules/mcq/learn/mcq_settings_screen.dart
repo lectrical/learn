@@ -139,7 +139,7 @@ class McqSettingsScreen extends ConsumerWidget {
     try {
       await _backup(ref).import(File(path));
       ref.invalidate(openSessionProvider);
-      ref.invalidate(bankStatsProvider);
+      ref.invalidate(answerLogProvider);
       if (context.mounted) showToast(context, 'Progress restored');
     } on BackupFormatException catch (e) {
       if (context.mounted) showToast(context, e.message);
