@@ -1,9 +1,12 @@
+import 'package:bank_format/bank_format.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forui/forui.dart';
 import 'package:lectrical_learn/core/app_theme.dart';
 import 'package:lectrical_learn/core/widgets/app_page.dart';
 import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
 import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
 import 'package:lectrical_learn/modules/mcq/learn/widgets/answer_ring.dart';
+import 'package:lectrical_learn/modules/mcq/learn/widgets/place_box.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/app_harness.dart';
@@ -67,6 +70,14 @@ Future<(Harness, String)> placedSession(WidgetTester tester, String marks) async
 Future<void> openResults(WidgetTester tester, Harness h, String id, {String query = ''}) async {
   await tester.pumpWidget(h.app('/mcq/session/$id/results$query'));
   await settle(tester);
+}
+
+/// Scrolls the page until [finder] has been built.
+Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 8 && finder.evaluate().isEmpty; i++) {
+    await tester.drag(find.byType(ListView).first, const Offset(0, -250));
+    await tester.pump();
+  }
 }
 
 const ch53 = 'Chapter 53 · Switchgear';
@@ -154,6 +165,38 @@ void main() {
     final box = tester.widget<StatusBox>(find.ancestor(of: find.text("Time's up"), matching: find.byType(StatusBox)));
     final c = tester.element(find.text("Time's up")).colours;
     expect(box.status, c.flag);
+    await unmount(tester);
+  });
+
+  testWidgets('the more places row is as wide as its card', (tester) async {
+    usePhoneScreen(tester);
+    final (h, id) = await placedSession(tester, 'wwwwww');
+    await openResults(tester, h, id);
+    final more = find.text('2 more places ›');
+    await scrollTo(tester, more);
+    final row = tester.getSize(find.ancestor(of: more, matching: find.byWidgetPredicate((w) => w is FTappable)).first);
+    final card = tester.getSize(find.ancestor(of: more, matching: find.byType(RowCard)));
+    expect(row.width, closeTo(card.width, 1));
+    await unmount(tester);
+  });
+
+  testWidgets('Practise the N counts only the wrong ones still in the bank', (tester) async {
+    usePhoneScreen(tester);
+    final (h, id) = await placedSession(tester, 'wwrrrr');
+    final bank = placedBank();
+    h.banks = [
+      Bank(
+        meta: bank.meta,
+        sections: bank.sections,
+        questionsBySection: {'all': bank.questionsBySection['all']!.skip(1).toList()},
+        tests: bank.tests,
+        folder: bank.folder,
+        book: bank.book,
+      ),
+    ];
+    await openResults(tester, h, id);
+    await scrollTo(tester, find.textContaining('Practise the'));
+    expect(find.text('Practise the 1'), findsOneWidget);
     await unmount(tester);
   });
 

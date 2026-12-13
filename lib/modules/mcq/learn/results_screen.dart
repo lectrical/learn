@@ -50,9 +50,11 @@ class ResultsScreen extends ConsumerWidget {
     final tally = AnswerTally.ofItems(view.items);
     final passed = _scoreOf(view).passed;
     final places = wrongPlaces(view.items, view.snapshots);
+    // The wrong (or unanswered) ones the bank still has, to practise again.
     final wrongIds = [
       for (var i = 0; i < view.items.length; i++)
-        if (view.items[i].isCorrect != true) view.snapshots[i].questionId,
+        if (view.items[i].isCorrect != true && bank?.questionById(view.snapshots[i].questionId) != null)
+          view.snapshots[i].questionId,
     ];
 
     return AppPage(
@@ -171,8 +173,6 @@ class _WrongPlacesState extends State<_WrongPlaces> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colours;
-    final type = context.theme.typography.body;
     final places = widget.places;
     final shown = _all || places.length <= 4 ? places : places.take(3).toList();
     final more = places.length - shown.length;
@@ -183,17 +183,7 @@ class _WrongPlacesState extends State<_WrongPlaces> {
         RowCard(
           rows: [
             for (final p in shown) _row(context, p),
-            if (more > 0)
-              FTappable(
-                onPress: () => setState(() => _all = true),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    child: Text('$more more places ›', style: type.sm.copyWith(color: c.primaryText)),
-                  ),
-                ),
-              ),
+            if (more > 0) LinkRow(label: '$more more places ›', onTap: () => setState(() => _all = true)),
           ],
         ),
       ],
