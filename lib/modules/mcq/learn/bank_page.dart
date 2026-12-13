@@ -57,6 +57,8 @@ class BankPage extends ConsumerWidget {
       body: FTabs(
         expands: true,
         control: FTabControl.managed(initial: tab.index),
+        // Tall enough to tap easily.
+        style: const .delta(minHeight: 48),
         children: [
           FTabEntry(
             label: const Text('Practise'),
