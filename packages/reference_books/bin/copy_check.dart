@@ -4,7 +4,8 @@
 //   dart run reference_books:copy_check <folder> "<name>" <bank folder>
 //
 // Reads <folder>/<name>.targets.json (from question_targets) and the bank. Checks each question's
-// text, answers, hint and explanation, and prints `q-xxxxxxxx: "<copied words>"` for each run.
+// text, answers, hint, explanation and find note's reasons, and prints `q-xxxxxxxx: "<copied words>"`
+// for each run.
 // Exits with 1 when anything is copied, 64 when used wrongly.
 import 'dart:io';
 
@@ -48,7 +49,14 @@ Future<void> main(List<String> arguments) async {
     ];
     if (theirs.isEmpty) continue;
     checked++;
-    final ours = [q.question, for (final a in q.answers) a.text, ?q.hint, ?q.explanation];
+    final ours = [
+      q.question,
+      for (final a in q.answers) a.text,
+      ?q.hint,
+      ?q.explanation,
+      ?q.find?.why,
+      ?q.find?.notHereWhy,
+    ];
     final name = q.id.isEmpty ? 'new question "${q.question}"' : q.id;
     for (final run in {for (final text in ours) ...sharedRuns(text, theirs)}) {
       stdout.writeln('$name: "$run"');
