@@ -172,7 +172,7 @@ class ChoicePill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           onPress: onPress,
           prefix: icon != null ? Icon(icon) : (selected ? const Icon(FLucideIcons.check) : null),
-          child: Text(label),
+          child: ButtonLabel(label),
         ),
       );
 }

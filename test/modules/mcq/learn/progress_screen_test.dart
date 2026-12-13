@@ -16,15 +16,8 @@ import 'history_screen_test.dart' show sitMock;
 /// The Progress page's own list (a chart lower down scrolls too).
 final page = find.byType(Scrollable).first;
 
-/// [wide] makes room for two bank pills: the test font draws every letter 1 em wide.
-Future<Harness> progressOf(
-  WidgetTester tester, {
-  List<Bank>? banks,
-  Future<void> Function(Harness)? before,
-  bool wide = false,
-}) async {
+Future<Harness> progressOf(WidgetTester tester, {List<Bank>? banks, Future<void> Function(Harness)? before}) async {
   usePhoneScreen(tester);
-  if (wide) tester.view.physicalSize = const Size(1800, 2340);
   final h = (await tester.runAsync(() => Harness.create(banks: banks)))!;
   if (before != null) await tester.runAsync(() => before(h));
   await tester.pumpWidget(h.app('/mcq/progress'));
@@ -112,7 +105,7 @@ void main() {
   });
 
   testWidgets("the tests link counts this bank's mock tests, and History shows only those", (tester) async {
-    await progressOf(tester, wide: true, before: (h) async {
+    await progressOf(tester, before: (h) async {
       h.banks = [...h.banks, syntheticBank()];
       await sitMock(h, right: true);
       await sitMock(h, right: false);
@@ -127,7 +120,7 @@ void main() {
   });
 
   testWidgets('a bank with no mock tests has no tests link, though another bank has some', (tester) async {
-    await progressOf(tester, wide: true, before: (h) async {
+    await progressOf(tester, before: (h) async {
       h.banks = [...h.banks, syntheticBank()];
       await sitMock(h, right: true);
     });
