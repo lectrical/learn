@@ -8,13 +8,14 @@ import '../../../core/app_theme.dart';
 import '../../../core/layout.dart';
 import '../../../core/settings.dart';
 import '../../../core/widgets/app_page.dart';
+import '../data/answer_log.dart';
 import '../data/bank_store.dart';
 import '../data/session_repository.dart';
 import 'mcq_providers.dart';
-import 'practise_tab.dart';
-import 'widgets/panels.dart';
+import 'widgets/answer_ring.dart';
 
-/// The multiple-choice home: paused sessions, quick actions and the banks.
+/// The multiple-choice home: a paused session to resume, the banks, and the
+/// way to Progress and Settings.
 class McqHomeScreen extends ConsumerWidget {
   const McqHomeScreen({super.key});
 
@@ -35,34 +36,6 @@ class McqHomeScreen extends ConsumerWidget {
           padding: pagePadding(context, top: 8),
           children: [
             for (final mode in SessionMode.values) _ContinueCard(mode: mode),
-            if (banks.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Row(children: [
-                Expanded(
-                  child: FButton(
-                    onPress: () => _withBank(context, banks, (b) => openPractice(context, b.meta.id)),
-                    prefix: const Icon(FLucideIcons.graduationCap),
-                    child: const ButtonLabel('Practise'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FButton(
-                    variant: .secondary,
-                    onPress: () => _withBank(context, banks, (b) => context.push('/mcq/bank/${b.meta.id}/mock')),
-                    prefix: const Icon(FLucideIcons.timer),
-                    child: const ButtonLabel('Mock test'),
-                  ),
-                ),
-              ]),
-              const SizedBox(height: 8),
-              FButton(
-                variant: .outline,
-                onPress: () => _withBank(context, banks, (b) => openPractice(context, b.meta.id, filter: 'wrong')),
-                prefix: const Icon(FLucideIcons.rotateCcw),
-                child: const ButtonLabel('Review mistakes'),
-              ),
-            ],
             const SectionHeading('Question banks'),
             if (banksAsync.isLoading) const Center(child: Padding(padding: EdgeInsets.all(24), child: FCircularProgress())),
             if (!banksAsync.isLoading && banks.isEmpty)
@@ -78,13 +51,6 @@ class McqHomeScreen extends ConsumerWidget {
                   onPress: () => context.push('/mcq/progress'),
                 ),
                 FTile(
-                  prefix: const Icon(FLucideIcons.history),
-                  title: const Text('History'),
-                  subtitle: const Text('Past mock tests and their answers'),
-                  suffix: const Icon(FLucideIcons.chevronRight),
-                  onPress: () => context.push('/mcq/history'),
-                ),
-                FTile(
                   prefix: const Icon(FLucideIcons.settings),
                   title: const Text('Settings'),
                   suffix: const Icon(FLucideIcons.chevronRight),
@@ -97,34 +63,9 @@ class McqHomeScreen extends ConsumerWidget {
       ),
     );
   }
-
-  /// Runs [action] with the only bank, or asks which bank when there are several.
-  Future<void> _withBank(BuildContext context, List<Bank> banks, void Function(Bank) action) async {
-    if (banks.length == 1) return action(banks.single);
-    final chosen = await showFSheet<Bank>(
-      context: context,
-      side: .btt,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: FTileGroup(
-            label: const Text('Which bank?'),
-            children: [
-              for (final b in banks)
-                FTile(
-                  prefix: ColourDot(colour: bankColour(b.meta.colour)),
-                  title: Text(b.meta.title),
-                  onPress: () => Navigator.pop(context, b),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (chosen != null) action(chosen);
-  }
 }
 
+/// A paused session: its ring, where it is up to, and its title.
 class _ContinueCard extends ConsumerWidget {
   const _ContinueCard({required this.mode});
 
@@ -134,20 +75,24 @@ class _ContinueCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final view = ref.watch(openSessionProvider(mode)).value;
     if (view == null) return const SizedBox.shrink();
-    final answered = view.items.where((i) => i.chosenIndex != null).length;
     final c = context.colours;
     final type = context.theme.typography.body;
     final what = mode == SessionMode.practice ? 'practice' : 'mock test';
     return AppCard(
       onPress: () => context.push('/mcq/session/${view.session.id}'),
       child: Row(children: [
-        Icon(FLucideIcons.circlePlay, size: 32, color: c.primaryText),
+        AnswerRing(
+          tally: AnswerTally.ofItems(view.items),
+          showNumber: false,
+          // A mock test doesn't say how it is going until the end.
+          marked: mode == SessionMode.practice,
+        ),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Resume $what — ${view.session.currentIndex + 1} of ${view.items.length}',
+            Text('Resume $what · Question ${view.session.currentIndex + 1} of ${view.items.length}',
                 style: type.md.copyWith(fontWeight: FontWeight.w600, color: c.text)),
-            Text('${view.session.title} · $answered answered', style: type.sm.copyWith(color: c.mutedText)),
+            Text(view.session.title, style: type.sm.copyWith(color: c.mutedText)),
           ]),
         ),
         Icon(FLucideIcons.chevronRight, color: c.mutedText),
@@ -156,6 +101,7 @@ class _ContinueCard extends ConsumerWidget {
   }
 }
 
+/// A bank: its title, how its questions have gone, and a ring for them.
 class _BankCard extends ConsumerWidget {
   const _BankCard({required this.bank});
 
@@ -163,30 +109,25 @@ class _BankCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final stats = ref.watch(bankStatsProvider(bank.meta.id)).value;
-    final colour = bankColour(bank.meta.colour);
+    final ids = {for (final q in bank.allQuestions) q.id};
+    final tally = ref.watch(answerLogProvider(bank.meta.id)).value?.tally(ids) ??
+        AnswerTally(right: 0, wrong: 0, notTried: ids.length);
     final c = context.colours;
     final type = context.theme.typography.body;
+    final words = tally.tried ? tally.words() : 'Not started · ${ids.length == 1 ? '1 question' : '${ids.length} questions'}';
     return AppCard(
-      padding: EdgeInsets.zero,
       onPress: () => context.push('/mcq/bank/${bank.meta.id}'),
-      child: Container(
-        decoration: BoxDecoration(border: Border(left: BorderSide(color: colour, width: 6))),
-        padding: const EdgeInsets.all(14),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(bank.meta.title, style: type.lg.copyWith(fontWeight: FontWeight.w600, color: c.text)),
-              if (bank.meta.description != null)
-                Text(bank.meta.description!, maxLines: 2, overflow: TextOverflow.ellipsis, style: type.sm.copyWith(color: c.text)),
-              const SizedBox(height: 4),
-              Text('${bank.allQuestions.length} questions · ${stats?.seen ?? 0} seen', style: type.xs.copyWith(color: c.mutedText)),
-            ]),
-          ),
-          const SizedBox(width: 12),
-          ProgressRing(value: stats?.coverage ?? 0, colour: colour),
-        ]),
-      ),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(bank.meta.title, style: type.lg.copyWith(fontWeight: FontWeight.w600, color: c.text)),
+            const SizedBox(height: 2),
+            Text(words, style: type.sm.copyWith(color: c.mutedText)),
+          ]),
+        ),
+        const SizedBox(width: 12),
+        AnswerRing(tally: tally, size: 56),
+      ]),
     );
   }
 }

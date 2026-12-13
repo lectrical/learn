@@ -21,17 +21,6 @@ Future<void> sitMock(Harness h, {required bool right}) async {
 }
 
 void main() {
-  testWidgets('the multiple-choice home has a History tile', (tester) async {
-    usePhoneScreen(tester);
-    final h = (await tester.runAsync(Harness.create))!;
-    await tester.pumpWidget(h.app('/mcq'));
-    await settle(tester);
-    await tapVisible(tester, find.text('History'));
-    await settle(tester);
-    expect(find.text('Mock test history'), findsOneWidget);
-    await unmount(tester);
-  });
-
   testWidgets('history lists mock tests newest first, without practice', (tester) async {
     usePhoneScreen(tester);
     final h = (await tester.runAsync(Harness.create))!;
