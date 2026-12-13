@@ -8,10 +8,19 @@ import '../palette.dart';
 /// with a heading. Fields inside keep a solid fill. Use this rather than
 /// tinting a box yourself.
 class AreaBox extends StatelessWidget {
-  const AreaBox({super.key, required this.area, this.title, required this.children});
+  const AreaBox({
+    super.key,
+    required this.area,
+    this.title,
+    this.action,
+    required this.children,
+  });
 
   final Area area;
   final String? title;
+
+  /// A button at the right of the heading.
+  final Widget? action;
   final List<Widget> children;
 
   @override
@@ -36,12 +45,22 @@ class AreaBox extends StatelessWidget {
                 if (heading != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        heading,
-                        style: context.theme.typography.body.md.copyWith(fontWeight: FontWeight.w700, color: c.text),
-                      ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              heading,
+                              style: context.theme.typography.body.md.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: c.text,
+                              ),
+                            ),
+                          ),
+                        ),
+                        ?action,
+                      ],
                     ),
                   ),
                 ...children,
@@ -57,7 +76,13 @@ class AreaBox extends StatelessWidget {
 /// [theme] adjusted for a wash behind it: text fields and dropdowns filled so
 /// the wash doesn't show through, and a switch that is off still visible.
 FThemeData _onWash(FThemeData theme, AppPalette c) => theme.copyWith(
-  textFieldStyles: .delta([.all(.delta(color: .delta([.all(c.background)])))]),
-  selectStyle: .delta(fieldStyles: .delta([.all(.delta(color: .delta([.all(c.background)])))])),
+  textFieldStyles: .delta([
+    .all(.delta(color: .delta([.all(c.background)]))),
+  ]),
+  selectStyle: .delta(
+    fieldStyles: .delta([
+      .all(.delta(color: .delta([.all(c.background)]))),
+    ]),
+  ),
   switchStyle: .delta(trackColor: .delta([.base(c.offTrack)])),
 );
