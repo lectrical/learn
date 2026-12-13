@@ -1,7 +1,8 @@
 import 'package:bank_format/bank_format.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/widgets.dart' show Scrollable;
+import 'package:flutter/widgets.dart' show Scrollable, Size;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lectrical_learn/core/widgets/area_box.dart';
 import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
 import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
 import 'package:lectrical_learn/modules/mcq/learn/practise_tab.dart';
@@ -122,6 +123,21 @@ void main() {
     await tapVisible(tester, find.text(bank.title));
     await settle(tester);
     expect(h.settings.hiddenBankIds, isEmpty);
+    await unmount(tester);
+  });
+
+  testWidgets('settings groups sit in shaded boxes, neighbours in different shades', (tester) async {
+    tester.view.physicalSize = const Size(1080, 12000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final h = (await tester.runAsync(Harness.create))!;
+    await tester.pumpWidget(h.app('/mcq/settings'));
+    await settle(tester);
+    final boxes = tester.widgetList<ShadeBox>(find.byType(ShadeBox)).toList();
+    expect(boxes.map((b) => b.title), ['Look and feel', 'Banks shown', 'Progress backup', 'Problems']);
+    for (var i = 1; i < boxes.length; i++) {
+      expect(boxes[i].deep, isNot(boxes[i - 1].deep));
+    }
     await unmount(tester);
   });
 
