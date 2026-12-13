@@ -14,6 +14,7 @@ import 'author/coverage_screen.dart';
 import 'author/publish_screens.dart';
 import 'author/tests_editor.dart';
 import 'learn/bank_screen.dart';
+import 'learn/guide_screen.dart';
 import 'learn/history_screen.dart';
 import 'learn/mcq_home_screen.dart';
 import 'learn/mcq_settings_screen.dart';
@@ -54,6 +55,10 @@ class McqModule extends LearningModule {
         GoRoute(
           path: '/mcq/bank/:bankId',
           builder: (context, state) => BankScreen(bankId: state.pathParameters['bankId']!),
+        ),
+        GoRoute(
+          path: '/mcq/bank/:bankId/guide',
+          builder: (context, state) => GuideScreen(bankId: state.pathParameters['bankId']!),
         ),
         GoRoute(
           path: '/mcq/bank/:bankId/practice',

@@ -50,6 +50,25 @@ class BankScreen extends ConsumerWidget {
               ),
             ]),
           ),
+          if (bank.guide.isNotEmpty)
+            AppCard(
+              margin: const EdgeInsets.symmetric(vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              onPress: () => context.push('/mcq/bank/$bankId/guide'),
+              semanticsLabel: 'How the book is laid out',
+              child: Row(children: [
+                Icon(FLucideIcons.map, color: c.primaryText),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('How the book is laid out', style: type.md.copyWith(fontWeight: FontWeight.w600, color: c.text)),
+                    const SizedBox(height: 2),
+                    Text('Where to look, and the places that get mixed up', style: type.sm.copyWith(color: c.mutedText)),
+                  ]),
+                ),
+                Icon(FLucideIcons.chevronRight, color: c.mutedText),
+              ]),
+            ),
           for (final (s, depth) in sectionsWithDepth(bank))
             Builder(builder: (context) {
               final stat = stats?.sections.where((x) => x.sectionId == s.id).firstOrNull;

@@ -95,6 +95,8 @@ class BankEditor {
     List<SectionDef>? sections,
     List<TagDef>? topics,
     List<TagDef>? skills,
+    List<BookEntry>? book,
+    List<GuideRule>? guide,
   }) {
     _guard(folder, 'bank.yaml');
     return _file(folder, 'bank.yaml').writeAsString(
@@ -103,6 +105,8 @@ class BankEditor {
         sections ?? bank.sections,
         topics: topics ?? bank.topics,
         skills: skills ?? bank.skills,
+        book: book ?? bank.book,
+        guide: guide ?? bank.guide,
       ),
     );
   }
@@ -162,6 +166,18 @@ class BankEditor {
         licence: meta.licence,
       ),
     );
+    return load(folder);
+  }
+
+  /// Saves the book outline (where things are in the book, and which places get mixed up).
+  Future<LoadResult> saveBook(String folder, List<BookEntry> book) async {
+    await _writeBankYaml(folder, await _bank(folder), book: book);
+    return load(folder);
+  }
+
+  /// Saves the guide's rules for telling places apart.
+  Future<LoadResult> saveGuide(String folder, List<GuideRule> guide) async {
+    await _writeBankYaml(folder, await _bank(folder), guide: guide);
     return load(folder);
   }
 

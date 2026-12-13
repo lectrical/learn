@@ -1,6 +1,7 @@
 import 'issue.dart';
 import 'models.dart';
 import 'parser.dart';
+import 'places.dart';
 import 'source.dart';
 
 /// Problems with a single question that don't need any files: text, answers,
@@ -15,6 +16,18 @@ List<String> questionProblems(Question q) {
   if (correct != 1) out.add('Needs exactly one correct answer (found $correct)');
   final d = q.difficulty;
   if (d != null && (d < 1 || d > 3)) out.add('Difficulty must be 1, 2 or 3');
+  final find = q.find;
+  if (find != null) {
+    for (final k in find.keys) {
+      if (!containsKey(q.question, k)) out.add('Key word not in the question: "$k"');
+      // The Author area writes key words separated by commas.
+      if (k.contains(',')) out.add('Key word can\'t contain a comma: "$k"');
+    }
+    final notHere = find.notHere;
+    if (notHere != null && placeFromId(notHere) == null) out.add('Not here must be a place in the book: $notHere');
+    final place = find.place;
+    if (place != null && placeFromId(place) == null) out.add('Place must be a place in the book: $place');
+  }
   for (final (i, link) in q.further.indexed) {
     final n = 'Link ${i + 1}';
     if (!linkTypes.contains(link.type)) out.add('$n: unknown type "${link.type}" (${linkTypes.join(' or ')})');

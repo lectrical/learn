@@ -95,6 +95,11 @@ class _CoverageScreenState extends ConsumerState<CoverageScreen> {
           ),
         ),
       ),
+      if (_findCount(bank, group) case (final n, final m) when m > 0)
+        Padding(
+          padding: const EdgeInsets.only(left: 24, bottom: 4),
+          child: Text('$n of $m with How to find it', style: type.sm.copyWith(color: c.mutedText)),
+        ),
       if (open)
         for (final t in targets)
           FTappable(
@@ -148,6 +153,15 @@ class _CoverageScreenState extends ConsumerState<CoverageScreen> {
     final covered = targets.where(coverage.covered.containsKey).length;
     final skipped = targets.where(coverage.skipped.containsKey).length;
     return '$covered covered, ${targets.length - covered - skipped} missing, $skipped skipped';
+  }
+
+  /// How many of the questions in chapter [group] have a How to find it note, of how many.
+  static (int, int) _findCount(Bank bank, String group) {
+    final here = [
+      for (final q in bank.allQuestions)
+        if (placeOfQuestion(q)?.chapter == group) q,
+    ];
+    return (here.where((q) => q.find != null && !q.find!.isEmpty).length, here.length);
   }
 
   static String _groupName(String group) => switch (group) {

@@ -5,6 +5,7 @@ import '../../../../core/app_theme.dart';
 import '../../../../core/layout.dart';
 import '../../../../core/settings.dart';
 import '../../../../core/widgets/app_page.dart';
+import '../../engine/place_choices.dart';
 
 /// The options in a few words, e.g. "Up to 20 · Random · Answers fixed · No timer".
 String practiceOptionsText(SettingsRepository s) => [
@@ -12,7 +13,16 @@ String practiceOptionsText(SettingsRepository s) => [
   s.practiceRandom ? 'Random' : 'In order',
   s.shuffleAnswers ? 'Answers shuffled' : 'Answers fixed',
   s.practiceTimer == null ? 'No timer' : '${s.practiceTimer} min',
+  ?switch (placeDrillOf(s)) {
+    PlaceDrill.off => null,
+    PlaceDrill.chapter => 'Where to look: chapter',
+    PlaceDrill.chapterAndSection => 'Where to look: chapter and section',
+  },
 ].join(' · ');
+
+/// The saved "Where would you look?" choice.
+PlaceDrill placeDrillOf(SettingsRepository s) =>
+    PlaceDrill.values.where((d) => d.name == s.placeDrill).firstOrNull ?? PlaceDrill.off;
 
 /// Opens the popup with how many questions, their order, the answer order and the timer.
 Future<void> showPracticeOptions(BuildContext context, SettingsRepository settings) => showFSheet<void>(
@@ -70,6 +80,23 @@ class _PracticeOptions extends StatelessWidget {
                 ]),
                 const SectionHeading('Answer order'),
                 AnswerOrderPills(settings: settings),
+                const SizedBox(height: 16),
+                FSwitch(
+                  label: const Text('Ask where to look first'),
+                  semanticsLabel: 'Ask where to look first',
+                  value: placeDrillOf(settings) != PlaceDrill.off,
+                  onChange: (on) => settings.setPlaceDrill((on ? PlaceDrill.chapter : PlaceDrill.off).name),
+                ),
+                if (placeDrillOf(settings) != PlaceDrill.off) ...[
+                  const SizedBox(height: 12),
+                  FSwitch(
+                    label: const Text('Ask the section too'),
+                    semanticsLabel: 'Ask the section too',
+                    value: placeDrillOf(settings) == PlaceDrill.chapterAndSection,
+                    onChange: (on) =>
+                        settings.setPlaceDrill((on ? PlaceDrill.chapterAndSection : PlaceDrill.chapter).name),
+                  ),
+                ],
                 const SectionHeading('Timer'),
                 pills([
                   for (final m in timers)

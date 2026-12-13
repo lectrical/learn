@@ -11,12 +11,32 @@ import '../../../../core/layout.dart';
 import '../../../../core/links.dart';
 import '../../../../core/palette.dart';
 import '../../../../core/widgets/app_page.dart';
+import '../../engine/place_choices.dart';
+import '../../engine/snapshot.dart';
 
-/// The practice-mode hint, once the learner asks for it.
+/// The "Where to look" hint for [s], one step per tap: the Part, the chapter,
+/// the section, then the author's hint. Steps the learner has just answered
+/// in the drill are left out. Just the author's hint when the place isn't known.
+List<String> hintLadder(Bank? bank, QuestionSnapshot s) {
+  final place = s.place == null ? null : placeFromId(s.place!);
+  final hint = s.hint;
+  if (place == null) return [?hint];
+  String label(String id) => bank == null ? placeName(id) : placeLabel(bank, id);
+  final drilledChapter = s.chapterStep != null;
+  final drilledSection = s.sectionStep != null;
+  return [
+    if (!drilledChapter) label(place.part),
+    if (!drilledChapter && place.chapter != null) label(place.chapter!),
+    if (!drilledSection && place.section != null) label(place.section!),
+    ?hint,
+  ];
+}
+
+/// The practice-mode hint, as far as the learner has asked for it.
 class HintPanel extends StatelessWidget {
-  const HintPanel({super.key, required this.hint});
+  const HintPanel({super.key, required this.steps});
 
-  final String hint;
+  final List<String> steps;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +50,18 @@ class HintPanel extends StatelessWidget {
           children: [
             Icon(FLucideIcons.lightbulb, color: c.hint),
             const SizedBox(width: 10),
-            Expanded(child: Text(keepUnitsTogether(hint))),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (i, step) in steps.indexed)
+                    Padding(
+                      padding: EdgeInsets.only(top: i == 0 ? 0 : 6),
+                      child: Text(keepUnitsTogether(step)),
+                    ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -47,12 +78,19 @@ class ExplanationPanel extends StatelessWidget {
     this.explanation,
     this.reference,
     this.further = const [],
+    this.place,
+    this.find,
   });
 
   final bool correct;
   final String? explanation;
   final String? reference;
   final List<FurtherLink> further;
+
+  /// Where the answer is in the book (a place id), and the author's note on
+  /// how to find it: shown as "How to find it".
+  final String? place;
+  final FindNote? find;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +116,10 @@ class ExplanationPanel extends StatelessWidget {
                 Flexible(child: Text(reference!, style: type.sm.copyWith(color: c.mutedText))),
               ]),
             ],
+            if (place != null || (find != null && !find!.isEmpty)) ...[
+              const SizedBox(height: 8),
+              HowToFindIt(place: place, find: find),
+            ],
             if (explanation != null) ...[
               const SizedBox(height: 8),
               MarkdownBody(
@@ -92,6 +134,53 @@ class ExplanationPanel extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "How to find it": the author's note, in the order a learner uses it (key
+/// words, why here, why not the place it's often mixed up with, what to look
+/// up in the index), or without a note the way through the book to [place].
+class HowToFindIt extends StatelessWidget {
+  const HowToFindIt({super.key, required this.place, this.find});
+
+  /// Where the answer is, or null when the reference can't be read.
+  final String? place;
+  final FindNote? find;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colours;
+    final type = context.theme.typography.body;
+    final f = find == null || find!.isEmpty ? null : find;
+    final text = type.sm.copyWith(color: c.text);
+    final lines = <Widget>[
+      if (f == null && place != null) Text(placePath(place!), style: text),
+      if (f != null && f.keys.isNotEmpty)
+        Text('Key words: ${f.keys.join(', ')}', style: text.copyWith(fontStyle: FontStyle.italic)),
+      if (f?.why != null) Text(keepUnitsTogether('Why ${place == null ? 'here' : placeName(place!)}: ${f!.why}'), style: text),
+      if (f?.notHere != null)
+        Text(
+          keepUnitsTogether('Not ${placeName(f!.notHere!)}${f.notHereWhy == null ? '' : ': ${f.notHereWhy}'}'),
+          style: text,
+        ),
+      if (f?.index != null) Text('In the index: ${f!.index}', style: text),
+    ];
+    return StatusBox(
+      status: c.hint,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(FLucideIcons.map, size: 16, color: c.hint),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text('How to find it', style: type.md.copyWith(fontWeight: FontWeight.w600, color: c.text)),
+            ),
+          ]),
+          for (final l in lines) Padding(padding: const EdgeInsets.only(top: 4), child: l),
+        ],
       ),
     );
   }

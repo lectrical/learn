@@ -112,6 +112,14 @@ class SettingsRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether practice asks where to look before the answers: `off`,
+  /// `chapter` or `chapterAndSection`. Off at first.
+  String get placeDrill => _prefs.getString('placeDrill') ?? 'off';
+  Future<void> setPlaceDrill(String v) async {
+    await _prefs.setString('placeDrill', v);
+    notifyListeners();
+  }
+
   /// Whether answers are shuffled in new practice sessions and mock tests.
   /// Off at first: answers stay in the order the bank gives them.
   bool get shuffleAnswers => _prefs.getBool('shuffleAnswers') ?? false;

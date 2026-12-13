@@ -64,6 +64,13 @@ class SessionItems extends Table {
   /// may differ from [chosenIndex]. Empty for answers given before version 2.
   IntColumn get firstChosenIndex => integer().nullable()();
 
+  /// Where to look: whether the key words were checked, the chapter and
+  /// section picked (place ids), and how many steps of the hint were shown.
+  BoolColumn get keysChecked => boolean().withDefault(const Constant(false))();
+  TextColumn get chapterChoice => text().nullable()();
+  TextColumn get sectionChoice => text().nullable()();
+  IntColumn get hintSteps => integer().withDefault(const Constant(0))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -97,7 +104,7 @@ class ProgressDb extends _$ProgressDb {
   ProgressDb.open() : super(driftDatabase(name: 'lectrical_progress'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -106,6 +113,12 @@ class ProgressDb extends _$ProgressDb {
             await _addColumn(m, sessions, sessions.endedEarly);
             await _addColumn(m, sessionItems, sessionItems.answeredAt);
             await _addColumn(m, sessionItems, sessionItems.firstChosenIndex);
+          }
+          if (from < 3) {
+            await _addColumn(m, sessionItems, sessionItems.keysChecked);
+            await _addColumn(m, sessionItems, sessionItems.chapterChoice);
+            await _addColumn(m, sessionItems, sessionItems.sectionChoice);
+            await _addColumn(m, sessionItems, sessionItems.hintSteps);
           }
         },
       );

@@ -10,6 +10,8 @@ String writeBankYaml(
   List<SectionDef> sections, {
   List<TagDef> topics = const [],
   List<TagDef> skills = const [],
+  List<BookEntry> book = const [],
+  List<GuideRule> guide = const [],
 }) {
   final b = StringBuffer()
     ..writeln('id: ${_inline(meta.id)}')
@@ -22,6 +24,15 @@ String writeBankYaml(
   if (_has(meta.licence)) b.writeln('licence: ${_inline(meta.licence!)}');
   _writeTags(b, 'topics', topics, 0);
   _writeTags(b, 'skills', skills, 0);
+  _writeBook(b, 'book', book, 0);
+  if (guide.isNotEmpty) {
+    b.writeln('guide:');
+    for (final g in guide) {
+      b.writeln('  - title: ${_inline(g.title)}');
+      _field(b, 'text', g.text, 4);
+      if (g.places.isNotEmpty) b.writeln('    places: ${_idFlowList(g.places)}');
+    }
+  }
   if (sections.isEmpty) {
     b.writeln('sections: []');
   } else {
@@ -44,6 +55,22 @@ void _writeTags(StringBuffer b, String key, List<TagDef> tags, int indent) {
     _writeTags(b, 'children', t.children, indent + 4);
   }
 }
+
+void _writeBook(StringBuffer b, String key, List<BookEntry> entries, int indent) {
+  if (entries.isEmpty) return;
+  final pad = ' ' * indent;
+  b.writeln('$pad$key:');
+  for (final e in entries) {
+    b
+      ..writeln('$pad  - id: ${_quote(e.id)}')
+      ..writeln('$pad    title: ${_inline(e.title)}');
+    if (e.confusedWith.isNotEmpty) b.writeln('$pad    confused_with: ${_idFlowList(e.confusedWith)}');
+    _writeBook(b, 'children', e.children, indent + 4);
+  }
+}
+
+/// Place ids, always quoted so YAML keeps them as text.
+String _idFlowList(List<String> ids) => '[${ids.map(_quote).join(', ')}]';
 
 void _writeSections(StringBuffer b, List<SectionDef> sections, int indent) {
   final pad = ' ' * indent;
@@ -86,6 +113,16 @@ String writeSectionYaml(String sectionId, List<Question> questions) {
     if (_has(q.hint)) _field(b, 'hint', q.hint!, 4);
     if (_has(q.explanation)) _field(b, 'explanation', q.explanation!, 4);
     if (_has(q.reference)) _field(b, 'reference', q.reference!, 4);
+    final find = q.find;
+    if (find != null && !find.isEmpty) {
+      b.writeln('    find:');
+      if (find.keys.isNotEmpty) b.writeln('      keys: ${_flowList(find.keys)}');
+      if (_has(find.why)) _field(b, 'why', find.why!, 6);
+      if (_has(find.notHere)) b.writeln('      not_here: ${_quote(find.notHere!)}');
+      if (_has(find.notHereWhy)) _field(b, 'not_here_why', find.notHereWhy!, 6);
+      if (_has(find.index)) _field(b, 'index', find.index!, 6);
+      if (_has(find.place)) b.writeln('      place: ${_quote(find.place!)}');
+    }
     if (q.further.isNotEmpty) {
       b.writeln('    further:');
       for (final l in q.further) {
@@ -116,6 +153,8 @@ String writeTestsYaml(List<TestTemplate> tests) {
       ..writeln('    title: ${_inline(t.title)}')
       ..writeln('    time_limit_minutes: ${t.timeLimitMinutes}')
       ..writeln('    pass_mark_percent: ${t.passMarkPercent}');
+    if (t.order == TestOrder.exam) b.writeln('    order: exam');
+    if (_has(t.mixFrom)) b.writeln('    mix_from: ${_inline(t.mixFrom!)}');
     if (t.sections.isEmpty) {
       b.writeln('    sections: []');
     } else {

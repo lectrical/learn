@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lectrical_learn/modules/mcq/data/answer_log.dart';
+import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
 import 'package:lectrical_learn/modules/mcq/tags/stats_tags.dart';
 import 'package:lectrical_learn/modules/mcq/tags/tag.dart';
 
@@ -30,6 +31,7 @@ void main() {
       'Same mistake',
       'Slow',
       'Needed a hint',
+      'Hard to find',
       'Not seen yet',
       'Bookmarked',
     ]);
@@ -98,5 +100,30 @@ void main() {
     for (final t in const StatsTags().tags(tagBank([tq('q1')]), AnswerLog(const []), const {})) {
       expect(t.questionIds.isNotEmpty, t.id == 'not-seen', reason: t.id);
     }
+  });
+
+  LoggedAnswer placed(String id, {required bool chapterRight, bool? sectionRight}) => LoggedAnswer(
+    questionId: id,
+    sessionId: 'x',
+    mode: SessionMode.practice,
+    chosenText: 'right',
+    correct: true,
+    at: DateTime.utc(2025),
+    chapterPick: PlacePick(chosen: chapterRight ? '43' : '53', correct: '43', offered: const ['43', '53']),
+    sectionPick: sectionRight == null
+        ? null
+        : PlacePick(chosen: sectionRight ? '433' : '533', correct: '433', offered: const ['433', '533']),
+  );
+
+  test('hard to find covers a wrong place last time', () {
+    expect(covered('hard-to-find', [placed('q1', chapterRight: false)]), {'q1'});
+    expect(covered('hard-to-find', [placed('q1', chapterRight: true, sectionRight: false)]), {'q1'});
+    // An answer without picks doesn't count: the latest one with picks does.
+    expect(covered('hard-to-find', [placed('q1', chapterRight: false), ...run('q1', 'r')]), {'q1'});
+  });
+
+  test('a right place last time is not hard to find', () {
+    expect(covered('hard-to-find', [placed('q1', chapterRight: true, sectionRight: true)]), isEmpty);
+    expect(covered('hard-to-find', run('q1', 'w')), isEmpty);
   });
 }

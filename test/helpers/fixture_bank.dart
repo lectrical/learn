@@ -32,3 +32,52 @@ Bank syntheticBank({int perSection = 5}) {
     folder: 'banks/synthetic',
   );
 }
+
+/// A bank `placed` whose questions sit in Chapters 41, 43, 46, 52 and 53, with
+/// an outline in which 433 is confused with 533. The first question has a
+/// find note.
+Bank placedBank() {
+  const refs = ['411.3.3', '433.1.1', '461.1', '523.1', '533.1.1', '537.2.1'];
+  return Bank(
+    meta: const BankMeta(id: 'placed', title: 'Placed'),
+    sections: const [SectionDef(id: 'all', title: 'All', file: 'all.yaml')],
+    questionsBySection: {
+      'all': [
+        for (final (i, r) in refs.indexed)
+          Question(
+            id: 'q-5000000$i',
+            sectionId: 'all',
+            question: i == 0 ? 'Mobile equipment used outdoors needs which RCD?' : 'Question about $r',
+            answers: const [Answer(text: 'right', correct: true), Answer(text: 'wrong')],
+            hint: 'Author hint $i',
+            reference: 'BS 7671 Reg $r',
+            find: i == 0
+                ? const FindNote(
+                    keys: ['mobile equipment', 'outdoors'],
+                    why: 'Chapter 41 says when extra protection is needed.',
+                    notHere: '531',
+                    notHereWhy: 'Section 531 is about choosing the device.',
+                    index: 'Socket-outlets',
+                  )
+                : null,
+          ),
+      ],
+    },
+    tests: const [],
+    folder: 'banks/placed',
+    book: const [
+      BookEntry(id: '4', title: 'Protection for safety', children: [
+        BookEntry(id: '41', title: 'Protection against electric shock'),
+        BookEntry(id: '43', title: 'Protection against overcurrent', children: [
+          BookEntry(id: '433', title: 'Overload', confusedWith: ['533']),
+        ]),
+      ]),
+      BookEntry(id: '5', title: 'Selection and erection', children: [
+        BookEntry(id: '53', title: 'Switchgear', children: [BookEntry(id: '533', title: 'Overcurrent devices')]),
+      ]),
+    ],
+    guide: const [
+      GuideRule(title: 'Part 4 or Part 5?', text: 'Part 4 says what to achieve.', places: ['43', '53']),
+    ],
+  );
+}

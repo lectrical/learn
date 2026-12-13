@@ -10,6 +10,7 @@ import '../../../core/layout.dart';
 import '../../../core/widgets/app_page.dart';
 import '../learn/mcq_providers.dart';
 import 'author_controller.dart';
+import 'book_settings.dart';
 import 'shares_settings.dart';
 import 'tags_settings.dart';
 
@@ -162,6 +163,8 @@ class _BankSettingsScreenState extends ConsumerState<BankSettingsScreen> {
           ]),
           SharesSettings(bank: bank),
           TagsSettings(bank: bank),
+          BookSettings(bank: bank),
+          GuideSettings(bank: bank),
         ],
       ),
     );

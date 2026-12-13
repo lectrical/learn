@@ -1,9 +1,11 @@
 import 'dart:math';
 
+import 'package:bank_format/bank_format.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lectrical_learn/modules/mcq/data/progress_db.dart';
 import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
+import 'package:lectrical_learn/modules/mcq/engine/place_choices.dart';
 import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
 
 import '../../../helpers/fixture_bank.dart';
@@ -73,6 +75,80 @@ void main() {
 
     expect((await shown(shuffle: false, mode: SessionMode.practice)).toSet(), {written.join('|')});
     expect((await shown(shuffle: true, mode: SessionMode.mock)).toSet().length, greaterThan(1));
+  });
+
+  group('where to look', () {
+    Bank placed() {
+      final b = syntheticBank(perSection: 2);
+      var n = 0;
+      final refs = ['411.3.3', '433.1', '461.1', '533.1', '537.1', '523.1'];
+      return Bank(
+        meta: b.meta,
+        sections: b.sections,
+        folder: b.folder,
+        tests: const [],
+        questionsBySection: {
+          for (final e in b.questionsBySection.entries)
+            e.key: [for (final q in e.value) q.copyWith(reference: () => 'BS 7671 Reg ${refs[n++ % refs.length]}')],
+        },
+      );
+    }
+
+    Future<String> startDrill() {
+      final bank = placed();
+      return repo.start(
+        mode: SessionMode.practice,
+        bankId: 'synthetic',
+        title: 'Drill',
+        picked: pickQuestions(bank, [SectionRequest(sectionIds: {'a', 'a-child', 'b'})], random: false).picked,
+        bank: bank,
+        drill: PlaceDrill.chapterAndSection,
+      );
+    }
+
+    test('a session started with the drill freezes its choices', () async {
+      final id = await startDrill();
+      final first = await repo.load(id);
+      final again = await repo.load(id);
+      expect(first.snapshots.first.chapterStep, isNotNull);
+      expect(again.snapshots.first.chapterStep!.choices, first.snapshots.first.chapterStep!.choices);
+    });
+
+    test('picking a chapter is kept and cannot change', () async {
+      final id = await startDrill();
+      final item = (await repo.load(id)).items.first;
+      await repo.pickChapter(item.id, '43');
+      await repo.pickChapter(item.id, '41');
+      await repo.pickSection(item.id, '433');
+      await repo.checkKeys(item.id);
+      final after = (await repo.load(id)).items.first;
+      expect(after.chapterChoice, '43');
+      expect(after.sectionChoice, '433');
+      expect(after.keysChecked, isTrue);
+    });
+
+    test('hint steps count up and mark the hint used', () async {
+      final id = await startDrill();
+      final item = (await repo.load(id)).items.first;
+      await repo.useHintStep(item.id);
+      await repo.useHintStep(item.id);
+      final after = (await repo.load(id)).items.first;
+      expect(after.hintSteps, 2);
+      expect(after.hintUsed, isTrue);
+    });
+
+    test('a mock never gets steps', () async {
+      final bank = placed();
+      final id = await repo.start(
+        mode: SessionMode.mock,
+        bankId: 'synthetic',
+        title: 'Mock',
+        picked: pickQuestions(bank, [SectionRequest(sectionIds: {'b'})], random: false).picked,
+        bank: bank,
+        drill: PlaceDrill.chapterAndSection,
+      );
+      expect((await repo.load(id)).snapshots.every((s) => s.chapterStep == null), isTrue);
+    });
   });
 
   test('start rejects second open session per mode', () async {

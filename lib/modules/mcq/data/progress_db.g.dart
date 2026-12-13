@@ -1095,6 +1095,55 @@ class $SessionItemsTable extends SessionItems
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _keysCheckedMeta = const VerificationMeta(
+    'keysChecked',
+  );
+  @override
+  late final GeneratedColumn<bool> keysChecked = GeneratedColumn<bool>(
+    'keys_checked',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("keys_checked" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _chapterChoiceMeta = const VerificationMeta(
+    'chapterChoice',
+  );
+  @override
+  late final GeneratedColumn<String> chapterChoice = GeneratedColumn<String>(
+    'chapter_choice',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sectionChoiceMeta = const VerificationMeta(
+    'sectionChoice',
+  );
+  @override
+  late final GeneratedColumn<String> sectionChoice = GeneratedColumn<String>(
+    'section_choice',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hintStepsMeta = const VerificationMeta(
+    'hintSteps',
+  );
+  @override
+  late final GeneratedColumn<int> hintSteps = GeneratedColumn<int>(
+    'hint_steps',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1110,6 +1159,10 @@ class $SessionItemsTable extends SessionItems
     timeMs,
     answeredAt,
     firstChosenIndex,
+    keysChecked,
+    chapterChoice,
+    sectionChoice,
+    hintSteps,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1217,6 +1270,39 @@ class $SessionItemsTable extends SessionItems
         ),
       );
     }
+    if (data.containsKey('keys_checked')) {
+      context.handle(
+        _keysCheckedMeta,
+        keysChecked.isAcceptableOrUnknown(
+          data['keys_checked']!,
+          _keysCheckedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('chapter_choice')) {
+      context.handle(
+        _chapterChoiceMeta,
+        chapterChoice.isAcceptableOrUnknown(
+          data['chapter_choice']!,
+          _chapterChoiceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('section_choice')) {
+      context.handle(
+        _sectionChoiceMeta,
+        sectionChoice.isAcceptableOrUnknown(
+          data['section_choice']!,
+          _sectionChoiceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('hint_steps')) {
+      context.handle(
+        _hintStepsMeta,
+        hintSteps.isAcceptableOrUnknown(data['hint_steps']!, _hintStepsMeta),
+      );
+    }
     return context;
   }
 
@@ -1278,6 +1364,22 @@ class $SessionItemsTable extends SessionItems
         DriftSqlType.int,
         data['${effectivePrefix}first_chosen_index'],
       ),
+      keysChecked: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}keys_checked'],
+      )!,
+      chapterChoice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chapter_choice'],
+      ),
+      sectionChoice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}section_choice'],
+      ),
+      hintSteps: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hint_steps'],
+      )!,
     );
   }
 
@@ -1311,6 +1413,13 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
   /// The first answer picked. In a mock test the answer can change, so this
   /// may differ from [chosenIndex]. Empty for answers given before version 2.
   final int? firstChosenIndex;
+
+  /// Where to look: whether the key words were checked, the chapter and
+  /// section picked (place ids), and how many steps of the hint were shown.
+  final bool keysChecked;
+  final String? chapterChoice;
+  final String? sectionChoice;
+  final int hintSteps;
   const SessionItem({
     required this.id,
     required this.sessionId,
@@ -1325,6 +1434,10 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
     required this.timeMs,
     this.answeredAt,
     this.firstChosenIndex,
+    required this.keysChecked,
+    this.chapterChoice,
+    this.sectionChoice,
+    required this.hintSteps,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1352,6 +1465,14 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
     if (!nullToAbsent || firstChosenIndex != null) {
       map['first_chosen_index'] = Variable<int>(firstChosenIndex);
     }
+    map['keys_checked'] = Variable<bool>(keysChecked);
+    if (!nullToAbsent || chapterChoice != null) {
+      map['chapter_choice'] = Variable<String>(chapterChoice);
+    }
+    if (!nullToAbsent || sectionChoice != null) {
+      map['section_choice'] = Variable<String>(sectionChoice);
+    }
+    map['hint_steps'] = Variable<int>(hintSteps);
     return map;
   }
 
@@ -1380,6 +1501,14 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
       firstChosenIndex: firstChosenIndex == null && nullToAbsent
           ? const Value.absent()
           : Value(firstChosenIndex),
+      keysChecked: Value(keysChecked),
+      chapterChoice: chapterChoice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chapterChoice),
+      sectionChoice: sectionChoice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sectionChoice),
+      hintSteps: Value(hintSteps),
     );
   }
 
@@ -1402,6 +1531,10 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
       timeMs: serializer.fromJson<int>(json['timeMs']),
       answeredAt: serializer.fromJson<DateTime?>(json['answeredAt']),
       firstChosenIndex: serializer.fromJson<int?>(json['firstChosenIndex']),
+      keysChecked: serializer.fromJson<bool>(json['keysChecked']),
+      chapterChoice: serializer.fromJson<String?>(json['chapterChoice']),
+      sectionChoice: serializer.fromJson<String?>(json['sectionChoice']),
+      hintSteps: serializer.fromJson<int>(json['hintSteps']),
     );
   }
   @override
@@ -1421,6 +1554,10 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
       'timeMs': serializer.toJson<int>(timeMs),
       'answeredAt': serializer.toJson<DateTime?>(answeredAt),
       'firstChosenIndex': serializer.toJson<int?>(firstChosenIndex),
+      'keysChecked': serializer.toJson<bool>(keysChecked),
+      'chapterChoice': serializer.toJson<String?>(chapterChoice),
+      'sectionChoice': serializer.toJson<String?>(sectionChoice),
+      'hintSteps': serializer.toJson<int>(hintSteps),
     };
   }
 
@@ -1438,6 +1575,10 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
     int? timeMs,
     Value<DateTime?> answeredAt = const Value.absent(),
     Value<int?> firstChosenIndex = const Value.absent(),
+    bool? keysChecked,
+    Value<String?> chapterChoice = const Value.absent(),
+    Value<String?> sectionChoice = const Value.absent(),
+    int? hintSteps,
   }) => SessionItem(
     id: id ?? this.id,
     sessionId: sessionId ?? this.sessionId,
@@ -1454,6 +1595,14 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
     firstChosenIndex: firstChosenIndex.present
         ? firstChosenIndex.value
         : this.firstChosenIndex,
+    keysChecked: keysChecked ?? this.keysChecked,
+    chapterChoice: chapterChoice.present
+        ? chapterChoice.value
+        : this.chapterChoice,
+    sectionChoice: sectionChoice.present
+        ? sectionChoice.value
+        : this.sectionChoice,
+    hintSteps: hintSteps ?? this.hintSteps,
   );
   SessionItem copyWithCompanion(SessionItemsCompanion data) {
     return SessionItem(
@@ -1480,6 +1629,16 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
       firstChosenIndex: data.firstChosenIndex.present
           ? data.firstChosenIndex.value
           : this.firstChosenIndex,
+      keysChecked: data.keysChecked.present
+          ? data.keysChecked.value
+          : this.keysChecked,
+      chapterChoice: data.chapterChoice.present
+          ? data.chapterChoice.value
+          : this.chapterChoice,
+      sectionChoice: data.sectionChoice.present
+          ? data.sectionChoice.value
+          : this.sectionChoice,
+      hintSteps: data.hintSteps.present ? data.hintSteps.value : this.hintSteps,
     );
   }
 
@@ -1498,7 +1657,11 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
           ..write('hintUsed: $hintUsed, ')
           ..write('timeMs: $timeMs, ')
           ..write('answeredAt: $answeredAt, ')
-          ..write('firstChosenIndex: $firstChosenIndex')
+          ..write('firstChosenIndex: $firstChosenIndex, ')
+          ..write('keysChecked: $keysChecked, ')
+          ..write('chapterChoice: $chapterChoice, ')
+          ..write('sectionChoice: $sectionChoice, ')
+          ..write('hintSteps: $hintSteps')
           ..write(')'))
         .toString();
   }
@@ -1518,6 +1681,10 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
     timeMs,
     answeredAt,
     firstChosenIndex,
+    keysChecked,
+    chapterChoice,
+    sectionChoice,
+    hintSteps,
   );
   @override
   bool operator ==(Object other) =>
@@ -1535,7 +1702,11 @@ class SessionItem extends DataClass implements Insertable<SessionItem> {
           other.hintUsed == this.hintUsed &&
           other.timeMs == this.timeMs &&
           other.answeredAt == this.answeredAt &&
-          other.firstChosenIndex == this.firstChosenIndex);
+          other.firstChosenIndex == this.firstChosenIndex &&
+          other.keysChecked == this.keysChecked &&
+          other.chapterChoice == this.chapterChoice &&
+          other.sectionChoice == this.sectionChoice &&
+          other.hintSteps == this.hintSteps);
 }
 
 class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
@@ -1552,6 +1723,10 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
   final Value<int> timeMs;
   final Value<DateTime?> answeredAt;
   final Value<int?> firstChosenIndex;
+  final Value<bool> keysChecked;
+  final Value<String?> chapterChoice;
+  final Value<String?> sectionChoice;
+  final Value<int> hintSteps;
   final Value<int> rowid;
   const SessionItemsCompanion({
     this.id = const Value.absent(),
@@ -1567,6 +1742,10 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
     this.timeMs = const Value.absent(),
     this.answeredAt = const Value.absent(),
     this.firstChosenIndex = const Value.absent(),
+    this.keysChecked = const Value.absent(),
+    this.chapterChoice = const Value.absent(),
+    this.sectionChoice = const Value.absent(),
+    this.hintSteps = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SessionItemsCompanion.insert({
@@ -1583,6 +1762,10 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
     this.timeMs = const Value.absent(),
     this.answeredAt = const Value.absent(),
     this.firstChosenIndex = const Value.absent(),
+    this.keysChecked = const Value.absent(),
+    this.chapterChoice = const Value.absent(),
+    this.sectionChoice = const Value.absent(),
+    this.hintSteps = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        sessionId = Value(sessionId),
@@ -1603,6 +1786,10 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
     Expression<int>? timeMs,
     Expression<DateTime>? answeredAt,
     Expression<int>? firstChosenIndex,
+    Expression<bool>? keysChecked,
+    Expression<String>? chapterChoice,
+    Expression<String>? sectionChoice,
+    Expression<int>? hintSteps,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1619,6 +1806,10 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
       if (timeMs != null) 'time_ms': timeMs,
       if (answeredAt != null) 'answered_at': answeredAt,
       if (firstChosenIndex != null) 'first_chosen_index': firstChosenIndex,
+      if (keysChecked != null) 'keys_checked': keysChecked,
+      if (chapterChoice != null) 'chapter_choice': chapterChoice,
+      if (sectionChoice != null) 'section_choice': sectionChoice,
+      if (hintSteps != null) 'hint_steps': hintSteps,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1637,6 +1828,10 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
     Value<int>? timeMs,
     Value<DateTime?>? answeredAt,
     Value<int?>? firstChosenIndex,
+    Value<bool>? keysChecked,
+    Value<String?>? chapterChoice,
+    Value<String?>? sectionChoice,
+    Value<int>? hintSteps,
     Value<int>? rowid,
   }) {
     return SessionItemsCompanion(
@@ -1653,6 +1848,10 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
       timeMs: timeMs ?? this.timeMs,
       answeredAt: answeredAt ?? this.answeredAt,
       firstChosenIndex: firstChosenIndex ?? this.firstChosenIndex,
+      keysChecked: keysChecked ?? this.keysChecked,
+      chapterChoice: chapterChoice ?? this.chapterChoice,
+      sectionChoice: sectionChoice ?? this.sectionChoice,
+      hintSteps: hintSteps ?? this.hintSteps,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1699,6 +1898,18 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
     if (firstChosenIndex.present) {
       map['first_chosen_index'] = Variable<int>(firstChosenIndex.value);
     }
+    if (keysChecked.present) {
+      map['keys_checked'] = Variable<bool>(keysChecked.value);
+    }
+    if (chapterChoice.present) {
+      map['chapter_choice'] = Variable<String>(chapterChoice.value);
+    }
+    if (sectionChoice.present) {
+      map['section_choice'] = Variable<String>(sectionChoice.value);
+    }
+    if (hintSteps.present) {
+      map['hint_steps'] = Variable<int>(hintSteps.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1721,6 +1932,10 @@ class SessionItemsCompanion extends UpdateCompanion<SessionItem> {
           ..write('timeMs: $timeMs, ')
           ..write('answeredAt: $answeredAt, ')
           ..write('firstChosenIndex: $firstChosenIndex, ')
+          ..write('keysChecked: $keysChecked, ')
+          ..write('chapterChoice: $chapterChoice, ')
+          ..write('sectionChoice: $sectionChoice, ')
+          ..write('hintSteps: $hintSteps, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2816,6 +3031,10 @@ typedef $$SessionItemsTableCreateCompanionBuilder =
       Value<int> timeMs,
       Value<DateTime?> answeredAt,
       Value<int?> firstChosenIndex,
+      Value<bool> keysChecked,
+      Value<String?> chapterChoice,
+      Value<String?> sectionChoice,
+      Value<int> hintSteps,
       Value<int> rowid,
     });
 typedef $$SessionItemsTableUpdateCompanionBuilder =
@@ -2833,6 +3052,10 @@ typedef $$SessionItemsTableUpdateCompanionBuilder =
       Value<int> timeMs,
       Value<DateTime?> answeredAt,
       Value<int?> firstChosenIndex,
+      Value<bool> keysChecked,
+      Value<String?> chapterChoice,
+      Value<String?> sectionChoice,
+      Value<int> hintSteps,
       Value<int> rowid,
     });
 
@@ -2907,6 +3130,26 @@ class $$SessionItemsTableFilterComposer
 
   ColumnFilters<int> get firstChosenIndex => $composableBuilder(
     column: $table.firstChosenIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get keysChecked => $composableBuilder(
+    column: $table.keysChecked,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chapterChoice => $composableBuilder(
+    column: $table.chapterChoice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sectionChoice => $composableBuilder(
+    column: $table.sectionChoice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get hintSteps => $composableBuilder(
+    column: $table.hintSteps,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2984,6 +3227,26 @@ class $$SessionItemsTableOrderingComposer
     column: $table.firstChosenIndex,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get keysChecked => $composableBuilder(
+    column: $table.keysChecked,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chapterChoice => $composableBuilder(
+    column: $table.chapterChoice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sectionChoice => $composableBuilder(
+    column: $table.sectionChoice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get hintSteps => $composableBuilder(
+    column: $table.hintSteps,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SessionItemsTableAnnotationComposer
@@ -3043,6 +3306,24 @@ class $$SessionItemsTableAnnotationComposer
     column: $table.firstChosenIndex,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get keysChecked => $composableBuilder(
+    column: $table.keysChecked,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get chapterChoice => $composableBuilder(
+    column: $table.chapterChoice,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sectionChoice => $composableBuilder(
+    column: $table.sectionChoice,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get hintSteps =>
+      $composableBuilder(column: $table.hintSteps, builder: (column) => column);
 }
 
 class $$SessionItemsTableTableManager
@@ -3089,6 +3370,10 @@ class $$SessionItemsTableTableManager
                 Value<int> timeMs = const Value.absent(),
                 Value<DateTime?> answeredAt = const Value.absent(),
                 Value<int?> firstChosenIndex = const Value.absent(),
+                Value<bool> keysChecked = const Value.absent(),
+                Value<String?> chapterChoice = const Value.absent(),
+                Value<String?> sectionChoice = const Value.absent(),
+                Value<int> hintSteps = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionItemsCompanion(
                 id: id,
@@ -3104,6 +3389,10 @@ class $$SessionItemsTableTableManager
                 timeMs: timeMs,
                 answeredAt: answeredAt,
                 firstChosenIndex: firstChosenIndex,
+                keysChecked: keysChecked,
+                chapterChoice: chapterChoice,
+                sectionChoice: sectionChoice,
+                hintSteps: hintSteps,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3121,6 +3410,10 @@ class $$SessionItemsTableTableManager
                 Value<int> timeMs = const Value.absent(),
                 Value<DateTime?> answeredAt = const Value.absent(),
                 Value<int?> firstChosenIndex = const Value.absent(),
+                Value<bool> keysChecked = const Value.absent(),
+                Value<String?> chapterChoice = const Value.absent(),
+                Value<String?> sectionChoice = const Value.absent(),
+                Value<int> hintSteps = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionItemsCompanion.insert(
                 id: id,
@@ -3136,6 +3429,10 @@ class $$SessionItemsTableTableManager
                 timeMs: timeMs,
                 answeredAt: answeredAt,
                 firstChosenIndex: firstChosenIndex,
+                keysChecked: keysChecked,
+                chapterChoice: chapterChoice,
+                sectionChoice: sectionChoice,
+                hintSteps: hintSteps,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

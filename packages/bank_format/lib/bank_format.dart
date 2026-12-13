@@ -6,6 +6,7 @@ export 'src/ids.dart';
 export 'src/issue.dart';
 export 'src/models.dart';
 export 'src/parser.dart';
+export 'src/places.dart';
 export 'src/source.dart';
 export 'src/validator.dart';
 export 'src/writer.dart';

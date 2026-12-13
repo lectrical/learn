@@ -5,6 +5,7 @@ import 'package:yaml/yaml.dart';
 import 'ids.dart';
 import 'issue.dart';
 import 'models.dart';
+import 'places.dart';
 import 'source.dart';
 import 'validator.dart';
 
@@ -138,6 +139,8 @@ class _BankLoader {
 
     final topics = _tagList(bankFile, root, 'topics');
     final skills = _tagList(bankFile, root, 'skills');
+    final book = _book(bankFile, root);
+    final guide = _guide(bankFile, root);
 
     final sectionIds = <String>{};
     final sectionsNode = root.nodes['sections'];
@@ -173,9 +176,115 @@ class _BankLoader {
       folder: folder,
       topics: topics,
       skills: skills,
+      book: book,
+      guide: guide,
     );
     return LoadResult(folder: folder, bank: bank, issues: issues);
   }
+
+  /// The bank's `book` outline. Ids must be places and unique, and every
+  /// confused place must be in the outline.
+  List<BookEntry> _book(String file, YamlMap root) {
+    final node = root.nodes['book'];
+    if (node == null || node.value == null) return const [];
+    if (node is! YamlList) {
+      _issue(file, node, 'Missing field: book must be a list');
+      return const [];
+    }
+    final seen = <String>{};
+    final confusions = <(String, YamlNode)>[];
+    List<BookEntry> entries(YamlList list) {
+      final out = <BookEntry>[];
+      for (final n in list.nodes) {
+        final id = n is YamlMap ? n['id']?.toString() : null;
+        if (n is! YamlMap || id == null) {
+          _issue(file, n, 'Missing field: id');
+          continue;
+        }
+        if (placeFromId(id) == null) _issue(file, n.nodes['id'], 'Not a place in the book: $id');
+        if (!seen.add(id)) _issue(file, n.nodes['id'], 'Duplicate book id: $id');
+        final title = _string(n, 'title');
+        if (title == null || title.trim().isEmpty) _issue(file, n, 'Missing field: title');
+        final confusedWith = _idList(n['confused_with']);
+        for (final c in confusedWith) {
+          confusions.add((c, n.nodes['confused_with']!));
+        }
+        final children = n.nodes['children'];
+        if (children != null && children is! YamlList && !(children is YamlScalar && children.value == null)) {
+          _issue(file, children, 'Missing field: children must be a list');
+        }
+        out.add(BookEntry(
+          id: id,
+          title: title ?? id,
+          confusedWith: confusedWith,
+          children: children is YamlList ? entries(children) : const [],
+        ));
+      }
+      return out;
+    }
+
+    final book = entries(node);
+    for (final (id, at) in confusions) {
+      if (!seen.contains(id)) _issue(file, at, 'Confused with a place not in the outline: $id');
+    }
+    return book;
+  }
+
+  /// The bank's `guide` rules.
+  List<GuideRule> _guide(String file, YamlMap root) {
+    final node = root.nodes['guide'];
+    if (node == null || node.value == null) return const [];
+    if (node is! YamlList) {
+      _issue(file, node, 'Missing field: guide must be a list');
+      return const [];
+    }
+    final out = <GuideRule>[];
+    for (final n in node.nodes) {
+      if (n is! YamlMap) {
+        _issue(file, n, 'Missing field: title');
+        continue;
+      }
+      final title = _string(n, 'title');
+      final text = _string(n, 'text');
+      if (title == null || title.trim().isEmpty) _issue(file, n, 'Missing field: title');
+      if (text == null || text.trim().isEmpty) _issue(file, n, 'Missing field: text');
+      final places = _idList(n['places']);
+      for (final p in places) {
+        if (placeFromId(p) == null) _issue(file, n.nodes['places'], 'Not a place in the book: $p');
+      }
+      out.add(GuideRule(title: title ?? '', text: text ?? '', places: places));
+    }
+    return out;
+  }
+
+  /// A question's `find` note, or null when it has none.
+  FindNote? _find(String file, YamlMap node) {
+    final f = node['find'];
+    if (f == null) return null;
+    // A note the app can't read would be lost on the next save: say so, so
+    // the Author area refuses to write over it ("Missing field" guards the file).
+    if (f is! YamlMap || (f['keys'] != null && f['keys'] is! List)) {
+      _issue(file, node.nodes['find'], 'Missing field: find must be a map with keys as a list');
+      return null;
+    }
+    String? text(String key) {
+      final v = f[key]?.toString().trim();
+      return v == null || v.isEmpty ? null : v;
+    }
+
+    final note = FindNote(
+      keys: _stringList(f['keys']),
+      why: text('why'),
+      notHere: text('not_here'),
+      notHereWhy: text('not_here_why'),
+      index: text('index'),
+      place: text('place'),
+    );
+    return note.isEmpty ? null : note;
+  }
+
+  /// A list of place ids, which YAML may have read as numbers.
+  List<String> _idList(Object? value) => value is List ? [for (final v in value) v.toString()] : const [];
 
   /// Every topic and skill, at both levels, by id.
   final _tagDefs = <String, TagDef>{};
@@ -349,6 +458,7 @@ class _BankLoader {
       hint: _string(node, 'hint'),
       explanation: _string(node, 'explanation'),
       reference: _string(node, 'reference'),
+      find: _find(file, node),
       further: _further(file, node),
       difficulty: difficultyValue is int ? difficultyValue : (difficultyValue == null ? null : 0),
       tags: _stringList(node['tags']),
@@ -443,6 +553,16 @@ class _BankLoader {
           sections.add(TestSection(sectionId: sectionId, count: count is int ? count : 0));
         }
       }
+      final orderText = _string(node, 'order');
+      final order = orderText == 'exam' ? TestOrder.exam : TestOrder.random;
+      if (orderText != null && orderText != 'exam' && orderText != 'random') {
+        _issue(file, node.nodes['order']!, 'Test "$id": order must be random or exam');
+      }
+      final mixFrom = _string(node, 'mix_from');
+      if (order == TestOrder.exam && mixFrom == null) _issue(file, node, 'Test "$id": exam order needs mix_from');
+      if (mixFrom != null && !sections.any((s) => s.sectionId == mixFrom)) {
+        _issue(file, node.nodes['mix_from']!, 'Test "$id": mix_from must be one of its sections');
+      }
       out.add(
         TestTemplate(
           id: id,
@@ -450,6 +570,8 @@ class _BankLoader {
           timeLimitMinutes: time is int ? time : 0,
           passMarkPercent: pass is int ? pass : 0,
           sections: sections,
+          order: order,
+          mixFrom: mixFrom,
         ),
       );
     }

@@ -56,6 +56,13 @@ question ids) in `lib/modules/mcq/tags/`; the Practise screen treats them all th
   shows which regulations have questions ("Question coverage" in a bank's menu).
 - **Further learning** links (`further` on a question) open only through `openFurtherLink`
   (`lib/core/links.dart`), which refuses anything but plain https.
+- **Where to look** (`bank.yaml` `book` and `guide`, a question's `find`): `book` outlines the
+  Parts, chapters and sections, with places that get mixed up (`confused_with`); `guide` holds
+  rules for telling them apart (the learner's "How the book is laid out"); `find` says how to find
+  a question's answer (key words, why here, not here, index word). A question's place comes from
+  its reference (`placeOf` in `bank_format`). Practice can ask the chapter and section before the
+  answers (`engine/place_choices.dart`); mock tests never do. A paper with `order: exam` and
+  `mix_from` runs in book order up to that section, then mixed, as the real test does.
 - Every figure about past answers comes from `AnswerLog` (`data/answer_log.dart`). Don't
   query answers anywhere else, so screens can't disagree.
 
@@ -88,6 +95,7 @@ Search these files rather than reading them whole. To draft questions in batches
   `dart run reference_books:combine`, `compare_numbers`, `report`, then `index_book`
 - Drafting questions, from `packages/reference_books` (see `tool/README.md` "Drafting questions"):
   `question_targets`, then `coverage`; after each batch, the validator, `copy_check` and `coverage`
+- Checking "How to find it" index words, from `packages/reference_books`: `find_check <bank folder>`
 - Regenerate the database code: `dart run build_runner build --delete-conflicting-outputs`
 - Release APK: `flutter build apk --release`
 - Release Windows build: `flutter build windows --release`

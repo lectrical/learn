@@ -16,10 +16,13 @@ import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../data/progress_db.dart';
 import '../data/session_repository.dart';
+import '../engine/place_choices.dart';
 import '../engine/snapshot.dart';
 import 'mcq_providers.dart';
 import 'widgets/answer_card.dart';
+import 'widgets/key_words_step.dart';
 import 'widgets/panels.dart';
+import 'widgets/place_step.dart';
 import 'widgets/question_grid.dart';
 import 'widgets/question_image.dart';
 
@@ -41,7 +44,6 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   PageController? _pages;
   int _index = 0;
   DateTime _shownAt = DateTime.now();
-  final _hintsOpen = <String>{};
   Timer? _ticker;
   bool _finishing = false;
 
@@ -136,9 +138,23 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     await _load();
   }
 
+  Future<void> _checkKeys(SessionItem item) async {
+    await _repo.checkKeys(item.id);
+    await _load();
+  }
+
+  Future<void> _pickChapter(SessionItem item, String id) async {
+    await _repo.pickChapter(item.id, id);
+    await _load();
+  }
+
+  Future<void> _pickSection(SessionItem item, String id) async {
+    await _repo.pickSection(item.id, id);
+    await _load();
+  }
+
   Future<void> _showHint(SessionItem item) async {
-    await _repo.useHint(item.id);
-    _hintsOpen.add(item.id);
+    await _repo.useHintStep(item.id);
     await _load();
   }
 
@@ -312,10 +328,14 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 snapshot: view.snapshots[i],
                 item: view.items[i],
                 mock: _isMock,
-                hintOpen: _hintsOpen.contains(view.items[i].id) || view.items[i].hintUsed,
+                hintLadder: hintLadder(_bank, view.snapshots[i]),
                 bankFolder: bankFolderPath(_imageRoot, _bank, view.session.bankId),
                 onAnswer: (choice) => _answer(i, choice),
                 onHint: () => _showHint(view.items[i]),
+                placeLabel: (id) => _bank == null ? placeName(id) : placeLabel(_bank!, id),
+                onCheckKeys: () => _checkKeys(view.items[i]),
+                onPickChapter: (id) => _pickChapter(view.items[i], id),
+                onPickSection: (id) => _pickSection(view.items[i], id),
               ),
             ),
           ),
@@ -375,61 +395,94 @@ class _QuestionPage extends StatelessWidget {
     required this.snapshot,
     required this.item,
     required this.mock,
-    required this.hintOpen,
+    required this.hintLadder,
     required this.bankFolder,
     required this.onAnswer,
     required this.onHint,
+    required this.placeLabel,
+    required this.onCheckKeys,
+    required this.onPickChapter,
+    required this.onPickSection,
   });
 
   final QuestionSnapshot snapshot;
   final SessionItem item;
   final bool mock;
-  final bool hintOpen;
+  final List<String> hintLadder;
   final String bankFolder;
   final ValueChanged<int> onAnswer;
   final VoidCallback onHint;
+  final String Function(String id) placeLabel;
+  final VoidCallback onCheckKeys;
+  final ValueChanged<String> onPickChapter;
+  final ValueChanged<String> onPickSection;
 
   @override
   Widget build(BuildContext context) {
     final answered = item.chosenIndex != null;
     final showResult = !mock && answered;
+    // Where to look, before the answers: key words, then chapter, then section.
+    final chapter = mock ? null : snapshot.chapterStep;
+    final section = mock ? null : snapshot.sectionStep;
+    final keys = chapter == null ? const <String>[] : snapshot.find?.keys ?? const <String>[];
+    final keysDone = keys.isEmpty || item.keysChecked;
+    final chapterDone = chapter == null || item.chapterChoice != null;
+    final sectionDone = section == null || item.sectionChoice != null;
+    final showAnswers = answered || (keysDone && chapterDone && sectionDone);
     return ListView(
       padding: pagePadding(context, top: 20),
       children: [
-        Text(keepUnitsTogether(snapshot.question),
-            style: context.theme.typography.body.xl.copyWith(fontWeight: FontWeight.w600, color: context.colours.text)),
+        if (keys.isNotEmpty)
+          KeyWordsStep(itemId: item.id, question: snapshot.question, keys: keys, checked: item.keysChecked, onCheck: onCheckKeys)
+        else
+          Text(keepUnitsTogether(snapshot.question),
+              style: context.theme.typography.body.xl.copyWith(fontWeight: FontWeight.w600, color: context.colours.text)),
         QuestionImage(path: snapshot.image, bankFolderPath: bankFolder),
+        if (chapter != null && keysDone)
+          PlaceChoiceStep(
+              // Part 7's sections stand in as chapters.
+              heading: chapter.choices.any((id) => placeFromId(id)?.part == '7') ? 'Which chapter or section?' : 'Which chapter?',
+              step: chapter, picked: item.chapterChoice, label: placeLabel, onPick: onPickChapter),
+        if (section != null && keysDone && chapterDone)
+          PlaceChoiceStep(heading: 'Which section?', step: section, picked: item.sectionChoice, label: placeLabel, onPick: onPickSection),
         const SizedBox(height: 12),
-        for (var i = 0; i < snapshot.answers.length; i++)
-          AnswerCard(
-            letter: String.fromCharCode(65 + i),
-            text: keepUnitsTogether(snapshot.answers[i]),
-            state: _stateFor(i),
-            onTap: showResult ? null : () => onAnswer(i),
-          ),
-        if (!mock && !answered && snapshot.hint != null)
-          hintOpen
-              ? HintPanel(hint: snapshot.hint!)
-              : Align(
-                  alignment: Alignment.centerLeft,
-                  child: FButton(
-                    variant: .ghost,
-                    mainAxisSize: MainAxisSize.min,
-                    onPress: onHint,
-                    prefix: const Icon(FLucideIcons.lightbulb),
-                    child: const Text('Hint'),
-                  ),
-                ),
+        if (showAnswers)
+          for (var i = 0; i < snapshot.answers.length; i++)
+            AnswerCard(
+              letter: String.fromCharCode(65 + i),
+              text: keepUnitsTogether(snapshot.answers[i]),
+              state: _stateFor(i),
+              onTap: showResult ? null : () => onAnswer(i),
+            ),
+        if (!mock && !answered && showAnswers && hintLadder.isNotEmpty) ...[
+          // A hint used before steps were counted showed all of it.
+          if (_hintShown > 0) HintPanel(steps: hintLadder.take(_hintShown).toList()),
+          if (_hintShown < hintLadder.length)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FButton(
+                variant: .ghost,
+                mainAxisSize: MainAxisSize.min,
+                onPress: onHint,
+                prefix: const Icon(FLucideIcons.lightbulb),
+                child: Text(hintLadder.length > 1 ? 'Where to look' : 'Hint'),
+              ),
+            ),
+        ],
         if (showResult)
           ExplanationPanel(
             correct: item.isCorrect == true,
             explanation: snapshot.explanation,
             reference: snapshot.reference,
             further: snapshot.further,
+            place: snapshot.place,
+            find: snapshot.find,
           ),
       ],
     );
   }
+
+  int get _hintShown => item.hintSteps == 0 && item.hintUsed ? hintLadder.length : item.hintSteps;
 
   AnswerState _stateFor(int i) {
     final chosen = item.chosenIndex;

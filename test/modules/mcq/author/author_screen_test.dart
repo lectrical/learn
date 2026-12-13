@@ -4,10 +4,12 @@ import 'package:bank_format/bank_format.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forui/forui.dart';
 import 'package:lectrical_learn/core/app_theme.dart';
 import 'package:lectrical_learn/core/palette.dart';
 import 'package:lectrical_learn/core/widgets/area_box.dart';
 import 'package:lectrical_learn/core/settings.dart';
+import 'package:lectrical_learn/modules/mcq/author/bank_editor.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -58,8 +60,8 @@ void main() {
     expect(shade('preview'), colours.midShade);
 
     final boxes = tester.widgetList<AreaBox>(find.byType(AreaBox)).toList();
-    expect([for (final b in boxes) b.area], [Area.violet, Area.pink, Area.coral, Area.slate]);
-    expect([for (final b in boxes) b.title], ['Question and answers', 'Help for the learner', 'Source', 'Filing']);
+    expect([for (final b in boxes) b.area], [Area.violet, Area.pink, Area.coral, Area.violet, Area.slate]);
+    expect([for (final b in boxes) b.title], ['Question and answers', 'Help for the learner', 'Source', 'How to find it', 'Filing']);
   });
 
   testWidgets('ctrl+enter saves and opens a blank question in same section', (tester) async {
@@ -260,6 +262,55 @@ void main() {
       expect(find.text('Further learning (2)'), findsOneWidget);
       await tester.pump(const Duration(seconds: 2)); // let the scrollbar fade
     });
+
+    testWidgets('shows where the reference sits', (tester) async {
+      await pumpAuthor(tester);
+      await openQuestion(tester, part4, disconnection);
+      expect(find.text('Part 4 › Chapter 41 › Section 411'), findsOneWidget);
+    });
+
+    testWidgets('a hand-set place is shown, not a warning', (tester) async {
+      final repo = await pumpAuthor(tester);
+      final q = (await part4Questions(tester, repo)).first;
+      await tester.runAsync(() => BankEditor(repo).saveQuestion(
+            'banks/bs7671',
+            q.copyWith(reference: () => 'BS 7671 Appendix 4', find: () => const FindNote(place: '411')),
+          ));
+      await openQuestion(tester, part4, disconnection);
+      expect(find.text('Part 4 › Chapter 41 › Section 411'), findsOneWidget);
+      expect(find.text("Can't read this reference"), findsNothing);
+    });
+
+    testWidgets('warns when the reference cannot be placed', (tester) async {
+      await pumpAuthor(tester);
+      await openQuestion(tester, part4, disconnection);
+      await tester.enterText(find.byKey(const Key('q-reference')), 'BS 7671 Appendix 4');
+      await settle(tester);
+      expect(find.text("Can't read this reference"), findsOneWidget);
+    });
+
+    testWidgets('editing key words saves a find note', (tester) async {
+      final repo = await pumpAuthor(tester);
+      await openQuestion(tester, part4, disconnection);
+      await tester.enterText(find.byKey(const Key('find-keys')), 'disconnection time, TN system');
+      await tester.enterText(find.byKey(const Key('find-why')), 'Chapter 41 sets the times.');
+      await tester.enterText(find.byKey(const Key('find-index')), 'Disconnection times');
+      await autosave(tester);
+      final q = (await part4Questions(tester, repo)).first;
+      expect(q.find, const FindNote(keys: ['disconnection time', 'TN system'], why: 'Chapter 41 sets the times.', index: 'Disconnection times'));
+      expect(q.further, hasLength(2));
+    });
+
+    testWidgets('clearing every field removes the note', (tester) async {
+      final repo = await pumpAuthor(tester);
+      await openQuestion(tester, part4, disconnection);
+      await tester.enterText(find.byKey(const Key('find-keys')), 'TN system');
+      await autosave(tester);
+      expect((await part4Questions(tester, repo)).first.find, isNotNull);
+      await tester.enterText(find.byKey(const Key('find-keys')), '  ');
+      await autosave(tester);
+      expect((await part4Questions(tester, repo)).first.find, isNull);
+    });
   });
 
   testWidgets('papers sharing an id in a hand-edited tests.yaml still open', (tester) async {
@@ -295,5 +346,62 @@ tests:
     }
     expect(tester.takeException(), isNull);
     expect(find.text('Title'), findsNWidgets(2));
+  });
+
+  testWidgets('a paper can run like the exam, and keeps it when saved again', (tester) async {
+    tester.view.physicalSize = const Size(1500, 950);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = copyRepo();
+    final file = File(p.join(repo, 'banks', 'bs7671', 'tests.yaml'));
+    file.writeAsStringSync('''
+tests:
+  - id: paper
+    title: Paper
+    time_limit_minutes: 30
+    pass_mark_percent: 60
+    sections:
+      - section: part-4
+        count: 1
+      - section: part-6
+        count: 1
+''');
+    final settings = (await tester.runAsync(() async {
+      SharedPreferences.setMockInitialValues({'localBanksPath': repo});
+      return SettingsRepository(await SharedPreferences.getInstance(), MemorySecretStore());
+    }))!;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [settingsProvider.overrideWithValue(settings)],
+      child: themedRouterApp(settings, '/mcq/author/tests/bs7671'),
+    ));
+    for (var i = 0; i < 6 && find.text('Title').evaluate().isEmpty; i++) {
+      await settle(tester, rounds: 60);
+    }
+    await tester.tap(find.text('Like the exam'));
+    await settle(tester);
+    expect(find.text('Mixed from'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await settle(tester, rounds: 60);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    var text = file.readAsStringSync();
+    expect(text, contains('order: exam'));
+    expect(text, contains('mix_from: part-6'));
+    await tester.enterText(find.widgetWithText(FTextField, 'Title'), 'Paper one');
+    await tester.tap(find.text('Save'));
+    await settle(tester, rounds: 60);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    text = file.readAsStringSync();
+    expect(text, contains('title: Paper one'));
+    expect(text, contains('order: exam'));
+    // Removing the section it mixes from moves the mixing to one it still has.
+    await tester.tap(find.bySemanticsLabel('Remove section').last);
+    await settle(tester);
+    await tester.tap(find.text('Save'));
+    await settle(tester, rounds: 60);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    text = file.readAsStringSync();
+    expect(text, contains('mix_from: part-4'));
+    expect(text, isNot(contains('part-6')));
+    await unmount(tester);
   });
 }

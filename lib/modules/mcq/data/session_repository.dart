@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:bank_format/bank_format.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/clock.dart';
 import '../engine/scoring.dart';
+import '../engine/place_choices.dart';
 import '../engine/selection.dart';
 import '../engine/session_clock.dart';
 import '../engine/snapshot.dart';
@@ -48,7 +50,11 @@ class SessionRepository {
     int? limitSeconds,
     int? passMarkPercent,
     bool shuffleAnswers = false,
+    Bank? bank,
+    PlaceDrill drill = PlaceDrill.off,
   }) async {
+    // Mock tests are like the exam: no steps before the answers.
+    final steps = mode == SessionMode.practice ? drill : PlaceDrill.off;
     if (await _openSession(mode) != null) throw StateError('session-exists');
     final id = _uuid.v4();
     final now = _now();
@@ -73,7 +79,7 @@ class SessionRepository {
               position: i,
               questionId: p.question.id,
               sectionId: Value(p.sectionId),
-              snapshotJson: jsonEncode(snapshotOf(bankId, p.question, _rng, shuffle: shuffleAnswers).toJson()),
+              snapshotJson: jsonEncode(snapshotOf(bankId, p.question, _rng, shuffle: shuffleAnswers, bank: bank, drill: steps).toJson()),
             ));
       }
     });
@@ -126,6 +132,34 @@ class SessionRepository {
     await (_db.update(_db.sessionItems)..where((t) => t.id.equals(itemId)))
         .write(const SessionItemsCompanion(hintUsed: Value(true)));
   }
+
+  /// Shows one more step of the "Where to look" hint. Practice only.
+  Future<void> useHintStep(String itemId) async {
+    final item = await _item(itemId);
+    final session = await _session(item.sessionId);
+    if (session.mode == SessionMode.mock.name) throw StateError('no-hints-in-mock');
+    // Counted in the database, so two quick taps make two steps.
+    await (_db.update(_db.sessionItems)..where((t) => t.id.equals(itemId))).write(
+      RawValuesInsertable<SessionItem>({
+        'hint_used': const Constant(true),
+        'hint_steps': _db.sessionItems.hintSteps + const Constant(1),
+      }),
+    );
+  }
+
+  /// Records that the learner checked the key words.
+  Future<void> checkKeys(String itemId) => (_db.update(_db.sessionItems)..where((t) => t.id.equals(itemId)))
+      .write(const SessionItemsCompanion(keysChecked: Value(true)));
+
+  /// Records the chapter picked. The first pick is final.
+  Future<void> pickChapter(String itemId, String id) =>
+      (_db.update(_db.sessionItems)..where((t) => t.id.equals(itemId) & t.chapterChoice.isNull()))
+          .write(SessionItemsCompanion(chapterChoice: Value(id)));
+
+  /// Records the section picked. The first pick is final.
+  Future<void> pickSection(String itemId, String id) =>
+      (_db.update(_db.sessionItems)..where((t) => t.id.equals(itemId) & t.sectionChoice.isNull()))
+          .write(SessionItemsCompanion(sectionChoice: Value(id)));
 
   Future<void> setFlag(String itemId, bool flagged) =>
       (_db.update(_db.sessionItems)..where((t) => t.id.equals(itemId))).write(SessionItemsCompanion(flagged: Value(flagged)));

@@ -6,9 +6,14 @@ import 'package:lectrical_learn/core/palette.dart';
 import 'package:lectrical_learn/core/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:lectrical_learn/modules/mcq/engine/place_choices.dart';
+
 import '../helpers/app_harness.dart';
+import '../helpers/fixture_bank.dart';
+import '../modules/mcq/learn/finding_your_way_test.dart' show drilled;
 import '../modules/mcq/learn/mock_flow_test.dart' show startMock;
 import '../modules/mcq/learn/practice_flow_test.dart' show startPractice;
+import '../modules/mcq/learn/place_steps_test.dart' show startDrill;
 import '../modules/mcq/learn/practice_setup_test.dart' show answered, practiceBank;
 
 const q1 = 'q-7f3a2c9e';
@@ -23,6 +28,41 @@ final screens = <(String, Future<String> Function(Harness h))>[
   ('mock setup', (h) async => '/mcq/bank/bs7671/mock'),
   ('practice question', (h) async => '/mcq/session/${await startPractice(h, [q1, q2])}'),
   ('mock question', (h) async => '/mcq/session/${await startMock(h, [q1, q2])}'),
+  (
+    'progress, finding your way',
+    (h) async {
+      h.banks = [placedBank()];
+      await drilled(h);
+      return '/mcq/progress';
+    },
+  ),
+  (
+    'guide',
+    (h) async {
+      h.banks = [placedBank()];
+      return '/mcq/bank/placed/guide';
+    },
+  ),
+  ('practice key words', (h) async => '/mcq/session/${await placed(h, 'q-50000000')}'),
+  ('practice chapter step', (h) async => '/mcq/session/${await placed(h, 'q-50000001')}'),
+  (
+    'practice how to find it',
+    (h) async {
+      final id = await placed(h, 'q-50000000', drill: PlaceDrill.off);
+      final item = (await h.sessions.load(id)).items.single;
+      await h.sessions.answer(item.id, 0, timeMs: 1000);
+      return '/mcq/session/$id';
+    },
+  ),
+  (
+    'practice section step',
+    (h) async {
+      final id = await placed(h, 'q-50000001');
+      final item = (await h.sessions.load(id)).items.single;
+      await h.sessions.pickChapter(item.id, '53');
+      return '/mcq/session/$id';
+    },
+  ),
   (
     'paused',
     (h) async {
@@ -85,6 +125,12 @@ final screens = <(String, Future<String> Function(Harness h))>[
     },
   ),
 ];
+
+/// A drill session on the placed bank's question [id], asking chapter and section.
+Future<String> placed(Harness h, String id, {PlaceDrill drill = PlaceDrill.chapterAndSection}) {
+  h.banks = [placedBank()];
+  return startDrill(h, [id], drill: drill);
+}
 
 /// The Practise screen in different states: its name, and what to tap first.
 final practiseScreens = <(String, List<String>)>[

@@ -46,6 +46,60 @@ class FurtherLink {
   String toString() => 'FurtherLink($type, $title, $url)';
 }
 
+/// "How to find it": the words in a question that say where to look, why the
+/// answer is in that place, and the place a learner might open instead.
+class FindNote {
+  const FindNote({this.keys = const [], this.why, this.notHere, this.notHereWhy, this.index, this.place});
+
+  /// Words or phrases from the question.
+  final List<String> keys;
+  final String? why;
+
+  /// The tempting wrong place (a place id), and why it isn't that.
+  final String? notHere;
+  final String? notHereWhy;
+
+  /// An entry in the book's index that leads to the place.
+  final String? index;
+
+  /// The question's place, when its reference doesn't give it (a place id).
+  final String? place;
+
+  bool get isEmpty =>
+      keys.isEmpty && why == null && notHere == null && notHereWhy == null && index == null && place == null;
+
+  Map<String, Object?> toJson() => {
+    if (keys.isNotEmpty) 'keys': keys,
+    'why': ?why,
+    'notHere': ?notHere,
+    'notHereWhy': ?notHereWhy,
+    'index': ?index,
+    'place': ?place,
+  };
+
+  factory FindNote.fromJson(Map<String, Object?> json) => FindNote(
+    keys: [for (final k in (json['keys'] as List<Object?>? ?? const [])) k as String],
+    why: json['why'] as String?,
+    notHere: json['notHere'] as String?,
+    notHereWhy: json['notHereWhy'] as String?,
+    index: json['index'] as String?,
+    place: json['place'] as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is FindNote &&
+      _listEq(other.keys, keys) &&
+      other.why == why &&
+      other.notHere == notHere &&
+      other.notHereWhy == notHereWhy &&
+      other.index == index &&
+      other.place == place;
+
+  @override
+  int get hashCode => Object.hash(Object.hashAll(keys), why, notHere, notHereWhy, index, place);
+}
+
 /// A multiple-choice question as stored in a section file.
 class Question {
   const Question({
@@ -58,6 +112,7 @@ class Question {
     this.hint,
     this.explanation,
     this.reference,
+    this.find,
     this.further = const [],
     this.difficulty,
     this.tags = const [],
@@ -76,6 +131,9 @@ class Question {
   final String? hint;
   final String? explanation;
   final String? reference;
+
+  /// "How to find it", or null when not written yet.
+  final FindNote? find;
 
   /// Videos and web pages for learning more, shown after the explanation.
   final List<FurtherLink> further;
@@ -100,6 +158,7 @@ class Question {
     String? Function()? hint,
     String? Function()? explanation,
     String? Function()? reference,
+    FindNote? Function()? find,
     List<FurtherLink>? further,
     int? Function()? difficulty,
     List<String>? tags,
@@ -114,6 +173,7 @@ class Question {
     hint: hint != null ? hint() : this.hint,
     explanation: explanation != null ? explanation() : this.explanation,
     reference: reference != null ? reference() : this.reference,
+    find: find != null ? find() : this.find,
     further: further ?? this.further,
     difficulty: difficulty != null ? difficulty() : this.difficulty,
     tags: tags ?? this.tags,
@@ -132,6 +192,7 @@ class Question {
       other.hint == hint &&
       other.explanation == explanation &&
       other.reference == reference &&
+      other.find == find &&
       _listEq(other.further, further) &&
       other.difficulty == difficulty &&
       _listEq(other.tags, tags) &&
@@ -148,6 +209,7 @@ class Question {
     hint,
     explanation,
     reference,
+    find,
     Object.hashAll(further),
     difficulty,
     Object.hashAll(tags),
@@ -225,6 +287,49 @@ class TagDef {
   int get hashCode => Object.hash(id, title, weight, Object.hashAll(children));
 }
 
+/// A Part, chapter or section in the bank's outline of the book, in our own
+/// short words, with the places a learner might open instead.
+class BookEntry {
+  const BookEntry({required this.id, required this.title, this.confusedWith = const [], this.children = const []});
+
+  /// A place id: `4`, `41`, `411` (see `placeFromId`).
+  final String id;
+  final String title;
+
+  /// Place ids anywhere in the outline. Works both ways.
+  final List<String> confusedWith;
+  final List<BookEntry> children;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BookEntry &&
+      other.id == id &&
+      other.title == title &&
+      _listEq(other.confusedWith, confusedWith) &&
+      _listEq(other.children, children);
+
+  @override
+  int get hashCode => Object.hash(id, title, Object.hashAll(confusedWith), Object.hashAll(children));
+}
+
+/// One rule in the bank's "How the book is laid out" guide.
+class GuideRule {
+  const GuideRule({required this.title, required this.text, this.places = const []});
+
+  final String title;
+  final String text;
+
+  /// Place ids the rule is about, for "Practise these".
+  final List<String> places;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GuideRule && other.title == title && other.text == text && _listEq(other.places, places);
+
+  @override
+  int get hashCode => Object.hash(title, text, Object.hashAll(places));
+}
+
 /// The bank's own details, from `bank.yaml`.
 class BankMeta {
   const BankMeta({
@@ -295,6 +400,10 @@ class TestSection {
 }
 
 /// A mock test template from `tests.yaml`.
+/// How a mock test orders its questions: random, or like the real exam (book
+/// order first, then mixed from [TestTemplate.mixFrom] on).
+enum TestOrder { random, exam }
+
 class TestTemplate {
   const TestTemplate({
     required this.id,
@@ -302,6 +411,8 @@ class TestTemplate {
     required this.timeLimitMinutes,
     required this.passMarkPercent,
     required this.sections,
+    this.order = TestOrder.random,
+    this.mixFrom,
   });
 
   final String id;
@@ -309,6 +420,10 @@ class TestTemplate {
   final int timeLimitMinutes;
   final int passMarkPercent;
   final List<TestSection> sections;
+  final TestOrder order;
+
+  /// With exam order, the section from which questions come mixed.
+  final String? mixFrom;
 
   int get questionCount => sections.fold(0, (sum, s) => sum + s.count);
 
@@ -319,10 +434,13 @@ class TestTemplate {
       other.title == title &&
       other.timeLimitMinutes == timeLimitMinutes &&
       other.passMarkPercent == passMarkPercent &&
+      other.order == order &&
+      other.mixFrom == mixFrom &&
       _listEq(other.sections, sections);
 
   @override
-  int get hashCode => Object.hash(id, title, timeLimitMinutes, passMarkPercent, Object.hashAll(sections));
+  int get hashCode =>
+      Object.hash(id, title, timeLimitMinutes, passMarkPercent, order, mixFrom, Object.hashAll(sections));
 }
 
 /// A whole question bank: details, section tree, questions and tests.
@@ -335,6 +453,8 @@ class Bank {
     required this.folder,
     this.topics = const [],
     this.skills = const [],
+    this.book = const [],
+    this.guide = const [],
   });
 
   final BankMeta meta;
@@ -351,6 +471,24 @@ class Bank {
   /// The topics and skills questions can be tagged with, in display order.
   final List<TagDef> topics;
   final List<TagDef> skills;
+
+  /// The bank's outline of the book, and its guide to how the book is laid out.
+  final List<BookEntry> book;
+  final List<GuideRule> guide;
+
+  /// The outline entry with [id], at any level.
+  BookEntry? bookEntry(String id) {
+    BookEntry? find(List<BookEntry> list) {
+      for (final e in list) {
+        if (e.id == id) return e;
+        final inner = find(e.children);
+        if (inner != null) return inner;
+      }
+      return null;
+    }
+
+    return find(book);
+  }
 
   /// Whether this bank lists its topics or skills. If it doesn't, the tags on
   /// its questions are free text.

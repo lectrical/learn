@@ -27,8 +27,12 @@ void main() {
     await tester.pumpWidget(h.app('/mcq/session/$id'));
     await settle(tester);
     expect(find.text('Look at Table 41.1.'), findsNothing);
-    await tapVisible(tester, find.text('Hint'));
-    await settle(tester);
+    // The question sits in Section 411, so the hint comes step by step: Part,
+    // chapter, section, then the author's hint.
+    for (var i = 0; i < 4; i++) {
+      await tapVisible(tester, find.text('Where to look'));
+      await settle(tester);
+    }
     expect(find.text('Look at Table 41.1.'), findsOneWidget);
     final v = await tester.runAsync(() => h.sessions.load(id!));
     expect(v!.items.single.hintUsed, isTrue);
