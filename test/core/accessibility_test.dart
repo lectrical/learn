@@ -14,7 +14,7 @@ import '../modules/mcq/learn/finding_your_way_test.dart' show drilled;
 import '../modules/mcq/learn/mock_flow_test.dart' show startMock;
 import '../modules/mcq/learn/practice_flow_test.dart' show startPractice;
 import '../modules/mcq/learn/place_steps_test.dart' show startDrill;
-import '../modules/mcq/learn/practise_tab_test.dart' show answered, practiceBank;
+import '../modules/mcq/learn/practise_tab_test.dart' show answered, practiceBank, tapText;
 
 const q1 = 'q-7f3a2c9e';
 const q2 = 'q-aa11bb22';
@@ -25,6 +25,13 @@ final screens = <(String, Future<String> Function(Harness h))>[
   ('multiple choice home', (h) async => '/mcq'),
   ('bank', (h) async => '/mcq/bank/bs7671'),
   ('practice setup', (h) async => '/mcq/bank/bs7671/practice'),
+  (
+    'practise tab with a place chosen',
+    (h) async {
+      h.banks = [placedBank()];
+      return '/mcq/bank/placed/practice?place=4';
+    },
+  ),
   ('mock setup', (h) async => '/mcq/bank/bs7671/mock'),
   ('practice question', (h) async => '/mcq/session/${await startPractice(h, [q1, q2])}'),
   ('mock question', (h) async => '/mcq/session/${await startMock(h, [q1, q2])}'),
@@ -135,7 +142,7 @@ Future<String> placed(Harness h, String id, {PlaceDrill drill = PlaceDrill.chapt
 /// The Practise screen in different states: its name, and what to tap first.
 final practiseScreens = <(String, List<String>)>[
   ('topic open', ['Earthing and bonding', 'Bonding']),
-  ('skills', ['Skills', 'Tables']),
+  ('skill ticked', ['Tables']),
   ('your stats', ['Your stats', 'Not seen yet']),
   ('options', ['Up to 20 · Random · Answers fixed · No timer']),
 ];
@@ -164,11 +171,10 @@ void main() {
             await answered(h, {'b1': false, 'c1': true});
           }
         });
-        await tester.pumpWidget(h.app('/mcq/bank/b/practice?sections=s'));
+        await tester.pumpWidget(h.app('/mcq/bank/b/practice'));
         await settle(tester);
         for (final t in taps) {
-          await tester.tap(find.text(t));
-          await settle(tester, rounds: 5);
+          await tapText(tester, t);
         }
         await check(tester);
         await unmount(tester);

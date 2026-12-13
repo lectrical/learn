@@ -9,16 +9,12 @@ typedef _Key = (TagGroup, String);
 /// in the book aren't ticked: one place at a time is chosen, and it gives its
 /// own questions (a chapter keeps its questions that have no section).
 class TagChoices {
-  TagChoices(List<Tag> tags, {required Set<String> allIds, Set<String>? limit})
-    : this._(tags, allIds, limit, const {}, null);
+  TagChoices(List<Tag> tags, {required Set<String> allIds}) : this._(tags, allIds, const {}, null);
 
-  TagChoices._(this.tags, this._allIds, this._limit, this._chosen, this._place);
+  TagChoices._(this.tags, this._allIds, this._chosen, this._place);
 
   final List<Tag> tags;
   final Set<String> _allIds;
-
-  /// Only these questions count (a section, say). Null means no limit.
-  final Set<String>? _limit;
 
   /// Ticked smallest rows. A big topic is ticked by ticking its smaller ones.
   final Set<_Key> _chosen;
@@ -28,7 +24,7 @@ class TagChoices {
   /// The chosen place in the book, or null.
   Tag? get place => _place;
 
-  /// The questions left after the limit and every choice.
+  /// The questions left after every choice.
   late final Set<String> matching = _matchingWithout(null);
 
   /// How many questions [tag] would give with the other groups' choices.
@@ -40,7 +36,7 @@ class TagChoices {
   late final Map<TagGroup, Set<String>> _others = {for (final g in TagGroup.values) g: _matchingWithout(g)};
 
   Set<String> _matchingWithout(TagGroup? skip) {
-    var ids = _limit == null ? _allIds : _allIds.intersection(_limit);
+    var ids = _allIds;
     for (final group in TagGroup.values) {
       if (group == skip) continue;
       final on = _rows(group).where(_has);
@@ -62,8 +58,7 @@ class TagChoices {
   /// are. A place is on when it is the chosen place.
   bool isOn(Tag tag) => tag.group == TagGroup.book ? _place?.id == tag.id : _smallest(tag).every(_has);
 
-  int chosenIn(TagGroup group) =>
-      group == TagGroup.book ? (_place == null ? 0 : 1) : _rows(group).where(_has).length;
+  int chosenIn(TagGroup group) => group == TagGroup.book ? (_place == null ? 0 : 1) : _rows(group).where(_has).length;
 
   ({int on, int of}) childrenOn(Tag topic) {
     final rows = _smallest(topic);
@@ -95,7 +90,6 @@ class TagChoices {
     return TagChoices._(
       tags,
       _allIds,
-      _limit,
       remove ? _chosen.difference(changed) : _chosen.union(changed),
       _place,
     )._withoutEmpty(tag.group);
@@ -106,7 +100,7 @@ class TagChoices {
   /// other groups give way as usual.
   TagChoices choosePlace(Tag? tag) {
     assert(tag == null || tag.group == TagGroup.book);
-    return TagChoices._(tags, _allIds, _limit, _chosen, tag)._outsidePlaceDropped()._withoutEmpty(TagGroup.book);
+    return TagChoices._(tags, _allIds, _chosen, tag)._outsidePlaceDropped()._withoutEmpty(TagGroup.book);
   }
 
   /// Unticks topics that have no questions in the chosen place.
@@ -117,18 +111,16 @@ class TagChoices {
       for (final t in _rows(TagGroup.topics))
         if (_has(t) && !t.questionIds.any(place.questionIds.contains)) (t.group, t.id),
     };
-    return outside.isEmpty ? this : TagChoices._(tags, _allIds, _limit, _chosen.difference(outside), place);
+    return outside.isEmpty ? this : TagChoices._(tags, _allIds, _chosen.difference(outside), place);
   }
 
-  TagChoices clear() => TagChoices._(tags, _allIds, _limit, const {}, null);
-
-  TagChoices withoutLimit() => TagChoices._(tags, _allIds, null, _chosen, _place)._withoutEmpty(null);
+  TagChoices clear() => TagChoices._(tags, _allIds, const {}, null);
 
   /// The same choices on new tags (the bank was updated, or there are new
   /// answers). Ticks on rows that have gone are dropped, and so is a place
   /// that has gone or has no questions left.
-  TagChoices withTags(List<Tag> tags, Set<String> allIds, {Set<String>? limit}) {
-    final still = TagChoices._(tags, allIds, limit, const {}, null);
+  TagChoices withTags(List<Tag> tags, Set<String> allIds) {
+    final still = TagChoices._(tags, allIds, const {}, null);
     final usable = still.matching;
     final rows = {
       for (final g in TagGroup.values)
@@ -137,13 +129,7 @@ class TagChoices {
     };
     final place = _place == null ? null : _find(tags, _place.id);
     final keptPlace = place != null && place.questionIds.any(usable.contains) ? place : null;
-    return TagChoices._(
-      tags,
-      allIds,
-      limit,
-      _chosen.intersection(rows),
-      keptPlace,
-    )._outsidePlaceDropped()._withoutEmpty(null);
+    return TagChoices._(tags, allIds, _chosen.intersection(rows), keptPlace)._outsidePlaceDropped()._withoutEmpty(null);
   }
 
   static Tag? _find(List<Tag> tags, String id) {
@@ -164,13 +150,7 @@ class TagChoices {
     for (final group in order) {
       for (final t in _rows(group)) {
         if (_has(t) && count(t) == 0) {
-          return TagChoices._(
-            tags,
-            _allIds,
-            _limit,
-            _chosen.difference({(t.group, t.id)}),
-            _place,
-          )._withoutEmpty(justChanged);
+          return TagChoices._(tags, _allIds, _chosen.difference({(t.group, t.id)}), _place)._withoutEmpty(justChanged);
         }
       }
     }

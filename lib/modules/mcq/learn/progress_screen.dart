@@ -14,7 +14,6 @@ import '../data/progress_db.dart';
 import '../data/session_repository.dart';
 import '../data/stats_repository.dart';
 import 'mcq_providers.dart';
-import 'practise_tab.dart';
 import 'widgets/panels.dart';
 import '../../../core/palette.dart';
 import '../../../core/widgets/area_box.dart';
@@ -30,8 +29,8 @@ final _tallyProvider = FutureProvider.autoDispose.family<({int right, int total}
   (ref, sessionId) => ref.watch(sessionRepositoryProvider).tally(sessionId),
 );
 
-/// Progress for one bank: coverage, weakest sections, accuracy by section,
-/// mock scores over time and session history.
+/// Progress for one bank: coverage, finding your way in the book, mock scores
+/// over time, accuracy by section and session history.
 class ProgressScreen extends ConsumerStatefulWidget {
   const ProgressScreen({super.key});
 
@@ -115,22 +114,6 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                 ],
               ),
             ),
-            const SectionHeading('Weakest sections'),
-            if (stats.weakest.isEmpty)
-              note('Answer at least ${StatsRepository.weakestMinAnswers} questions in a section to see it here.'),
-            if (stats.weakest.isNotEmpty)
-              FTileGroup(
-                children: [
-                  for (final s in stats.weakest)
-                    FTile(
-                      prefix: Icon(FLucideIcons.trendingDown, color: c.wrong),
-                      title: Text(s.title),
-                      subtitle: Text('${s.percent.round()}% correct from ${s.answered} answers'),
-                      suffix: const Icon(FLucideIcons.play),
-                      onPress: () => openPractice(context, bank.meta.id, section: s.sectionId),
-                    ),
-                ],
-              ),
             _FindingYourWay(bank: bank),
             const SectionHeading('Mock test scores'),
             _MockChart(

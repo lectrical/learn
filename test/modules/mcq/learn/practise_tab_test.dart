@@ -5,6 +5,9 @@ import 'package:forui/forui.dart';
 import 'package:lectrical_learn/modules/mcq/data/bank_store.dart';
 import 'package:lectrical_learn/modules/mcq/data/session_repository.dart';
 import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
+import 'package:lectrical_learn/modules/mcq/learn/practise_tab.dart';
+import 'package:lectrical_learn/modules/mcq/learn/widgets/answer_ring.dart';
+import 'package:lectrical_learn/modules/mcq/learn/widgets/tag_row.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/app_harness.dart';
@@ -79,28 +82,38 @@ Future<void> answered(Harness h, Map<String, bool> right) async {
   await h.sessions.finish(id);
 }
 
-Future<void> tapText(WidgetTester tester, String text) async {
-  await tester.tap(find.text(text));
-  await settle(tester, rounds: 5);
-}
+Future<void> tapText(WidgetTester tester, String text) => tapShown(tester, find.text(text));
 
-Future<void> tapLabel(WidgetTester tester, String label) async {
-  await tester.tap(find.bySemanticsLabel(label));
+Future<void> tapLabel(WidgetTester tester, String label) => tapShown(tester, find.bySemanticsLabel(label));
+
+/// Taps [finder], first scrolling the list just far enough to show it, and
+/// lets the screen settle.
+Future<void> tapShown(WidgetTester tester, Finder finder) async {
+  final list = find.descendant(of: find.byType(PractiseTab), matching: find.byType(Scrollable)).first;
+  for (final step in [-150.0, 150.0]) {
+    for (var i = 0; i < 10 && finder.hitTestable().evaluate().isEmpty; i++) {
+      await tester.drag(list, Offset(0, step));
+      await tester.pump();
+    }
+  }
+  await tester.tap(finder);
   await settle(tester, rounds: 5);
 }
 
 Finder button(int n) => find.text(n == 1 ? 'Practise 1 question' : 'Practise $n questions');
 
+/// A row titled [title] in one of the boxes, leaving out the footer's chips.
+Finder listed(String title) => find.descendant(of: find.byType(TagRow), matching: find.text(title));
+
 FButton startButton(WidgetTester tester) => tester.widget<FButton>(find.byKey(const Key('start-practice')));
 
 void main() {
-  testWidgets('opens on Topics with three tabs', (tester) async {
+  testWidgets('a bank with no places opens on Topic, with Your stats folded', (tester) async {
     await open(tester);
-    expect(find.text('Practise'), findsOneWidget);
-    expect(find.text('B'), findsOneWidget); // the bank's title
-    for (final t in ['Topics', 'Skills', 'Your stats', 'Earthing and bonding', 'All topics']) {
-      expect(find.text(t), findsOneWidget);
-    }
+    expect(find.text('Where in the book'), findsNothing);
+    expect(find.text('Topic'), findsOneWidget);
+    expect(find.text('Earthing and bonding'), findsOneWidget);
+    expect(find.bySemanticsLabel('Your stats: any'), findsOneWidget);
     expect(find.text('Bonding'), findsNothing);
     expect(button(6), findsOneWidget);
     await unmount(tester);
@@ -125,12 +138,12 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('ticking a smaller topic shows 1 of 3 chosen, and Topics (1)', (tester) async {
+  testWidgets('ticking a smaller topic shows 1 of 3 chosen, and a chip', (tester) async {
     await open(tester);
     await tapText(tester, 'Earthing and bonding');
     await tapText(tester, 'Bonding');
     expect(find.text('1 of 3 chosen'), findsOneWidget);
-    expect(find.text('Topics (1)'), findsOneWidget);
+    expect(find.bySemanticsLabel('Remove Bonding'), findsOneWidget);
     expect(find.byIcon(FLucideIcons.minus), findsOneWidget);
     await unmount(tester);
   });
@@ -140,7 +153,7 @@ void main() {
     await tapLabel(tester, 'All of Earthing and bonding');
     expect(find.text('Bonding'), findsNothing);
     expect(find.text('All chosen'), findsOneWidget);
-    expect(find.text('Topics (3)'), findsOneWidget);
+    expect(find.bySemanticsLabel('Remove Earthing and bonding'), findsOneWidget);
     expect(button(4), findsOneWidget);
     await tapLabel(tester, 'All of Earthing and bonding');
     expect(button(6), findsOneWidget);
@@ -152,11 +165,11 @@ void main() {
     await tapText(tester, 'Earthing and bonding');
     await tapText(tester, 'Bonding');
     expect(button(2), findsOneWidget);
-    await tapText(tester, 'Skills');
+    expect(find.text('Skill'), findsOneWidget);
     expect(find.text('Formulas'), findsNothing); // none in Bonding
     await tapText(tester, 'Tables');
     expect(button(1), findsOneWidget);
-    expect(find.text('Skills (1)'), findsOneWidget);
+    expect(find.bySemanticsLabel('Remove Tables'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -170,19 +183,9 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('a section limit lists only the topics that have questions in it', (tester) async {
-    await open(tester, query: '?sections=s2');
-    expect(find.text('Heat and fire'), findsOneWidget);
-    expect(find.text('Colours'), findsOneWidget);
-    expect(find.text('Earthing and bonding'), findsNothing);
-    await unmount(tester);
-  });
-
   testWidgets('a big topic that a skill leaves with none is not listed', (tester) async {
     await open(tester);
-    await tapText(tester, 'Skills');
     await tapText(tester, 'Formulas');
-    await tapText(tester, 'Topics');
     expect(find.text('Earthing and bonding'), findsOneWidget);
     expect(find.text('Heat and fire'), findsNothing);
     expect(find.text('Colours'), findsNothing);
@@ -194,18 +197,26 @@ void main() {
     await tapText(tester, 'Colours');
     await tapText(tester, 'Earthing and bonding');
     await tapText(tester, 'Earthing');
-    await tapText(tester, 'Skills');
     await tapText(tester, 'Tables'); // Earthing has none with Tables, but it is ticked
-    await tapText(tester, 'Topics (2)');
-    expect(find.text('Earthing'), findsOneWidget);
-    expect(find.text('Bonding'), findsOneWidget);
-    expect(find.text('PME supplies'), findsNothing);
+    expect(listed('Earthing'), findsOneWidget);
+    expect(listed('Bonding'), findsOneWidget);
+    expect(listed('PME supplies'), findsNothing);
     await unmount(tester);
   });
 
-  testWidgets('skills and stats with none are hidden', (tester) async {
+  testWidgets('skills that would find nothing are hidden', (tester) async {
+    await open(tester);
+    await tapText(tester, 'Earthing and bonding');
+    await tapText(tester, 'Earthing');
+    expect(find.text('Tables'), findsNothing);
+    expect(find.text('Formulas'), findsNothing);
+    expect(find.text('Skill'), findsNothing);
+    await unmount(tester);
+  });
+
+  testWidgets('stats with none are hidden', (tester) async {
     await open(tester, seed: (h) => answered(h, {'e1': false}));
-    await tapText(tester, 'Your stats');
+    await tapLabel(tester, 'Your stats: any');
     expect(find.text('Wrong last time'), findsOneWidget);
     expect(find.text('Not seen yet'), findsOneWidget);
     expect(find.text('Often wrong'), findsNothing);
@@ -213,29 +224,16 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('a tab with nothing to show says so', (tester) async {
-    await open(tester);
-    await tapText(tester, 'Earthing and bonding');
-    await tapText(tester, 'Earthing');
-    await tapText(tester, 'Skills');
-    expect(find.text('Nothing here for these choices.'), findsOneWidget);
-    await unmount(tester);
-  });
-
-  testWidgets('the bar lists choices, then +2', (tester) async {
+  testWidgets('the footer shows each choice as a chip', (tester) async {
     await open(tester);
     await tapText(tester, 'Colours');
-    expect(find.text('Colours'), findsNWidgets(2));
     await tapText(tester, 'Earthing and bonding');
     for (final t in ['Earthing', 'Bonding']) {
       await tapText(tester, t);
     }
-    expect(find.text('Earthing · Bonding · Colours'), findsOneWidget);
-    await tapText(tester, 'Heat and fire');
-    await tapText(tester, 'Fire');
-    await tapText(tester, 'Skills');
-    await tapText(tester, 'Tables');
-    expect(find.text('Earthing · Bonding · Fire · +2'), findsOneWidget);
+    for (final t in ['Earthing', 'Bonding', 'Colours']) {
+      expect(find.bySemanticsLabel('Remove $t'), findsOneWidget);
+    }
     await unmount(tester);
   });
 
@@ -295,50 +293,19 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('the Skills tab is missing when there are no skills or difficulties', (tester) async {
+  testWidgets('there is no Skill heading when there are no skills or difficulties', (tester) async {
     await open(tester, bank: practiceBank(skills: const []));
-    expect(find.text('Skills'), findsNothing);
-    expect(find.text('Your stats'), findsOneWidget);
+    expect(find.text('Skill'), findsNothing);
+    expect(find.bySemanticsLabel('Your stats: any'), findsOneWidget);
     await unmount(tester);
   });
 
   testWidgets('How hard shows when difficulty is set', (tester) async {
     await open(tester, bank: practiceBank(skills: const [], difficulty: 1));
-    await tapText(tester, 'Skills');
     expect(find.text('How hard'), findsOneWidget);
     expect(find.text('Hard'), findsNothing); // no hard questions
     await tapText(tester, 'Easy');
     expect(button(1), findsOneWidget);
-    await unmount(tester);
-  });
-
-  testWidgets('a section link limits everything and can be removed', (tester) async {
-    await open(tester, query: '?sections=s2');
-    expect(find.text('Section: Part 6'), findsOneWidget);
-    expect(button(2), findsOneWidget);
-    await tapText(tester, 'Colours');
-    await tapLabel(tester, 'Remove section limit');
-    expect(find.text('Section: Part 6'), findsNothing);
-    expect(button(1), findsOneWidget); // Colours is still ticked
-    await tapText(tester, 'Clear all');
-    expect(button(6), findsOneWidget);
-    await unmount(tester);
-  });
-
-  testWidgets('a section with no questions says so', (tester) async {
-    await open(tester, query: '?sections=none');
-    expect(find.text('No questions in this section.'), findsOneWidget);
-    expect(startButton(tester).onPress, isNull);
-    await tapLabel(tester, 'Remove section limit');
-    expect(find.text('No questions in this section.'), findsNothing);
-    expect(button(6), findsOneWidget);
-    await unmount(tester);
-  });
-
-  testWidgets('a link to a section that has gone is ignored', (tester) async {
-    await open(tester, query: '?sections=old');
-    expect(find.textContaining('Section:'), findsNothing);
-    expect(button(6), findsOneWidget);
     await unmount(tester);
   });
 
@@ -349,10 +316,11 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('filter=wrong ticks Wrong last time', (tester) async {
+  testWidgets('filter=wrong opens Your stats with Wrong last time ticked', (tester) async {
     await open(tester, query: '?filter=wrong', seed: (h) => answered(h, {'e1': false, 'b1': true}));
-    expect(find.text('Your stats (1)'), findsOneWidget);
-    expect(find.text('Wrong last time'), findsNWidgets(2)); // the row and the bar
+    expect(listed('Wrong last time'), findsOneWidget);
+    expect(find.bySemanticsLabel('Remove Wrong last time'), findsOneWidget);
+    expect(find.text('Earthing and bonding'), findsNothing);
     expect(button(1), findsOneWidget);
     await unmount(tester);
   });
@@ -366,7 +334,7 @@ void main() {
 
   testWidgets('filter=bookmarked ticks Bookmarked', (tester) async {
     await open(tester, query: '?filter=bookmarked', seed: (h) => h.sessions.toggleBookmark('b', 'b1'));
-    expect(find.text('Your stats (1)'), findsOneWidget);
+    expect(find.bySemanticsLabel('Remove Bookmarked'), findsOneWidget);
     expect(button(1), findsOneWidget);
     await unmount(tester);
   });
@@ -391,7 +359,7 @@ void main() {
 
   testWidgets('no answers yet shows the stats message', (tester) async {
     await open(tester);
-    await tapText(tester, 'Your stats');
+    await tapLabel(tester, 'Your stats: any');
     expect(find.text('Answer some questions and the app will start to spot patterns here.'), findsOneWidget);
     expect(find.text('Not seen yet'), findsOneWidget);
     await unmount(tester);
@@ -405,13 +373,13 @@ void main() {
     ProviderScope.containerOf(tester.element(find.byType(FScaffold).first)).invalidate(banksProvider);
     await settle(tester);
     expect(find.text('Colours'), findsNothing);
-    expect(find.text('All topics'), findsOneWidget);
+    expect(find.bySemanticsLabel('Remove Colours'), findsNothing);
     expect(button(6), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
 
-  testWidgets('starting uses the chosen questions', (tester) async {
+  testWidgets('starting uses the chosen questions, titled by them', (tester) async {
     final h = await open(tester);
     await tapText(tester, 'Earthing and bonding');
     await tapText(tester, 'Bonding');
@@ -419,7 +387,16 @@ void main() {
     await settle(tester);
     final v = await tester.runAsync(() => h.sessions.findOpen(SessionMode.practice));
     expect(v!.items.map((i) => i.questionId).toSet(), {'b1', 'b2'});
-    expect(v.session.title, 'Practice — B');
+    expect(v.session.title, 'Bonding');
+    await unmount(tester);
+  });
+
+  testWidgets('starting with nothing chosen is titled with the bank', (tester) async {
+    final h = await open(tester);
+    await tester.tap(find.byKey(const Key('start-practice')));
+    await settle(tester);
+    final v = await tester.runAsync(() => h.sessions.findOpen(SessionMode.practice));
+    expect(v!.session.title, 'B');
     await unmount(tester);
   });
 
@@ -445,20 +422,6 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('the circle says how well the topic is going', (tester) async {
-    await open(
-      tester,
-      seed: (h) async {
-        for (var i = 0; i < 5; i++) {
-          await answered(h, {'c1': false});
-        }
-      },
-    );
-    expect(find.bySemanticsLabel('Colours, Weak, 1 question'), findsOneWidget);
-    expect(find.bySemanticsLabel('Heat and fire, Not enough answers yet, 1 question'), findsOneWidget);
-    await unmount(tester);
-  });
-
   testWidgets('labels are never shown', (tester) async {
     await open(tester);
     await tapText(tester, 'Earthing and bonding');
@@ -469,11 +432,280 @@ void main() {
   testWidgets('fits with large text', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await open(tester, query: '?sections=s');
+    await open(tester, bank: whereBank(), query: '?place=41');
+    expect(tester.takeException(), isNull);
+    await tapText(tester, 'Where in the book');
     expect(tester.takeException(), isNull);
     await tester.tap(find.byKey(const Key('practice-options')));
     await settle(tester);
     expect(tester.takeException(), isNull);
     await unmount(tester);
+  });
+
+  whereTests();
+}
+
+const whereTopics = [
+  TagDef(id: 'rcd', title: 'RCD protection'),
+  TagDef(id: 'adis', title: 'Automatic disconnection'),
+  TagDef(id: 'oc', title: 'Overcurrent protection'),
+  TagDef(id: 'fire', title: 'Fire'),
+  TagDef(id: 'bath', title: 'Bathrooms'),
+  TagDef(id: 'defs', title: 'Definitions'),
+];
+
+/// Eight questions across Parts 4, 5 and 7, and one with no place.
+Bank whereBank({bool withA7 = true, bool guide = false}) {
+  Question q(String id, String? ref, String topic) => tq(id, tags: [topic]).copyWith(reference: () => ref);
+  final b = tagBank([
+    q('a1', 'BS 7671 Reg 411.3.3', 'rcd'),
+    q('a2', 'BS 7671 Reg 415.1.1', 'rcd'),
+    q('a3', 'BS 7671 Reg 411.4.5', 'adis'),
+    q('a4', 'BS 7671 Reg 433.1.1', 'oc'),
+    q('a5', 'BS 7671 Reg 531.3.3', 'rcd'),
+    q('a6', 'BS 7671 Chapter 42', 'fire'),
+    if (withA7) q('a7', 'BS 7671 Reg 701.411.3.3', 'bath'),
+    q('a8', null, 'defs'),
+  ], topics: whereTopics);
+  return Bank(
+    meta: b.meta,
+    sections: b.sections,
+    questionsBySection: b.questionsBySection,
+    tests: const [],
+    folder: b.folder,
+    topics: b.topics,
+    book: const [
+      BookEntry(
+        id: '4',
+        title: 'Protection for safety',
+        children: [BookEntry(id: '41', title: 'Protection against electric shock')],
+      ),
+      BookEntry(id: '5', title: 'Selection and erection'),
+      BookEntry(id: '7', title: 'Special locations'),
+    ],
+    guide: guide ? const [GuideRule(title: 'Part 4 or Part 5?', text: 'Part 4 says what to achieve.')] : const [],
+  );
+}
+
+AnswerRing? ringOf(WidgetTester tester, String spoken) {
+  final f = find.byWidgetPredicate((w) => w is AnswerRing && w.tally.spoken == spoken);
+  return f.evaluate().isEmpty ? null : tester.widget<AnswerRing>(f.first);
+}
+
+void whereTests() {
+  group('where in the book', () {
+    testWidgets('opens with Where in the book listing the Parts', (tester) async {
+      await open(tester, bank: whereBank());
+      expect(find.text('Where in the book'), findsOneWidget);
+      for (final p in ['Part 4', 'Part 5', 'Part 7']) {
+        expect(find.text(p), findsOneWidget);
+      }
+      expect(find.text('Protection for safety'), findsOneWidget);
+      expect(find.bySemanticsLabel('Topic: any'), findsOneWidget);
+      expect(find.bySemanticsLabel('Your stats: any'), findsOneWidget);
+      expect(button(8), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets("choosing Part 4 folds Where and opens Topic with only Part 4's topics", (tester) async {
+      await open(tester, bank: whereBank());
+      await tapText(tester, 'Part 4');
+      for (final t in ['RCD protection', 'Automatic disconnection', 'Overcurrent protection', 'Fire']) {
+        expect(find.text(t), findsOneWidget);
+      }
+      expect(find.text('Bathrooms'), findsNothing);
+      expect(find.text('Definitions'), findsNothing);
+      expect(find.text('Part 5'), findsNothing);
+      expect(button(5), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('Part 4 then RCD protection gives 2 questions', (tester) async {
+      await open(tester, bank: whereBank());
+      await tapText(tester, 'Part 4');
+      await tapText(tester, 'RCD protection');
+      expect(button(2), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets("Narrow to a chapter lists only that Part's chapters", (tester) async {
+      await open(tester, bank: whereBank());
+      await tapText(tester, 'Part 4');
+      await tapLabel(tester, 'Narrow to a chapter');
+      for (final ch in ['Chapter 41', 'Chapter 42', 'Chapter 43']) {
+        expect(find.text(ch), findsOneWidget);
+      }
+      expect(find.text('Part 5'), findsNothing);
+      await tapText(tester, 'Chapter 41');
+      expect(find.bySemanticsLabel('Back to all of Part 4'), findsOneWidget);
+      expect(find.bySemanticsLabel('Remove Chapter 41'), findsOneWidget);
+      expect(find.text('Protection against electric shock'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^RCD protection, 2 questions')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Automatic disconnection, 1 question')), findsOneWidget);
+      expect(find.text('Overcurrent protection'), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('tapping Part 4 in the path goes back to all of Part 4', (tester) async {
+      await open(tester, bank: whereBank());
+      await tapText(tester, 'Part 4');
+      await tapLabel(tester, 'Narrow to a chapter');
+      await tapText(tester, 'Chapter 41');
+      expect(button(3), findsOneWidget);
+      await tapLabel(tester, 'Back to all of Part 4');
+      expect(button(5), findsOneWidget);
+      expect(find.text('Chapter 41'), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('a chapter keeps its questions with no section', (tester) async {
+      await open(tester, bank: whereBank());
+      await tapText(tester, 'Part 4');
+      await tapLabel(tester, 'Narrow to a chapter');
+      await tapText(tester, 'Chapter 42');
+      expect(button(1), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('✕ clears the place', (tester) async {
+      await open(tester, bank: whereBank());
+      await tapText(tester, 'Part 4');
+      await tapLabel(tester, 'Clear place');
+      expect(button(8), findsOneWidget);
+      expect(find.text('Part 7'), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets("Topic is hidden when it can't narrow", (tester) async {
+      await open(tester, bank: whereBank());
+      await tapText(tester, 'Part 7');
+      expect(find.text('Topic'), findsNothing);
+      expect(find.bySemanticsLabel('Topic: any'), findsNothing);
+      expect(button(1), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('ticking a topic first shrinks the Parts', (tester) async {
+      await open(tester, bank: whereBank());
+      await tapLabel(tester, 'Topic: any');
+      await tapText(tester, 'RCD protection');
+      await tapText(tester, 'Where in the book');
+      expect(find.bySemanticsLabel(RegExp(r'^Part 4, Protection for safety, 2 questions')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Part 5, Selection and erection, 1 question')), findsOneWidget);
+      expect(find.text('Part 7'), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('ticking keeps the Topic box open', (tester) async {
+      await open(tester, bank: whereBank());
+      await tapText(tester, 'Part 4');
+      await tapText(tester, 'RCD protection');
+      await tapText(tester, 'Fire');
+      expect(find.text('Automatic disconnection'), findsOneWidget);
+      expect(button(3), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('a folded Topic box names what is ticked', (tester) async {
+      await open(tester, bank: whereBank());
+      await tapText(tester, 'Part 4');
+      await tapText(tester, 'RCD protection');
+      await tapText(tester, 'Fire');
+      await tapLabel(tester, 'Your stats: any');
+      expect(find.text('RCD protection, Fire'), findsOneWidget);
+      expect(find.text('Automatic disconnection'), findsNothing);
+      await tapLabel(tester, 'Clear RCD protection, Fire');
+      expect(button(5), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('Your stats is folded until tapped, and its rows have no ring', (tester) async {
+      await open(tester, bank: whereBank(), seed: (h) => answered(h, {'a1': false}));
+      expect(find.text('Wrong last time'), findsNothing);
+      await tapLabel(tester, 'Your stats: any');
+      expect(find.text('Wrong last time'), findsOneWidget);
+      final row = find.ancestor(of: find.text('Wrong last time'), matching: find.byType(TagRow));
+      expect(find.descendant(of: row, matching: find.byType(AnswerRing)), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('a chip removes its choice', (tester) async {
+      await open(tester, bank: whereBank());
+      await tapText(tester, 'Part 4');
+      await tapText(tester, 'RCD protection');
+      expect(find.bySemanticsLabel('Remove Part 4'), findsOneWidget);
+      await tapLabel(tester, 'Remove RCD protection');
+      expect(button(5), findsOneWidget);
+      await tapLabel(tester, 'Remove Part 4');
+      expect(button(8), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('starting titles the session by what was chosen', (tester) async {
+      final h = await open(tester, bank: whereBank());
+      await tapText(tester, 'Part 4');
+      await tapText(tester, 'RCD protection');
+      await tester.tap(find.byKey(const Key('start-practice')));
+      await settle(tester);
+      final v = await tester.runAsync(() => h.sessions.findOpen(SessionMode.practice));
+      expect(v!.items.map((i) => i.questionId).toSet(), {'a1', 'a2'});
+      expect(v.session.title, 'Part 4 › RCD protection');
+      await unmount(tester);
+    });
+
+    testWidgets('a row\'s ring is for the questions it would give', (tester) async {
+      await open(tester, bank: whereBank(), seed: (h) => answered(h, {'a1': true, 'a2': false}));
+      await tapText(tester, 'Part 4');
+      expect(ringOf(tester, '50% right: 1 right, 1 wrong'), isNotNull); // RCD protection in Part 4
+      expect(find.bySemanticsLabel(RegExp(r'^RCD protection, 2 questions, 50% right')), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('place=41 opens with Chapter 41 chosen and Topic open', (tester) async {
+      await open(tester, bank: whereBank(), query: '?place=41');
+      expect(find.bySemanticsLabel('Back to all of Part 4'), findsOneWidget);
+      expect(find.text('RCD protection'), findsOneWidget);
+      expect(button(3), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('a place link that finds nothing is ignored', (tester) async {
+      await open(tester, bank: whereBank(), query: '?place=99');
+      expect(find.text('Part 7'), findsOneWidget);
+      expect(find.bySemanticsLabel('Clear place'), findsNothing);
+      expect(button(8), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('a bank update that removes the chosen place clears it', (tester) async {
+      final h = await open(tester, bank: whereBank());
+      await tapText(tester, 'Part 7');
+      expect(button(1), findsOneWidget);
+      h.banks = [whereBank(withA7: false)];
+      ProviderScope.containerOf(tester.element(find.byType(FScaffold).first)).invalidate(banksProvider);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.bySemanticsLabel('Clear place'), findsNothing);
+      expect(find.text('Part 4'), findsOneWidget);
+      expect(button(7), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('a bank with no places starts on Topic', (tester) async {
+      await open(tester);
+      expect(find.text('Where in the book'), findsNothing);
+      expect(find.text('Earthing and bonding'), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('the guide button shows when the bank has a guide, and opens it', (tester) async {
+      await open(tester, bank: whereBank());
+      expect(find.bySemanticsLabel('How the book is laid out'), findsNothing);
+      await unmount(tester);
+      await open(tester, bank: whereBank(guide: true));
+      await tapLabel(tester, 'How the book is laid out');
+      expect(find.text('Part 4 or Part 5?'), findsOneWidget);
+      await unmount(tester);
+    });
   });
 }

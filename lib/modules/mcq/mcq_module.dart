@@ -62,7 +62,7 @@ class McqModule extends LearningModule {
           path: '/mcq/bank/:bankId/practice',
           builder: (context, state) => BankPage(
             bankId: state.pathParameters['bankId']!,
-            sectionIds: state.uri.queryParameters['sections']?.split(','),
+            place: state.uri.queryParameters['place'],
             filter: state.uri.queryParameters['filter'],
           ),
         ),

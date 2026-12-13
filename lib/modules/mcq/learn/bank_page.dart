@@ -12,14 +12,7 @@ enum BankTab { practise, mock }
 
 /// One bank: Practise and Mock test, as two tabs on one page.
 class BankPage extends ConsumerWidget {
-  const BankPage({
-    super.key,
-    required this.bankId,
-    this.tab = BankTab.practise,
-    this.place,
-    this.filter,
-    this.sectionIds,
-  });
+  const BankPage({super.key, required this.bankId, this.tab = BankTab.practise, this.place, this.filter});
 
   final String bankId;
 
@@ -32,9 +25,6 @@ class BankPage extends ConsumerWidget {
   /// `wrong` or `bookmarked`, for Practise.
   final String? filter;
 
-  /// Only questions in these sections, for Practise (null = all).
-  final List<String>? sectionIds;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(bankByIdProvider(bankId));
@@ -45,10 +35,7 @@ class BankPage extends ConsumerWidget {
         body: Center(
           child: async.isLoading
               ? const FCircularProgress()
-              : Text(
-                  'This bank is not available.',
-                  style: TextStyle(color: context.colours.text),
-                ),
+              : Text('This bank is not available.', style: TextStyle(color: context.colours.text)),
         ),
       );
     }
@@ -62,11 +49,7 @@ class BankPage extends ConsumerWidget {
         children: [
           FTabEntry(
             label: const Text('Practise'),
-            child: PractiseTab(
-              bankId: bankId,
-              sectionIds: sectionIds,
-              filter: filter,
-            ),
+            child: PractiseTab(bankId: bankId, place: place, filter: filter),
           ),
           FTabEntry(
             label: const Text('Mock test'),

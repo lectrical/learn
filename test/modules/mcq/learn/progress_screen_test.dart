@@ -5,6 +5,9 @@ import 'package:lectrical_learn/modules/mcq/engine/selection.dart';
 
 import '../../../helpers/app_harness.dart';
 
+/// The Progress page's own list (a chart lower down scrolls too).
+final page = find.byType(Scrollable).first;
+
 void main() {
   testWidgets('progress shows coverage, sections and history', (tester) async {
     usePhoneScreen(tester);
@@ -21,9 +24,10 @@ void main() {
     await settle(tester);
     expect(find.text('1 of 4 questions answered correctly at least once'), findsOneWidget);
     expect(find.text('Sit a mock test to see your scores here.'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Automatic disconnection'), 200);
+    expect(find.text('Weakest sections'), findsNothing); // practice narrows by place now
+    await tester.scrollUntilVisible(find.text('Automatic disconnection'), 200, scrollable: page);
     expect(find.text('Automatic disconnection'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Practice run'), 200);
+    await tester.scrollUntilVisible(find.text('Practice run'), 200, scrollable: page);
     expect(find.text('Practice run'), findsOneWidget);
     await unmount(tester);
   });
@@ -46,7 +50,7 @@ void main() {
     });
     await tester.pumpWidget(h.app('/mcq/progress'));
     await settle(tester);
-    await tester.scrollUntilVisible(find.text('Practice run'), 200);
+    await tester.scrollUntilVisible(find.text('Practice run'), 200, scrollable: page);
     await settle(tester);
     expect(find.text('Ended early · 1 of 2 right'), findsOneWidget);
     await unmount(tester);

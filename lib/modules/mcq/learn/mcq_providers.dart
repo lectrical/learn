@@ -8,7 +8,6 @@ import '../data/bank_store.dart';
 import '../data/session_repository.dart';
 import '../data/stats_repository.dart';
 import '../tags/tag.dart';
-import '../tags/topic_label.dart';
 
 /// The folder that bank folders (and so their images) live in.
 final imageRootProvider = FutureProvider<String>((ref) => ref.watch(bankStoreProvider).sourceRoot());
@@ -30,13 +29,6 @@ class PracticeData {
 
   /// Every topic, skill, difficulty and stats tag, in display order.
   final List<Tag> tags;
-
-  /// How well the learner is doing on each topic (big and small) and skill.
-  late final Map<Tag, TopicLabel> labels = {
-    for (final t in tags)
-      if (t.group == TagGroup.topics || t.group == TagGroup.skills)
-        for (final row in [t, ...t.children]) row: scoreOf(row.questionIds, log).label,
-  };
 }
 
 /// Null if the bank is missing.

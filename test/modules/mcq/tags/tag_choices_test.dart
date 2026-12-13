@@ -20,8 +20,7 @@ final slow = tag('slow', TagGroup.stats, {'6'});
 final tags = [earthing, fire, tables, formulas, easy, wrong, slow];
 final all = {'1', '2', '3', '4', '5', '6'};
 
-TagChoices choices([List<Tag> on = const [], Set<String>? limit]) =>
-    on.fold(TagChoices(tags, allIds: all, limit: limit), (c, t) => c.toggle(t));
+TagChoices choices([List<Tag> on = const []]) => on.fold(TagChoices(tags, allIds: all), (c, t) => c.toggle(t));
 
 final s411 = tag('book-411', TagGroup.book, {'1'});
 final s415 = tag('book-415', TagGroup.book, {'2'});
@@ -140,24 +139,6 @@ void main() {
     expect((c.isOn(s), c.isOn(s2), c.isOn(y)), (false, true, true));
   });
 
-  test('the limit applies to counts and matching, and removing it keeps ticks', () {
-    final c = choices([earthing], {'1', '4'});
-    expect(c.matching, {'1'});
-    expect(c.count(fire), 1);
-    expect(c.count(pme), 0);
-    final free = c.withoutLimit();
-    expect(free.isOn(bonding), isTrue);
-    expect(free.matching, {'1', '2'});
-  });
-
-  test('a limit with no questions matches none', () => expect(choices(const [], {}).matching, isEmpty));
-
-  test('clear unticks everything but keeps the limit', () {
-    final c = choices([bonding], {'1', '4'}).clear();
-    expect(c.chosenTitles, isEmpty);
-    expect(c.matching, {'1', '4'});
-  });
-
   test('a fully chosen topic goes by its own name', () {
     expect(choices([slow.group == TagGroup.stats ? wrong : slow, bonding]).chosenTitles, ['BONDING', 'WRONG']);
     expect(choices([easy, tables, earthing]).chosenTitles, ['BONDING', 'TABLES', 'EASY']);
@@ -176,19 +157,6 @@ void main() {
     expect(c.matching, {'4', '5'});
   });
 
-  test('new tags drop a topic left with no questions inside the limit', () {
-    final c = choices([bonding], {'1', '4'}).withTags(
-      [
-        tag('bonding', TagGroup.topics, {'2'}),
-        fire,
-      ],
-      all,
-      limit: {'1', '4'},
-    );
-    expect(c.chosenTitles, isEmpty);
-    expect(c.matching, {'1', '4'});
-  });
-
   test('new tags then drop a choice left with none', () {
     final c = choices([fire, wrong]).withTags([
       fire,
@@ -204,7 +172,6 @@ void main() {
     expect(c.isOn(slow), isFalse);
   });
 
-
   group('one place in the book', () {
     test('choosing a place keeps only its questions', () {
       expect(placed(const [], p4).matching, {'1', '2', '3'});
@@ -212,7 +179,10 @@ void main() {
       expect(placed().place, isNull);
     });
 
-    test('a chapter keeps its questions that have no section', () => expect(placed(const [], c41).matching, contains('3')));
+    test(
+      'a chapter keeps its questions that have no section',
+      () => expect(placed(const [], c41).matching, contains('3')),
+    );
 
     test('choosing another place replaces the first', () {
       final c = placed(const [], p4).choosePlace(p5);
