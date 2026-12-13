@@ -4,7 +4,8 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_theme.dart';
-import '../../../core/layout.dart';
+import '../../../core/palette.dart';
+import '../../../core/widgets/area_box.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/dialogs.dart';
 import 'author_controller.dart';
@@ -39,10 +40,10 @@ class TagsSettings extends ConsumerWidget {
       onPress: () => _add(context, ref, kind),
       child: Text(kind == TagKind.topic ? 'Add topic' : 'Add skill'),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return AreaBox(
+      area: Area.slate,
+      title: 'Topics and skills',
       children: [
-        const SectionHeading('Topics and skills'),
         Text(
           'Learners use these to find questions. Changes here save straight away.',
           style: type.sm.copyWith(color: c.mutedText),
@@ -51,12 +52,12 @@ class TagsSettings extends ConsumerWidget {
         Text('Topics', style: label),
         rows(bank.topics),
         const SizedBox(height: 8),
-        add(TagKind.topic),
+        Align(alignment: Alignment.centerLeft, child: add(TagKind.topic)),
         const SizedBox(height: 16),
         Text('Skills', style: label),
         rows(bank.skills, kind: TagKind.skill),
         const SizedBox(height: 8),
-        add(TagKind.skill),
+        Align(alignment: Alignment.centerLeft, child: add(TagKind.skill)),
       ],
     );
   }
@@ -81,12 +82,17 @@ class TagsSettings extends ConsumerWidget {
           Expanded(
             child: Text(tag.title, style: type.md.copyWith(color: c.text)),
           ),
+          if (tag.weight != null) ...[
+            Text('Weight ${tag.weight}', style: type.sm.copyWith(color: c.mutedText)),
+            const SizedBox(width: 16),
+          ],
           Text(_questions(tagUses(bank, tag.id)), style: type.sm.copyWith(color: c.mutedText)),
           ActionsMenu(
             key: Key('tag-menu-${tag.id}'),
             label: '${tag.title} actions',
             actions: [
               ('Rename', () => _rename(context, ref, tag)),
+              if (kind == TagKind.topic) ('Set weight', () => _weight(context, ref, tag)),
               if (kind == TagKind.topic && !inside) ('Add smaller topic', () => _add(context, ref, kind, parent: tag)),
               if (index > 0) ('Move up', () => move(index - 1)),
               if (index < count - 1) ('Move down', () => move(index + 1)),
@@ -130,6 +136,26 @@ class TagsSettings extends ConsumerWidget {
     final title = await askText(context, title: 'Rename', label: 'Name', initial: tag.title);
     if (title == null) return;
     await ref.read(authorControllerProvider.notifier).apply((e) => e.renameTag(bank.folder, tag.id, title));
+  }
+
+  Future<void> _weight(BuildContext context, WidgetRef ref, TagDef tag) async {
+    final text = await textDialog(
+      context,
+      title: 'Weight for ${tag.title}',
+      body: 'How likely it is to be examined: 1 for rarely, up to 5 for most. Leave it empty for the usual 3.',
+      hint: 'Weight',
+      initial: tag.weight?.toString() ?? '',
+      confirm: 'OK',
+    );
+    if (text == null || !context.mounted) return;
+    final weight = int.tryParse(text);
+    if (text.isNotEmpty && (weight == null || weight < 1 || weight > 5)) {
+      showToast(context, 'A weight is a whole number from 1 to 5');
+      return;
+    }
+    await ref
+        .read(authorControllerProvider.notifier)
+        .apply((e) => e.setTopicWeight(bank.folder, tag.id, text.isEmpty ? null : weight));
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref, TagDef tag) async {

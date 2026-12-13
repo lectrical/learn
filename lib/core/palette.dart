@@ -77,7 +77,55 @@ class AppPalette {
 
   /// A light wash of a status colour over a card, used behind normal [text].
   Color tint(Color status) => tintOver(card, status, isDark: isDark);
+
+  /// The colour of a group box and its border.
+  Color area(Area a) => isDark ? a.dark : a.light;
+
+  /// What fills a group box.
+  Color wash(Area a) => washOver(background, a, isDark: isDark);
+
+  /// The most shaded column of a screen split into columns. The least shaded
+  /// is [background].
+  Color get deepShade => shadeOver(background, 0.07, isDark: isDark);
+
+  /// A column between [deepShade] and [background].
+  Color get midShade => shadeOver(background, 0.035, isDark: isDark);
+
+  /// The track of a switch that is off, inside a group box.
+  Color get offTrack => Color.lerp(mutedText, background, 0.4)!;
+
+  /// The chosen row in a shaded column.
+  Color picked(Color shade) => pickedOver(shade, primary);
 }
+
+/// The colours that group things, the same in every theme. Never green, red,
+/// amber or blue: those mean right, wrong, flag and hint.
+enum Area {
+  violet(light: Color(0xFF6C47D9), dark: Color(0xFFA277FF)),
+  pink(light: Color(0xFFB02A74), dark: Color(0xFFFF85C8)),
+  coral(light: Color(0xFFA94E2A), dark: Color(0xFFE89A7B)),
+  slate(light: Color(0xFF52638C), dark: Color(0xFF95A6CC));
+
+  const Area({required this.light, required this.dark});
+
+  final Color light;
+  final Color dark;
+}
+
+/// The wash of a group box in [area]'s colour over the page [background].
+Color washOver(Color background, Area area, {required bool isDark}) => Color.alphaBlend(
+  (isDark ? area.dark : area.light).withValues(alpha: isDark ? 0.15 : 0.10),
+  background,
+);
+
+/// [background] made a little darker (light themes) or lighter (dark themes).
+Color shadeOver(Color background, double strength, {required bool isDark}) => Color.alphaBlend(
+  (isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000)).withValues(alpha: strength),
+  background,
+);
+
+/// A chosen row: [primary] washed over the column's [shade].
+Color pickedOver(Color shade, Color primary) => Color.alphaBlend(primary.withValues(alpha: 0.16), shade);
 
 /// A light wash of [status] over [card].
 Color tintOver(Color card, Color status, {required bool isDark}) =>

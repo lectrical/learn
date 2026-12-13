@@ -49,6 +49,9 @@ class QuestionList extends ConsumerWidget {
     if (state.filters.contains(AuthorFilter.hasErrors)) questions = questions.where(hasErrors).toList();
     if (state.filters.contains(AuthorFilter.noExplanation)) questions = questions.where((q) => q.explanation == null).toList();
     if (state.filters.contains(AuthorFilter.noHint)) questions = questions.where((q) => q.hint == null).toList();
+    if (state.filters.contains(AuthorFilter.unchecked)) {
+      questions = questions.where((q) => q.labels.contains(draftLabel)).toList();
+    }
     final ids = [for (final q in questions) q.id];
 
     return Column(
@@ -86,13 +89,14 @@ class QuestionList extends ConsumerWidget {
               (AuthorFilter.hasErrors, 'Has errors'),
               (AuthorFilter.noExplanation, 'No explanation'),
               (AuthorFilter.noHint, 'No hint'),
+              (AuthorFilter.unchecked, 'Unchecked drafts'),
             ])
               ChoicePill(label: label, selected: state.filters.contains(f), onPress: () => c.toggleFilter(f)),
           ]),
         ),
         if (state.selectedIds.isNotEmpty)
           Container(
-            color: colours.selected,
+            color: colours.picked(colours.midShade),
             padding: const EdgeInsets.symmetric(horizontal: 8),
             // Goes onto a second line when there isn't room.
             child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, alignment: WrapAlignment.end, children: [
@@ -101,6 +105,7 @@ class QuestionList extends ConsumerWidget {
               for (final (name, action) in [
                 ('Move', () => _move(context, ref, bank)),
                 ('Tag', () => _tag(context, ref, bank)),
+                ('Mark checked', () => _markChecked(ref)),
                 ('Delete', () => _delete(context, ref)),
               ])
                 FButton(variant: .ghost, size: .sm, mainAxisSize: MainAxisSize.min, onPress: action, child: Text(name)),
@@ -144,7 +149,7 @@ class QuestionList extends ConsumerWidget {
                         margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         decoration: BoxDecoration(
-                          color: current || ticked ? colours.selected : null,
+                          color: current || ticked ? colours.picked(colours.midShade) : null,
                           borderRadius: corners,
                         ),
                         child: Row(children: [
@@ -215,6 +220,14 @@ class QuestionList extends ConsumerWidget {
     final c = ref.read(authorControllerProvider.notifier);
     final s = ref.read(authorControllerProvider);
     await c.apply((e) => e.tagQuestions(s.folder!, s.selectedIds, tag));
+  }
+
+  /// Takes the draft label off the selected questions. Ones that aren't drafts are left as they are.
+  Future<void> _markChecked(WidgetRef ref) async {
+    final c = ref.read(authorControllerProvider.notifier);
+    final s = ref.read(authorControllerProvider);
+    await c.apply((e) => e.removeLabel(s.folder!, draftLabel, ids: s.selectedIds));
+    c.clearSelection();
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {

@@ -14,12 +14,15 @@ void main() {
 
   group('further learning links', () {
     Question withLinks(List<FurtherLink> links) => Question(
-          id: 'q-cc33dd44',
-          sectionId: 's',
-          question: 'Q?',
-          answers: const [Answer(text: 'a'), Answer(text: 'b', correct: true)],
-          further: links,
-        );
+      id: 'q-cc33dd44',
+      sectionId: 's',
+      question: 'Q?',
+      answers: const [
+        Answer(text: 'a'),
+        Answer(text: 'b', correct: true),
+      ],
+      further: links,
+    );
     const ok = FurtherLink(type: 'video', title: 'Watch', url: 'https://www.youtube.com/watch?v=x');
 
     test('good links have no problems', () {
@@ -28,23 +31,27 @@ void main() {
     });
 
     test('an unknown type', () {
-      expect(questionProblems(withLinks([ok, const FurtherLink(type: 'film', title: 'T', url: 'https://a.com')])),
-          ['Link 2: unknown type "film" (video or website)']);
+      expect(questionProblems(withLinks([ok, const FurtherLink(type: 'film', title: 'T', url: 'https://a.com')])), [
+        'Link 2: unknown type "film" (video or website)',
+      ]);
     });
 
     test('an empty title', () {
-      expect(questionProblems(withLinks([const FurtherLink(type: 'video', title: ' ', url: 'https://a.com')])),
-          ['Link 1: title is empty']);
+      expect(questionProblems(withLinks([const FurtherLink(type: 'video', title: ' ', url: 'https://a.com')])), [
+        'Link 1: title is empty',
+      ]);
     });
 
     test('an empty address', () {
-      expect(questionProblems(withLinks([const FurtherLink(type: 'video', title: 'T', url: '')])),
-          ['Link 1: address is empty']);
+      expect(questionProblems(withLinks([const FurtherLink(type: 'video', title: 'T', url: '')])), [
+        'Link 1: address is empty',
+      ]);
     });
 
     test('an unsafe address', () {
-      expect(questionProblems(withLinks([const FurtherLink(type: 'video', title: 'T', url: 'http://a.com')])),
-          ['Link 1: address must start with https:// and have no user name or password']);
+      expect(questionProblems(withLinks([const FurtherLink(type: 'video', title: 'T', url: 'http://a.com')])), [
+        'Link 1: address must start with https:// and have no user name or password',
+      ]);
     });
 
     test('isSafeLink allows only plain https addresses', () {

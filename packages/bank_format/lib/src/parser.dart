@@ -35,7 +35,11 @@ Future<List<LoadResult>> loadBanksRepo(BankFileSource repo) async {
   return [
     for (final folder in sorted)
       await loadBank(repo, folder).catchError(
-        (Object e) => LoadResult(folder: folder, bank: null, issues: [Issue(file: '$folder/bank.yaml', message: 'Could not load this bank: $e')]),
+        (Object e) => LoadResult(
+          folder: folder,
+          bank: null,
+          issues: [Issue(file: '$folder/bank.yaml', message: 'Could not load this bank: $e')],
+        ),
       ),
   ];
 }
@@ -138,6 +142,16 @@ class _BankLoader {
     final sectionIds = <String>{};
     final sectionsNode = root.nodes['sections'];
     final sections = sectionsNode is YamlList ? _sections(bankFile, sectionsNode, sectionIds) : <SectionDef>[];
+    final shared = sections.where((s) => s.share != null);
+    if (shared.isNotEmpty) {
+      final total = shared.fold(0, (sum, s) => sum + s.share!);
+      if (total != 100) _issue(bankFile, sectionsNode, 'Section shares must add up to 100, not $total');
+      // Practice follows the shares only when every section has one, so a missing one would
+      // quietly switch them all off.
+      for (final s in sections.where((s) => s.share == null)) {
+        _issue(bankFile, sectionsNode, 'Section needs a share, as the others have one: ${s.id}');
+      }
+    }
 
     final questionsBySection = <String, List<Question>>{};
     Future<void> loadQuestions(List<SectionDef> list) async {
@@ -197,10 +211,25 @@ class _BankLoader {
           _issue(file, children, 'Topics can only have one level of smaller topics: $id');
         }
       }
+      int? weight;
+      final weightNode = node.nodes['weight'];
+      if (weightNode != null && weightNode.value != null) {
+        if (key == 'skills') {
+          _issue(file, weightNode, 'Skills have no weight: $id');
+        } else {
+          final value = weightNode.value;
+          if (value is int && value >= 1 && value <= 5) {
+            weight = value;
+          } else {
+            _issue(file, weightNode, 'Weight must be a whole number from 1 to 5: $id');
+          }
+        }
+      }
       final tag = TagDef(
         id: id,
         title: title ?? id,
         children: children is YamlList ? _tags(file, children, key, nested: true) : const [],
+        weight: weight,
       );
       _tagDefs[id] = tag;
       out.add(tag);
@@ -208,7 +237,7 @@ class _BankLoader {
     return out;
   }
 
-  List<SectionDef> _sections(String file, YamlList list, Set<String> seen) {
+  List<SectionDef> _sections(String file, YamlList list, Set<String> seen, {bool nested = false}) {
     final out = <SectionDef>[];
     for (final node in list.nodes) {
       if (node is! YamlMap) {
@@ -225,12 +254,25 @@ class _BankLoader {
       final title = _string(node, 'title');
       if (title == null) _issue(file, node, 'Missing field: title');
       final children = node.nodes['children'];
+      int? share;
+      final shareNode = node.nodes['share'];
+      if (shareNode != null && shareNode.value != null) {
+        final value = shareNode.value;
+        if (nested) {
+          _issue(file, shareNode, 'Only top-level sections can have a share: $id');
+        } else if (value is int && value >= 1 && value <= 100) {
+          share = value;
+        } else {
+          _issue(file, shareNode, 'Share must be a whole number from 1 to 100: $id');
+        }
+      }
       out.add(
         SectionDef(
           id: id,
           title: title ?? id,
           file: _string(node, 'file'),
-          children: children is YamlList ? _sections(file, children, seen) : const [],
+          children: children is YamlList ? _sections(file, children, seen, nested: true) : const [],
+          share: share,
         ),
       );
     }

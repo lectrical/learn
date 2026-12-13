@@ -1,0 +1,47 @@
+# Which topic each regulation, appendix table and definition of BS 7671 goes under, for
+# question_targets. Numbers only: nothing here comes from the book's text.
+#
+# The topics, their titles and their weights live in the bank (banks/bs7671-2382/bank.yaml);
+# this file only says what goes under each. The longest matching key wins:
+#   - one or two digits is a part or chapter: 7 is every regulation numbered 7xx, 41 is 410-419;
+#   - three digits or more is a regulation and everything under it: 411.3.3, 643;
+#   - "Appendix N" is that appendix's tables, "Appendix" any appendix table, "Part 2" the definitions.
+
+# Weight 5
+rcd-protection: [411.3.3, 411.3.4, 415.1, 522.6.202, 522.6.203, 522.6.204, 531.3, 643.8]
+automatic-disconnection: [411, 531, 643.7, Appendix 3, Appendix 14]
+protective-bonding: [411.3.1.2, 415.2, 544]
+bathrooms: [701]
+ev-charging: [722]
+testing: [643]
+
+# Weight 4
+inspection-certification: [641, 642, 644, 65]
+earthing-arrangements: [312, 411.3.1.1, 54]
+cable-ratings: [523, 524, Appendix 4]
+voltage-drop: [525, 643.11]
+overcurrent-protection: [43, 533, 536]
+isolation-switching: [46, 537]
+surge-protection: [443, 534]
+fire-protection: [42, 527, 532]
+
+# Weight 3
+other-shock-protection: [41]
+wiring-systems: [52]
+other-equipment: [55]
+scope-principles: [1]
+supplies-assessment: [3]
+definitions: [Part 2]
+swimming-pools-saunas: [702, 703]
+construction-agricultural: [704, 705]
+solar-pv: [712]
+prosumer-installations: [8]
+
+# Weight 2
+common-rules-identification: [51, 53]
+safety-services: [35, 56]
+other-special-locations: [7]
+
+# Weight 1
+voltage-disturbances-emc: [44]
+other-appendix-tables: [Appendix]

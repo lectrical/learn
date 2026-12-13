@@ -1,0 +1,27 @@
+name: reference_books
+description: Reads scanned reference books (BS 7671) into checked text, then splits it into regulations with an index.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+
+executables:
+  combine:
+  compare_numbers:
+  report:
+  index_book:
+  question_targets:
+  coverage:
+  copy_check:
+
+dependencies:
+  args: ^2.7.0
+  bank_format:
+    path: ../bank_format
+  path: ^1.9.1
+  yaml: ^3.1.4
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.33.0

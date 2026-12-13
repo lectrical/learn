@@ -52,6 +52,8 @@ class BankTree extends ConsumerWidget {
                           ('Add section', () => _bankAction(context, ref, r, 'section')),
                           ('Mock test papers', () => _bankAction(context, ref, r, 'tests')),
                           ('Bank settings', () => _bankAction(context, ref, r, 'settings')),
+                          ('Question coverage', () => _bankAction(context, ref, r, 'coverage')),
+                          ('Mark all drafts checked', () => _bankAction(context, ref, r, 'checkAll')),
                           ('Import CSV', () => _bankAction(context, ref, r, 'csv')),
                         ],
                       ),
@@ -108,6 +110,21 @@ class BankTree extends ConsumerWidget {
         context.push('/mcq/author/tests/$name');
       case 'settings':
         context.push('/mcq/author/bank/$name');
+      case 'coverage':
+        context.push('/mcq/author/coverage/$name');
+      case 'checkAll':
+        final drafts = r.bank?.allQuestions.where((q) => q.labels.contains(draftLabel)).length ?? 0;
+        if (drafts == 0) {
+          showToast(context, 'No unchecked drafts in this bank');
+          return;
+        }
+        final ok = await confirmDialog(
+          context,
+          title: 'Mark $drafts ${drafts == 1 ? 'draft' : 'drafts'} as checked?',
+          body: 'Only the "$draftLabel" label comes off. Other labels stay. Nothing is published until you push.',
+          confirm: 'Mark checked',
+        );
+        if (ok) await c.apply((e) => e.removeLabel(r.folder, draftLabel));
       case 'csv':
         final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['csv']);
         if (file?.path == null) return;
@@ -164,7 +181,7 @@ class _Row extends StatelessWidget {
         padding: EdgeInsets.only(left: indent, right: 2),
         constraints: const BoxConstraints(minHeight: 36),
         decoration: BoxDecoration(
-          color: highlighted ? c.tint(c.primary) : (selected ? c.selected : null),
+          color: highlighted ? c.tint(c.primary) : (selected ? c.picked(c.deepShade) : null),
           borderRadius: corners,
         ),
         child: Row(children: [

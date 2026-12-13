@@ -52,3 +52,6 @@ app.*.map.json
 *.jks
 *.keystore
 .superpowers/
+
+# Books and other reference material used to write questions. Copyrighted: never commit.
+/reference-materials/

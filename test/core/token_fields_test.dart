@@ -83,6 +83,12 @@ void main() {
     await settle(tester);
     await tester.enterText(field('Banks repo URL'), 'https://$goodToken@github.com/lectrical/question-banks.git');
     await tester.enterText(field(publishLabel), 'not a token');
+    // Save is at the bottom of the page, below the groups of settings.
+    await tester.scrollUntilVisible(
+      find.text('Save'),
+      300,
+      scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first,
+    );
     await tester.tap(find.text('Save'));
     await settle(tester);
     expect(find.textContaining("Don't put a token or password in the address"), findsOneWidget);

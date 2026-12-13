@@ -17,8 +17,10 @@ void main() {
     files['banks/other/bank.yaml'] = 'id: other\ntitle: Other bank\nsections: []\n'.codeUnits;
     final results = await loadBanksRepo(MemorySource(files));
     final broken = results.firstWhere((r) => r.folder == bankFolder);
-    expect(broken.issues.map((i) => i.toString()),
-        contains('$bankFolder/sections/part-6-inspection-testing.yaml — File is not UTF-8 text (save it as UTF-8)'));
+    expect(
+      broken.issues.map((i) => i.toString()),
+      contains('$bankFolder/sections/part-6-inspection-testing.yaml — File is not UTF-8 text (save it as UTF-8)'),
+    );
     expect(results.firstWhere((r) => r.folder == 'banks/other').isValid, isTrue);
   });
 

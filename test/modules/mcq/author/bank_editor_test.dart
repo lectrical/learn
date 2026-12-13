@@ -106,6 +106,42 @@ void main() {
     expect(r.issues, isEmpty);
   });
 
+  group('removeLabel', () {
+    /// A repo where three questions carry the draft label and one other label.
+    Future<BankEditor> draftRepo() async {
+      final editor = BankEditor(copyRepo());
+      final bank = (await editor.load(folder)).bank!;
+      for (final id in ['q-7f3a2c9e', 'q-aa11bb22', 'q-cc33dd44']) {
+        await editor.saveQuestion(folder, bank.questionById(id)!.copyWith(labels: ['claude-draft', 'source: book']));
+      }
+      return editor;
+    }
+
+    test('takes the label off only the chosen questions and keeps other labels', () async {
+      final editor = await draftRepo();
+      final r = await editor.removeLabel(folder, 'claude-draft', ids: {'q-aa11bb22'});
+      expect(r.bank!.questionById('q-aa11bb22')!.labels, ['source: book']);
+      expect(r.bank!.questionById('q-7f3a2c9e')!.labels, ['claude-draft', 'source: book']);
+      expect(r.bank!.questionById('q-cc33dd44')!.labels, ['claude-draft', 'source: book']);
+      expect(r.issues, isEmpty);
+    });
+
+    test('with no ids takes the label off every question in the bank', () async {
+      final editor = await draftRepo();
+      final r = await editor.removeLabel(folder, 'claude-draft');
+      expect([for (final q in r.bank!.allQuestions) ...q.labels.where((l) => l == 'claude-draft')], isEmpty);
+      expect(r.bank!.questionById('q-7f3a2c9e')!.labels, ['source: book']);
+      expect(r.issues, isEmpty);
+    });
+
+    test('leaves files alone when no question has the label', () async {
+      final editor = BankEditor(copyRepo());
+      final before = bankTexts(editor.repoPath);
+      await editor.removeLabel(folder, 'claude-draft');
+      expect(bankTexts(editor.repoPath), before);
+    });
+  });
+
   test('createBank and saveMeta', () async {
     final editor = BankEditor(copyRepo());
     var r = await editor.createBank('Inspection & Testing');
