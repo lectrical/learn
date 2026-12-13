@@ -11,7 +11,9 @@ Future<void> show(WidgetTester tester, Widget box) => tester.pumpWidget(
     theme: materialTheme(auraDark, desktop: false),
     home: AppTheme(
       desktop: false,
-      child: Material(child: ListView(padding: const EdgeInsets.all(16), children: [box])),
+      child: Material(
+        child: ListView(padding: const EdgeInsets.all(16), children: [box]),
+      ),
     ),
   ),
 );

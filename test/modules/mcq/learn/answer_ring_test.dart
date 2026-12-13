@@ -8,7 +8,10 @@ import 'package:material_ui/material_ui.dart';
 Future<void> show(WidgetTester tester, AnswerRing ring) => tester.pumpWidget(
   MaterialApp(
     theme: materialTheme(auraDark, desktop: false),
-    home: AppTheme(desktop: false, child: Material(child: Center(child: ring))),
+    home: AppTheme(
+      desktop: false,
+      child: Material(child: Center(child: ring)),
+    ),
   ),
 );
 
@@ -32,7 +35,10 @@ void main() {
   });
 
   testWidgets('a header ring has no number', (tester) async {
-    await show(tester, const AnswerRing(tally: AnswerTally(right: 1, wrong: 0, notTried: 1), size: 26, showNumber: false));
+    await show(
+      tester,
+      const AnswerRing(tally: AnswerTally(right: 1, wrong: 0, notTried: 1), size: 26, showNumber: false),
+    );
     expect(find.descendant(of: find.byType(AnswerRing), matching: find.byType(Text)), findsNothing);
   });
 

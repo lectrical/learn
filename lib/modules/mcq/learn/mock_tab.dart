@@ -36,18 +36,12 @@ class _MockTabState extends ConsumerState<MockTab> {
 
   List<SectionRequest> _requestsFor(Bank bank, TestTemplate t) => [
     for (final s in t.sections)
-      SectionRequest(
-        sectionId: s.sectionId,
-        sectionIds: bank.sectionAndDescendants(s.sectionId),
-        count: s.count,
-      ),
+      SectionRequest(sectionId: s.sectionId, sectionIds: bank.sectionAndDescendants(s.sectionId), count: s.count),
   ];
 
   /// A paper in exam order comes in book order first, then mixed.
   List<Picked> _ordered(Bank bank, TestTemplate t, List<Picked> picked) =>
-      t.order == TestOrder.exam && t.mixFrom != null
-      ? examOrder(bank, picked, t.mixFrom!, Random())
-      : picked;
+      t.order == TestOrder.exam && t.mixFrom != null ? examOrder(bank, picked, t.mixFrom!, Random()) : picked;
 
   Future<void> _startTemplate(Bank bank, TestTemplate t) => startSession(
     context,
@@ -56,11 +50,7 @@ class _MockTabState extends ConsumerState<MockTab> {
     bankId: bank.meta.id,
     testId: t.id,
     title: t.title,
-    picked: _ordered(
-      bank,
-      t,
-      pickQuestions(bank, _requestsFor(bank, t)).picked,
-    ),
+    picked: _ordered(bank, t, pickQuestions(bank, _requestsFor(bank, t)).picked),
     limitSeconds: t.timeLimitMinutes * 60,
     passMarkPercent: t.passMarkPercent,
   );
@@ -71,9 +61,7 @@ class _MockTabState extends ConsumerState<MockTab> {
     mode: SessionMode.mock,
     bankId: bank.meta.id,
     title: 'Custom mock — ${bank.meta.title}',
-    picked: pickQuestions(bank, [
-      SectionRequest(sectionIds: _sections!, count: _count),
-    ]).picked,
+    picked: pickQuestions(bank, [SectionRequest(sectionIds: _sections!, count: _count)]).picked,
     limitSeconds: _minutes * 60,
     passMarkPercent: _passMark,
   );
@@ -85,9 +73,7 @@ class _MockTabState extends ConsumerState<MockTab> {
     _sections ??= {for (final s in bank.flatSections) s.id};
     final c = context.colours;
     final type = context.theme.typography.body;
-    final customAvailable = pickQuestions(bank, [
-      SectionRequest(sectionIds: _sections!),
-    ], random: false).picked.length;
+    final customAvailable = pickQuestions(bank, [SectionRequest(sectionIds: _sections!)], random: false).picked.length;
     Widget label(String s) => Padding(
       padding: const EdgeInsets.only(top: 16, bottom: 8),
       child: Text(
@@ -95,8 +81,7 @@ class _MockTabState extends ConsumerState<MockTab> {
         style: type.sm.copyWith(fontWeight: FontWeight.w600, color: c.text),
       ),
     );
-    Widget pills(List<Widget> children) =>
-        Wrap(spacing: 8, runSpacing: 8, children: children);
+    Widget pills(List<Widget> children) => Wrap(spacing: 8, runSpacing: 8, children: children);
 
     return ListView(
       padding: pagePadding(context),
@@ -107,11 +92,7 @@ class _MockTabState extends ConsumerState<MockTab> {
         for (final t in bank.tests)
           Builder(
             builder: (context) {
-              final available = pickQuestions(
-                bank,
-                _requestsFor(bank, t),
-                random: false,
-              ).picked.length;
+              final available = pickQuestions(bank, _requestsFor(bank, t), random: false).picked.length;
               final total = t.questionCount;
               return AppCard(
                 padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
@@ -125,10 +106,7 @@ class _MockTabState extends ConsumerState<MockTab> {
                         children: [
                           Text(
                             t.title,
-                            style: type.lg.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: c.text,
-                            ),
+                            style: type.lg.copyWith(fontWeight: FontWeight.w600, color: c.text),
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -148,9 +126,7 @@ class _MockTabState extends ConsumerState<MockTab> {
                     const SizedBox(width: 12),
                     FButton(
                       mainAxisSize: MainAxisSize.min,
-                      onPress: available == 0
-                          ? null
-                          : () => _startTemplate(bank, t),
+                      onPress: available == 0 ? null : () => _startTemplate(bank, t),
                       child: const Text('Start'),
                     ),
                   ],
@@ -174,29 +150,17 @@ class _MockTabState extends ConsumerState<MockTab> {
               label('Questions'),
               pills([
                 for (final n in const [10, 20, 30, 50])
-                  ChoicePill(
-                    label: '$n',
-                    selected: _count == n,
-                    onPress: () => setState(() => _count = n),
-                  ),
+                  ChoicePill(label: '$n', selected: _count == n, onPress: () => setState(() => _count = n)),
               ]),
               label('Time limit'),
               pills([
                 for (final m in const [15, 30, 45, 60, 90])
-                  ChoicePill(
-                    label: '$m min',
-                    selected: _minutes == m,
-                    onPress: () => setState(() => _minutes = m),
-                  ),
+                  ChoicePill(label: '$m min', selected: _minutes == m, onPress: () => setState(() => _minutes = m)),
               ]),
               label('Pass mark'),
               pills([
                 for (final p in const [50, 60, 70, 80])
-                  ChoicePill(
-                    label: '$p%',
-                    selected: _passMark == p,
-                    onPress: () => setState(() => _passMark = p),
-                  ),
+                  ChoicePill(label: '$p%', selected: _passMark == p, onPress: () => setState(() => _passMark = p)),
               ]),
               const SizedBox(height: 16),
               if (customAvailable < _count) ...[

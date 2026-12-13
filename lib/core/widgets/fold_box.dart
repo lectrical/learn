@@ -39,12 +39,7 @@ class FoldBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (open) {
-      return AreaBox(
-        area: area,
-        title: title,
-        action: action,
-        children: children,
-      );
+      return AreaBox(area: area, title: title, action: action, children: children);
     }
     final c = context.colours;
     final type = context.theme.typography.body;
@@ -57,8 +52,7 @@ class FoldBox extends StatelessWidget {
             style: type.md.copyWith(fontWeight: FontWeight.w700, color: c.text),
           ),
         ),
-        if (chosen == null)
-          Text('Any', style: type.sm.copyWith(color: c.mutedText)),
+        if (chosen == null) Text('Any', style: type.sm.copyWith(color: c.mutedText)),
         const SizedBox(width: 6),
         Icon(FLucideIcons.chevronDown, size: 18, color: c.mutedText),
       ],
@@ -93,11 +87,7 @@ class FoldBox extends StatelessWidget {
                 ?action,
               ],
             ),
-            if (chosen != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: chosen,
-              ),
+            if (chosen != null) Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: chosen),
           ],
         ),
       ),
