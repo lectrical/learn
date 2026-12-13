@@ -23,6 +23,19 @@ final all = {'1', '2', '3', '4', '5', '6'};
 TagChoices choices([List<Tag> on = const [], Set<String>? limit]) =>
     on.fold(TagChoices(tags, allIds: all, limit: limit), (c, t) => c.toggle(t));
 
+final s411 = tag('book-411', TagGroup.book, {'1'});
+final s415 = tag('book-415', TagGroup.book, {'2'});
+final c41 = tag('book-41', TagGroup.book, {'1', '2', '3'}, [s411, s415]); // '3' has no section
+final p4 = tag('book-4', TagGroup.book, {'1', '2', '3'}, [c41]);
+final c53 = tag('book-53', TagGroup.book, {'4', '5'});
+final p5 = tag('book-5', TagGroup.book, {'4', '5'}, [c53]);
+
+/// Choices over [tags] and the places, with [on] ticked and [place] chosen.
+TagChoices placed([List<Tag> on = const [], Tag? place]) {
+  final start = on.fold(TagChoices([...tags, p4, p5], allIds: all), (c, t) => c.toggle(t));
+  return place == null ? start : start.choosePlace(place);
+}
+
 void main() {
   test('nothing chosen matches everything', () {
     expect(choices().matching, all);
@@ -191,6 +204,103 @@ void main() {
     expect(c.isOn(slow), isFalse);
   });
 
+
+  group('one place in the book', () {
+    test('choosing a place keeps only its questions', () {
+      expect(placed(const [], p4).matching, {'1', '2', '3'});
+      expect(placed(const [], p4).place, p4);
+      expect(placed().place, isNull);
+    });
+
+    test('a chapter keeps its questions that have no section', () => expect(placed(const [], c41).matching, contains('3')));
+
+    test('choosing another place replaces the first', () {
+      final c = placed(const [], p4).choosePlace(p5);
+      expect(c.place, p5);
+      expect(c.matching, {'4', '5'});
+    });
+
+    test('clearing the place matches everything again', () {
+      expect(placed(const [], p4).choosePlace(null).matching, all);
+    });
+
+    test('a topic narrows the places', () {
+      final c = placed([fire]);
+      expect(c.count(p4), 0);
+      expect(c.count(p5), 2);
+      expect(c.idsFor(p5), {'4', '5'});
+    });
+
+    test('a place narrows the topics', () {
+      final c = placed(const [], p4);
+      expect(c.count(fire), 0);
+      expect(c.idsFor(bonding), {'1', '2'});
+      expect(c.count(bonding), c.idsFor(bonding).length);
+    });
+
+    test('a place counts as one choice in its group', () {
+      expect(placed(const [], p4).chosenIn(TagGroup.book), 1);
+      expect(placed().chosenIn(TagGroup.book), 0);
+    });
+
+    test('choosing a place unticks a topic with none there', () {
+      final c = placed([fire], p4);
+      expect(c.isOn(fire), isFalse);
+      expect(c.matching, {'1', '2', '3'});
+    });
+
+    test('choosing a place keeps a topic that still has questions there', () {
+      final c = placed([fire, bonding], p4);
+      expect(c.isOn(bonding), isTrue);
+      expect(c.isOn(fire), isFalse);
+      expect(c.matching, {'1', '2'});
+    });
+
+    test('clear clears the place too', () {
+      final c = placed([bonding], p4).clear();
+      expect(c.place, isNull);
+      expect(c.matching, all);
+    });
+
+    test('new tags keep the place by id, or drop it when it has gone', () {
+      final newP4 = tag('book-4', TagGroup.book, {'1', '2'});
+      final kept = placed(const [], p4).withTags([...tags, newP4, p5], all);
+      expect(kept.place?.id, 'book-4');
+      expect(kept.matching, {'1', '2'});
+      final gone = placed(const [], p4).withTags([...tags, p5], all);
+      expect(gone.place, isNull);
+      expect(gone.matching, all);
+      final emptied = placed(const [], p4).withTags([...tags, tag('book-4', TagGroup.book, {}), p5], all);
+      expect(emptied.place, isNull);
+    });
+
+    test('new tags find a chapter or section place by id', () {
+      final kept = placed(const [], s411).withTags([...tags, p4, p5], all);
+      expect(kept.place?.id, 'book-411');
+    });
+
+    test('chosenTags lists the place first, then a whole topic by its own name', () {
+      final c = placed([earthing], p4);
+      expect(c.chosenTags.map((t) => t.id), ['book-4', 'earthing']);
+      expect(c.chosenTitles, ['BOOK-4', 'EARTHING']);
+    });
+
+    test('narrower lists only children with questions', () {
+      final c = placed([pme], c41); // pme has 2 and 3, so Section 411 (question 1) has none
+      expect(c.narrower(c41).map((t) => t.id), ['book-415']);
+      expect(placed().narrower(c41).map((t) => t.id), ['book-411', 'book-415']);
+      expect(placed().narrower(c53), isEmpty);
+    });
+
+    test('canNarrow needs two rows with questions, or something chosen', () {
+      final c = placed(const [], p5);
+      expect(c.canNarrow(TagGroup.topics), isFalse); // only fire has questions in Part 5
+      expect(c.toggle(fire).canNarrow(TagGroup.topics), isTrue);
+      expect(placed().canNarrow(TagGroup.topics), isTrue);
+      expect(placed().canNarrow(TagGroup.book), isTrue);
+    });
+  });
+
   test('random choices never find nothing', () {
     for (var seed = 0; seed < 300; seed++) {
       final rng = Random(seed);
@@ -211,9 +321,21 @@ void main() {
       final pickable = [
         for (final r in rows) ...[r, ...r.children],
       ];
-      var c = TagChoices(rows, allIds: ids.toSet());
+      final sections = [for (var k = 0; k < 2; k++) tag('book-4$k', TagGroup.book, some())];
+      final places = [
+        tag('book-4', TagGroup.book, {for (final s in sections) ...s.questionIds, ...some()}, sections),
+        tag('book-5', TagGroup.book, some()),
+      ];
+      final placeChoices = <Tag?>[null, ...places, ...sections];
+      var c = TagChoices([...rows, ...places], allIds: ids.toSet());
       for (var step = 0; step < 30; step++) {
-        c = c.toggle(pickable[rng.nextInt(pickable.length)]);
+        if (rng.nextInt(4) == 0) {
+          final p = placeChoices[rng.nextInt(placeChoices.length)];
+          // Only places with questions under the other choices are offered.
+          if (p == null || c.count(p) > 0) c = c.choosePlace(p);
+        } else {
+          c = c.toggle(pickable[rng.nextInt(pickable.length)]);
+        }
         expect(c.matching, isNotEmpty, reason: 'seed $seed, step $step');
       }
     }
