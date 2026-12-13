@@ -10,9 +10,11 @@ import '../../../core/widgets/dialogs.dart';
 import 'author_controller.dart';
 import 'bank_tree.dart';
 import 'tag_picker.dart';
+import 'tick_box.dart';
 
 /// Middle pane: the questions in the selected section, or search results
-/// across the bank. Ctrl-click or Shift-click to select several.
+/// across the bank. Tick a question's box (or Ctrl-click, or Shift-click for a
+/// run) to select several; the box at the top ticks every question on show.
 class QuestionList extends ConsumerWidget {
   const QuestionList({super.key, required this.searchFocus});
 
@@ -25,7 +27,6 @@ class QuestionList extends ConsumerWidget {
     final result = state.current;
     final bank = result?.bank;
     final colours = context.colours;
-    final type = context.theme.typography.body;
     if (bank == null) return Center(child: Text('Choose a bank', style: TextStyle(color: colours.mutedText)));
 
     final problemsByLine = <String, int>{};
@@ -94,45 +95,23 @@ class QuestionList extends ConsumerWidget {
               ChoicePill(label: label, selected: state.filters.contains(f), onPress: () => c.toggleFilter(f)),
           ]),
         ),
-        if (state.selectedIds.isNotEmpty)
-          Container(
-            color: colours.picked(colours.midShade),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            // Goes onto a second line when there isn't room.
-            child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, alignment: WrapAlignment.end, children: [
-              Text('${state.selectedIds.length} selected', style: TextStyle(color: colours.text)),
-              const SizedBox(width: 8),
-              for (final (name, action) in [
-                ('Move', () => _move(context, ref, bank)),
-                ('Tag', () => _tag(context, ref, bank)),
-                ('Mark checked', () => _markChecked(ref)),
-                ('Delete', () => _delete(context, ref)),
-              ])
-                FButton(variant: .ghost, size: .sm, mainAxisSize: MainAxisSize.min, onPress: action, child: Text(name)),
-              FButton.icon(
-                variant: .ghost,
-                size: .sm,
-                semanticsLabel: 'Clear selection',
-                onPress: c.clearSelection,
-                child: const Icon(FLucideIcons.x),
-              ),
-            ]),
-          ),
+        if (questions.isNotEmpty || state.selectedIds.isNotEmpty) _selectionBar(context, ref, bank, ids),
         Container(height: 1, color: colours.border),
         Expanded(
           child: questions.isEmpty
               ? Center(
-                  child: Text(term.isEmpty ? 'No questions in this section yet' : 'No matches', style: TextStyle(color: colours.mutedText)),
+                  child: Text(
+                    term.isEmpty ? 'No questions in this section yet' : 'No matches',
+                    style: TextStyle(color: colours.mutedText),
+                  ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 6),
                   itemCount: questions.length,
                   itemBuilder: (context, i) {
                     final q = questions[i];
-                    final ticked = state.selectedIds.contains(q.id);
-                    final current = state.questionId == q.id;
                     return FTappable(
-                      selected: current,
+                      selected: state.questionId == q.id,
                       onPress: () {
                         final keys = HardwareKeyboard.instance;
                         if (keys.isControlPressed) {
@@ -145,51 +124,86 @@ class QuestionList extends ConsumerWidget {
                           c.selectQuestion(q.id);
                         }
                       },
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: current || ticked ? colours.picked(colours.midShade) : null,
-                          borderRadius: corners,
-                        ),
-                        child: Row(children: [
-                          if (ticked) ...[
-                            Icon(FLucideIcons.squareCheck, size: 18, color: colours.primaryText),
-                            const SizedBox(width: 8),
-                          ],
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(q.question.split('\n').first,
-                                  maxLines: 2, overflow: TextOverflow.ellipsis, style: type.sm.copyWith(color: colours.text)),
-                              const SizedBox(height: 2),
-                              Row(children: [
-                                Text(q.id.isEmpty ? '(no id)' : q.id, style: type.xs.copyWith(color: colours.mutedText)),
-                                const SizedBox(width: 8),
-                                if (hasErrors(q))
-                                  FTooltip(
-                                    tipBuilder: (context, _) => const Text('Has errors'),
-                                    child: Icon(FLucideIcons.circleAlert, size: 14, color: colours.wrong),
-                                  ),
-                                if (q.explanation == null)
-                                  FTooltip(
-                                    tipBuilder: (context, _) => const Text('No explanation'),
-                                    child: Icon(FLucideIcons.fileQuestion, size: 14, color: colours.mutedText),
-                                  ),
-                                if (q.hint == null)
-                                  FTooltip(
-                                    tipBuilder: (context, _) => const Text('No hint'),
-                                    child: Icon(FLucideIcons.lightbulbOff, size: 14, color: colours.mutedText),
-                                  ),
-                              ]),
-                            ]),
-                          ),
-                        ]),
+                      child: _QuestionCard(
+                        question: q,
+                        ticked: state.selectedIds.contains(q.id),
+                        open: state.questionId == q.id,
+                        hasErrors: hasErrors(q),
+                        onTick: () => c.toggleSelected(q.id),
                       ),
                     );
                   },
                 ),
         ),
       ],
+    );
+  }
+
+  /// "Select all" for the questions on show, then what can be done to the
+  /// ticked ones. It is shaded and edged plainly, unlike a ticked card.
+  Widget _selectionBar(BuildContext context, WidgetRef ref, Bank bank, List<String> shown) {
+    final state = ref.watch(authorControllerProvider);
+    final c = ref.read(authorControllerProvider.notifier);
+    final colours = context.colours;
+    final ticked = shown.where(state.selectedIds.contains).length;
+    final count = state.selectedIds.length;
+    return Container(
+      key: const Key('selection-bar'),
+      margin: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+      padding: const EdgeInsets.only(right: 4),
+      decoration: BoxDecoration(
+        color: colours.deepShade,
+        border: Border.all(color: colours.border),
+        borderRadius: corners,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const SizedBox(width: _markWidth),
+            TickBox(
+              key: const Key('select-all'),
+              value: shown.isEmpty || ticked == 0 ? false : (ticked == shown.length ? true : null),
+              semanticsLabel: 'Select all',
+              onPress: shown.isEmpty ? null : () => c.toggleAll(shown),
+            ),
+            Expanded(
+              child: Text(
+                count == 0 ? 'Select all' : '$count selected',
+                style: context.theme.typography.body.sm.copyWith(color: colours.text, fontWeight: FontWeight.w600),
+              ),
+            ),
+            if (count > 0)
+              FButton.icon(
+                variant: .ghost,
+                size: .sm,
+                semanticsLabel: 'Clear selection',
+                onPress: c.clearSelection,
+                child: const Icon(FLucideIcons.x),
+              ),
+          ]),
+          if (count > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 0, 6),
+              // Goes onto a second line when there isn't room.
+              child: Wrap(spacing: 4, runSpacing: 4, children: [
+                for (final (name, action) in [
+                  ('Move', () => _move(context, ref, bank)),
+                  ('Tag', () => _tag(context, ref, bank)),
+                  ('Mark checked', () => _markChecked(ref)),
+                  ('Delete', () => _delete(context, ref)),
+                ])
+                  FButton(
+                    variant: .outline,
+                    size: .sm,
+                    mainAxisSize: MainAxisSize.min,
+                    onPress: action,
+                    child: Text(name),
+                  ),
+              ]),
+            ),
+        ],
+      ),
     );
   }
 
@@ -243,5 +257,87 @@ class QuestionList extends ConsumerWidget {
     final c = ref.read(authorControllerProvider.notifier);
     await c.apply((e) => e.deleteQuestions(s.folder!, s.selectedIds));
     c.clearSelection();
+  }
+}
+
+/// The slot at the left of a card for the mark beside the open question.
+const _markWidth = 4.0;
+
+/// One question in the list. A ticked one has a tick, a thicker edge in the
+/// chosen colour and a wash of it; the one open in the editor has a mark at
+/// its left.
+class _QuestionCard extends StatelessWidget {
+  const _QuestionCard({
+    required this.question,
+    required this.ticked,
+    required this.open,
+    required this.hasErrors,
+    required this.onTick,
+  });
+
+  final Question question;
+  final bool ticked;
+  final bool open;
+  final bool hasErrors;
+  final VoidCallback onTick;
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = context.colours;
+    final type = context.theme.typography.body;
+    final q = question;
+    return Container(
+      key: Key('question-card-${q.id}'),
+      margin: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+      // The thicker edge takes the place of padding, so nothing moves when ticked.
+      padding: EdgeInsets.all(ticked ? 0 : 1),
+      decoration: BoxDecoration(
+        color: ticked ? colours.picked(colours.card) : colours.card,
+        border: Border.all(color: ticked ? colours.primary : colours.border, width: ticked ? 2 : 1),
+        borderRadius: corners,
+      ),
+      child: Row(children: [
+        SizedBox(
+          width: _markWidth,
+          child: open
+              ? Container(
+                  key: const Key('open-marker'),
+                  height: 28,
+                  decoration: BoxDecoration(color: colours.primary, borderRadius: corners),
+                )
+              : null,
+        ),
+        TickBox(key: Key('tick-${q.id}'), value: ticked, semanticsLabel: 'Select ${q.id}', onPress: onTick),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(0, 8, 10, 8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(q.question.split('\n').first,
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: type.sm.copyWith(color: colours.text)),
+              const SizedBox(height: 2),
+              Row(children: [
+                Text(q.id.isEmpty ? '(no id)' : q.id, style: type.xs.copyWith(color: colours.mutedText)),
+                const SizedBox(width: 8),
+                if (hasErrors)
+                  FTooltip(
+                    tipBuilder: (context, _) => const Text('Has errors'),
+                    child: Icon(FLucideIcons.circleAlert, size: 14, color: colours.wrong),
+                  ),
+                if (q.explanation == null)
+                  FTooltip(
+                    tipBuilder: (context, _) => const Text('No explanation'),
+                    child: Icon(FLucideIcons.fileQuestion, size: 14, color: colours.mutedText),
+                  ),
+                if (q.hint == null)
+                  FTooltip(
+                    tipBuilder: (context, _) => const Text('No hint'),
+                    child: Icon(FLucideIcons.lightbulbOff, size: 14, color: colours.mutedText),
+                  ),
+              ]),
+            ]),
+          ),
+        ),
+      ]),
+    );
   }
 }

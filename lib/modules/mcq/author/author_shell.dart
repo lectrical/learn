@@ -1,3 +1,5 @@
+import 'package:bank_format/bank_format.dart';
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
@@ -21,6 +23,9 @@ class AuthorShell extends ConsumerStatefulWidget {
 
 class _AuthorShellState extends ConsumerState<AuthorShell> {
   final _searchFocus = FocusNode();
+
+  /// The width of the banks column, changed by dragging its edge.
+  double _banksWidth = 340;
   late final _errors = ref.read(authorControllerProvider.notifier).error;
 
   @override
@@ -50,9 +55,6 @@ class _AuthorShellState extends ConsumerState<AuthorShell> {
     final bank = state.current?.bank;
     final question = state.questionId == null ? null : bank?.questionById(state.questionId!);
 
-    final colours = context.colours;
-    Widget divider() => Container(width: 1, color: colours.border);
-
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyN, control: true): c.newQuestion,
@@ -79,41 +81,68 @@ class _AuthorShellState extends ConsumerState<AuthorShell> {
             ? const Center(child: FCircularProgress())
             : state.repoMissing
                 ? _SetUpFirst(path: c.repoPath)
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        width: 300,
-                        child: ColoredBox(key: const Key('pane-banks'), color: colours.deepShade, child: const BankTree()),
-                      ),
-                      divider(),
-                      SizedBox(
-                        width: 340,
-                        child: ColoredBox(
-                          key: const Key('pane-questions'),
-                          color: colours.midShade,
-                          child: QuestionList(searchFocus: _searchFocus),
-                        ),
-                      ),
-                      divider(),
-                      Expanded(
-                        child: bank == null || state.sectionId == null || (question == null && !state.creatingNew)
-                            ? Center(
-                                child: Text('Choose a question, or press Ctrl+N for a new one',
-                                    style: TextStyle(color: colours.mutedText)),
-                              )
-                            : QuestionEditor(
-                                key: ValueKey(state.editorSerial),
-                                bank: bank,
-                                sectionId: state.sectionId!,
-                                question: question,
-                              ),
-                      ),
-                    ],
-                  ),
+                : Stack(children: [_columns(state, bank, question), _banksEdge()]),
       ),
     );
   }
+
+  /// Banks and sections, the questions in the chosen one, and the editor.
+  Widget _columns(AuthorState state, Bank? bank, Question? question) {
+    final colours = context.colours;
+    Widget divider() => Container(width: 1, color: colours.border);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          width: _banksWidth,
+          child: ColoredBox(key: const Key('pane-banks'), color: colours.deepShade, child: const BankTree()),
+        ),
+        divider(),
+        SizedBox(
+          width: 340,
+          child: ColoredBox(
+            key: const Key('pane-questions'),
+            color: colours.midShade,
+            child: QuestionList(searchFocus: _searchFocus),
+          ),
+        ),
+        divider(),
+        Expanded(
+          child: bank == null || state.sectionId == null || (question == null && !state.creatingNew)
+              ? Center(
+                  child: Text(
+                    'Choose a question, or press Ctrl+N for a new one',
+                    style: TextStyle(color: colours.mutedText),
+                  ),
+                )
+              : QuestionEditor(
+                  key: ValueKey(state.editorSerial),
+                  bank: bank,
+                  sectionId: state.sectionId!,
+                  question: question,
+                ),
+        ),
+      ],
+    );
+  }
+
+  /// The edge of the banks column: drag it to make room for long titles.
+  Widget _banksEdge() => Positioned(
+    left: _banksWidth - 4,
+    top: 0,
+    bottom: 0,
+    width: 9,
+    child: MouseRegion(
+      cursor: SystemMouseCursors.resizeColumn,
+      child: GestureDetector(
+        key: const Key('banks-edge'),
+        behavior: HitTestBehavior.opaque,
+        dragStartBehavior: DragStartBehavior.down,
+        onHorizontalDragUpdate: (d) => setState(() => _banksWidth = (_banksWidth + d.delta.dx).clamp(260.0, 640.0)),
+        child: const SizedBox.expand(),
+      ),
+    ),
+  );
 }
 
 class _SetUpFirst extends StatelessWidget {
