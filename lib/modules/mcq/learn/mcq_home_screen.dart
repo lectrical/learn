@@ -27,6 +27,7 @@ class McqHomeScreen extends ConsumerWidget {
 
     return AppPage(
       title: 'Multiple choice',
+      up: '/',
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(openSessionProvider);

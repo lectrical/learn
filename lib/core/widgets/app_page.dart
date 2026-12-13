@@ -13,6 +13,7 @@ class AppPage extends StatelessWidget {
     this.titleLeading,
     this.actions = const [],
     this.onClose,
+    this.up,
     this.footer,
     required this.body,
   });
@@ -29,6 +30,10 @@ class AppPage extends StatelessWidget {
   /// instead of a back button.
   final VoidCallback? onClose;
 
+  /// Where Back goes when no screen is beneath this one, such as home from a
+  /// module's first screen. Without it, Back shows only when one is.
+  final String? up;
+
   /// A bar fixed to the bottom of the screen.
   final Widget? footer;
   final Widget body;
@@ -36,6 +41,11 @@ class AppPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final close = onClose;
+    final up = this.up;
+    // Asked of this screen's own route, not the router: the router can always
+    // go back while another screen covers this one, so a screen redrawn then
+    // would keep a Back button with nothing beneath it.
+    final screenBeneath = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
     return FScaffold(
       childPad: false,
       header: FHeader.nested(
@@ -52,8 +62,10 @@ class AppPage extends StatelessWidget {
         prefixes: [
           if (close != null)
             FHeaderAction.x(onPress: close, semanticsLabel: 'Done')
-          else if (context.canPop())
-            FHeaderAction.back(onPress: () => context.pop(), semanticsLabel: 'Back'),
+          else if (screenBeneath)
+            FHeaderAction.back(onPress: () => context.pop(), semanticsLabel: 'Back')
+          else if (up != null)
+            FHeaderAction.back(onPress: () => context.go(up), semanticsLabel: 'Back'),
         ],
         suffixes: actions,
       ),
