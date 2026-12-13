@@ -248,6 +248,15 @@ class AuthorController extends Notifier<AuthorState> {
     state = state.copyWith(selectedIds: next);
   }
 
+  /// Ticks every one of [ids] (the questions on show), or, when they are all
+  /// ticked already, unticks them. Others stay as they are.
+  void toggleAll(List<String> ids) {
+    final all = ids.every(state.selectedIds.contains);
+    state = state.copyWith(
+      selectedIds: all ? state.selectedIds.difference(ids.toSet()) : {...state.selectedIds, ...ids},
+    );
+  }
+
   void clearSelection() => state = state.copyWith(selectedIds: const {});
   void setSearch(String text) => state = state.copyWith(search: text);
 
