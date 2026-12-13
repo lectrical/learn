@@ -147,12 +147,12 @@ void main() {
     await settle(tester);
     await tapVisible(tester, find.text('Next'));
     await settle(tester);
-    expect(find.text('Question 3 of 3'), findsOneWidget);
+    expect(find.text('3 of 3'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Pause'));
     await settle(tester);
     await tapVisible(tester, find.text('Resume'));
     await settle(tester);
-    expect(find.text('Question 3 of 3'), findsOneWidget);
+    expect(find.text('3 of 3'), findsOneWidget);
     expect(find.text(keepUnitsTogether(view.snapshots[2].question)), findsOneWidget);
     expect(find.text(keepUnitsTogether(view.snapshots[0].question)), findsNothing);
   });
@@ -166,7 +166,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(const Key('grid-3')));
     await settle(tester);
-    expect(find.text('Question 3 of 3'), findsOneWidget);
+    expect(find.text('3 of 3'), findsOneWidget);
   });
 
   testWidgets('submit dialog counts unanswered and flagged', (tester) async {

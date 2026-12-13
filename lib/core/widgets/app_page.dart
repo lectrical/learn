@@ -10,6 +10,7 @@ class AppPage extends StatelessWidget {
   const AppPage({
     super.key,
     required this.title,
+    this.titleLeading,
     this.actions = const [],
     this.onClose,
     this.footer,
@@ -17,6 +18,9 @@ class AppPage extends StatelessWidget {
   });
 
   final String title;
+
+  /// Shown before the title, such as a small answer ring.
+  final Widget? titleLeading;
 
   /// Header buttons on the right, usually [FHeaderAction]s.
   final List<Widget> actions;
@@ -35,7 +39,16 @@ class AppPage extends StatelessWidget {
     return FScaffold(
       childPad: false,
       header: FHeader.nested(
-        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: titleLeading == null
+            ? Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  titleLeading!,
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                ],
+              ),
         prefixes: [
           if (close != null)
             FHeaderAction.x(onPress: close, semanticsLabel: 'Done')

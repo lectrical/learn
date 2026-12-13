@@ -14,6 +14,7 @@ import '../../../core/settings.dart';
 import '../../../core/app_theme.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../data/answer_log.dart';
 import '../data/progress_db.dart';
 import '../data/session_repository.dart';
 import '../engine/place_choices.dart';
@@ -21,6 +22,7 @@ import '../engine/snapshot.dart';
 import 'mcq_providers.dart';
 import 'widgets/answer_card.dart';
 import 'widgets/key_words_step.dart';
+import 'widgets/answer_ring.dart';
 import 'widgets/panels.dart';
 import 'widgets/place_step.dart';
 import 'widgets/question_grid.dart';
@@ -274,7 +276,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final bookmarked = _bookmarks.contains(snapshot.questionId);
 
     return AppPage(
-      title: 'Question ${_index + 1} of $n',
+      title: '${_index + 1} of $n',
+      // How it's going so far. A mock test shows only how many are answered.
+      titleLeading: AnswerRing(tally: AnswerTally.ofItems(view.items), size: 26, showNumber: false, marked: !_isMock),
       actions: [
         if (!_isMock)
           FHeaderAction(
@@ -303,22 +307,22 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         children: [
           if (remaining != null)
             Container(
+              key: const Key('timer-strip'),
               height: 28,
-              color: lowTime ? c.wrong : c.selected,
+              color: lowTime ? c.tint(c.flag) : c.selected,
               alignment: Alignment.center,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(FLucideIcons.timer, size: 16, color: lowTime ? c.onStatus : c.text),
+                  Icon(FLucideIcons.timer, size: 16, color: lowTime ? c.flag : c.text),
                   const SizedBox(width: 6),
                   Text(
                     '${formatDuration(remaining)} left',
-                    style: type.sm.copyWith(color: lowTime ? c.onStatus : c.text, fontWeight: FontWeight.w600),
+                    style: type.sm.copyWith(color: c.text, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
             ),
-          ProgressBar(value: (_index + 1) / n, colour: c.primary, height: 4),
           Expanded(
             child: PageView.builder(
               controller: _pages,

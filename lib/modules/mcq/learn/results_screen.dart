@@ -7,12 +7,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/layout.dart';
 import '../../../core/app_theme.dart';
 import '../../../core/widgets/app_page.dart';
+import '../data/answer_log.dart';
 import '../data/session_repository.dart';
 import '../engine/scoring.dart';
 import '../engine/selection.dart';
 import 'mcq_providers.dart';
 import 'start_session.dart';
 import 'widgets/answer_card.dart';
+import 'widgets/answer_ring.dart';
 import 'widgets/panels.dart';
 import 'widgets/question_feedback.dart';
 import 'widgets/question_image.dart';
@@ -256,9 +258,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     }
     final n = indexes.length;
     final isLast = _page == n - 1;
+    final taken = formatDuration(view.clock.elapsed(view.session.finishedAt ?? DateTime.now()));
+    final hints = view.mode == SessionMode.practice ? ' · Hints used: ${_scoreOf(view).hintsUsed}' : '';
 
     return AppPage(
-      title: widget.wrongOnly ? 'Wrong answer ${_page + 1} of $n' : 'Question ${_page + 1} of $n',
+      title: widget.wrongOnly ? 'Wrong answer ${_page + 1} of $n' : '${_page + 1} of $n',
+      titleLeading: AnswerRing(tally: AnswerTally.ofItems(view.items), size: 26, showNumber: false),
       actions: [
         FHeaderAction(
           icon: const Icon(FLucideIcons.layoutGrid),
@@ -268,7 +273,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       ],
       body: Column(
         children: [
-          ProgressBar(value: (_page + 1) / n, colour: c.primary, height: 4),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Text(
+              'Time taken: $taken$hints',
+              textAlign: TextAlign.center,
+              style: context.theme.typography.body.sm.copyWith(color: c.mutedText),
+            ),
+          ),
           Expanded(
             child: PageView.builder(
               controller: _pages,

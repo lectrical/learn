@@ -67,7 +67,7 @@ void main() {
     await settle(tester);
     await tapVisible(tester, find.byKey(const Key('feedback-4')));
     await settle(tester);
-    expect(find.text('Question 4 of 5'), findsOneWidget);
+    expect(find.text('4 of 5'), findsOneWidget);
     expect(find.text('Question 4'), findsOneWidget);
     expect(find.text('Question 1'), findsNothing);
     await tester.tap(find.text('Next'));
@@ -81,12 +81,12 @@ void main() {
     final (h, id) = await finishedMock(tester);
     await tester.pumpWidget(h.app('/mcq/session/$id/review'));
     await settle(tester);
-    expect(find.text('Question 1 of 5'), findsOneWidget);
+    expect(find.text('1 of 5'), findsOneWidget);
     expect(find.text('Question 1'), findsOneWidget);
     expect(find.text('Question 2'), findsNothing);
     await tester.tap(find.text('Next'));
     await settle(tester);
-    expect(find.text('Question 2 of 5'), findsOneWidget);
+    expect(find.text('2 of 5'), findsOneWidget);
     expect(find.text('Question 2'), findsOneWidget);
     expect(find.text('Your answer'), findsOneWidget);
     await tester.tap(find.text('Previous'));
@@ -125,7 +125,7 @@ void main() {
     expect(find.bySemanticsLabel('Question 4, right'), findsOneWidget);
     await tester.tap(find.byKey(const Key('review-grid-4')));
     await settle(tester);
-    expect(find.text('Question 4 of 5'), findsOneWidget);
+    expect(find.text('4 of 5'), findsOneWidget);
     expect(find.text('Question 4'), findsOneWidget);
     await unmount(tester);
   });

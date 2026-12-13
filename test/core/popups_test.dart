@@ -116,7 +116,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await settle(tester);
       expect(find.text('Questions'), findsNothing);
-      expect(find.textContaining('Question 1 of 2'), findsOneWidget);
+      expect(find.text('1 of 2'), findsOneWidget);
       await unmount(tester);
     });
   });
