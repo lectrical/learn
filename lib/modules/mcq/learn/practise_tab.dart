@@ -372,20 +372,26 @@ class _PractiseTabState extends ConsumerState<PractiseTab> with AutomaticKeepAli
       for (final t in _choices.chosenTags)
         if (t.group == TagGroup.topics || t.group == TagGroup.skills || t.group == TagGroup.difficulty) t,
     ];
-    final skills = _rows(data, TagGroup.skills);
-    final difficulty = _rows(data, TagGroup.difficulty);
-    final topics = _topicRows(data);
-    final hasTopics = data.tags.any((t) => t.group == TagGroup.topics);
+    // Only lists that could narrow things down (or have a tick to undo).
+    final topics = _choices.canNarrow(TagGroup.topics) ? _topicRows(data) : const <Widget>[];
+    final skills = _choices.canNarrow(TagGroup.skills) ? _rows(data, TagGroup.skills) : const <Widget>[];
+    final difficulty = _choices.canNarrow(TagGroup.difficulty) ? _rows(data, TagGroup.difficulty) : const <Widget>[];
+    // Named by the first list it shows; the lists after it get subheadings.
+    final title = topics.isNotEmpty
+        ? 'Topic'
+        : skills.isNotEmpty
+        ? 'Skill'
+        : 'How hard';
     return FoldBox(
       area: Area.coral,
-      title: hasTopics ? 'Topic' : 'Skill',
+      title: title,
       open: _open == _Box.topic,
       onOpen: () => _openBox(_Box.topic),
       folded: ticked.isEmpty ? null : _tickedLine(ticked),
       children: [
         if (topics.isNotEmpty) _card(topics),
-        if (skills.isNotEmpty) ...[if (topics.isNotEmpty) _subheading('Skill'), _card(skills)],
-        if (difficulty.isNotEmpty) ...[_subheading('How hard'), _card(difficulty)],
+        if (skills.isNotEmpty) ...[if (title != 'Skill') _subheading('Skill'), _card(skills)],
+        if (difficulty.isNotEmpty) ...[if (title != 'How hard') _subheading('How hard'), _card(difficulty)],
         if (topics.isEmpty && skills.isEmpty && difficulty.isEmpty) _muted(_nothingHere),
       ],
     );

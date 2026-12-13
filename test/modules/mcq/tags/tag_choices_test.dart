@@ -269,6 +269,14 @@ void main() {
       expect(placed().canNarrow(TagGroup.topics), isTrue);
       expect(placed().canNarrow(TagGroup.book), isTrue);
     });
+
+    test('canNarrow asks whether a row would give fewer questions, but some', () {
+      final both = {'1', '2'};
+      final one = TagChoices([tag('a', TagGroup.topics, {'1'})], allIds: both);
+      expect(one.canNarrow(TagGroup.topics), isTrue); // one row, but it gives 1 of 2
+      final whole = TagChoices([tag('a', TagGroup.topics, both), tag('b', TagGroup.topics, both)], allIds: both);
+      expect(whole.canNarrow(TagGroup.topics), isFalse); // two rows, each giving all
+    });
   });
 
   test('random choices never find nothing', () {

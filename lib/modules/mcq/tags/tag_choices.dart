@@ -71,12 +71,15 @@ class TagChoices {
       if (count(t) > 0) t,
   ];
 
-  /// Whether choosing in [group] could narrow things down: at least two rows
-  /// that can be ticked have questions now, or something in it is chosen.
-  bool canNarrow(TagGroup group) =>
-      chosenIn(group) > 0 ||
-      (group == TagGroup.book ? tags.where((t) => t.group == group) : _rows(group)).where((t) => count(t) > 0).length >=
-          2;
+  /// Whether choosing in [group] could narrow things down, or something in it
+  /// is chosen. For places: two Parts have questions now. For the rest: a row
+  /// would give fewer questions than there are now, but some.
+  bool canNarrow(TagGroup group) {
+    if (chosenIn(group) > 0) return true;
+    if (group == TagGroup.book) return tags.where((t) => t.group == group && count(t) > 0).length >= 2;
+    final now = _others[group]!.length;
+    return _rows(group).any((t) => count(t) > 0 && count(t) < now);
+  }
 
   /// Ticks or unticks [tag]. Ticking a big topic ticks the smaller ones that
   /// have questions now, and unticks them all if those were already ticked.

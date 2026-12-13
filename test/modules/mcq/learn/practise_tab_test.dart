@@ -185,10 +185,20 @@ void main() {
 
   testWidgets('a big topic that a skill leaves with none is not listed', (tester) async {
     await open(tester);
-    await tapText(tester, 'Formulas');
+    await tapText(tester, 'Tables');
     expect(find.text('Earthing and bonding'), findsOneWidget);
+    expect(find.text('Colours'), findsOneWidget);
     expect(find.text('Heat and fire'), findsNothing);
-    expect(find.text('Colours'), findsNothing);
+    await unmount(tester);
+  });
+
+  testWidgets('topics that would narrow nothing are hidden, and the box is named by what it shows', (tester) async {
+    await open(tester);
+    await tapText(tester, 'Formulas'); // leaves p1 alone, in PME supplies
+    expect(find.text('Earthing and bonding'), findsNothing);
+    expect(listed('Formulas'), findsOneWidget);
+    expect(find.text('Skill'), findsOneWidget);
+    expect(find.text('Topic'), findsNothing);
     await unmount(tester);
   });
 
