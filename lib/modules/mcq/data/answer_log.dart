@@ -82,6 +82,58 @@ class AnswerLog {
     for (final a in answers)
       if (ids.contains(a.questionId)) a,
   ];
+
+  /// How [ids] stand: each question counted once, by its latest answer.
+  AnswerTally tally(Set<String> ids) {
+    var right = 0, wrong = 0;
+    for (final id in ids) {
+      final latest = _byQuestion[id]?.last;
+      if (latest == null) continue;
+      latest.correct ? right++ : wrong++;
+    }
+    return AnswerTally(right: right, wrong: wrong, notTried: ids.length - right - wrong);
+  }
+}
+
+/// What the answer ring shows: how many questions were right last time,
+/// wrong last time, and not tried.
+class AnswerTally {
+  const AnswerTally({required this.right, required this.wrong, required this.notTried});
+
+  /// One session's own answers: right, wrong, and not answered.
+  factory AnswerTally.ofItems(Iterable<SessionItem> items) {
+    var right = 0, wrong = 0, notTried = 0;
+    for (final i in items) {
+      if (i.chosenIndex == null) {
+        notTried++;
+      } else if (i.isCorrect == true) {
+        right++;
+      } else {
+        wrong++;
+      }
+    }
+    return AnswerTally(right: right, wrong: wrong, notTried: notTried);
+  }
+
+  final int right;
+  final int wrong;
+  final int notTried;
+
+  int get total => right + wrong + notTried;
+
+  bool get tried => right + wrong > 0;
+
+  /// Out of every question, rounded down so it never flatters.
+  int get percentRight => total == 0 ? 0 : right * 100 ~/ total;
+
+  /// "130 right · 50 wrong · 525 not tried". The last part only when there are any.
+  String words({String notTried = 'not tried'}) =>
+      ['$right right', '$wrong wrong', if (this.notTried > 0) '${this.notTried} $notTried'].join(' · ');
+
+  /// What a screen reader says for the ring.
+  String get spoken => tried
+      ? '$percentRight% right: ${words().replaceAll(' · ', ', ')}'
+      : 'Not tried yet: ${total == 1 ? '1 question' : '$total questions'}';
 }
 
 PlacePick? _pick(String? chosen, PlaceStep? step) =>
