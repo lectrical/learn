@@ -738,6 +738,27 @@ void whereTests() {
       await unmount(tester);
     });
 
+    testWidgets('a bank update that removes every place opens Topic', (tester) async {
+      final h = await open(tester, bank: whereBank());
+      expect(find.text('Part 4'), findsOneWidget);
+      h.banks = [practiceBank()];
+      ProviderScope.containerOf(tester.element(find.byType(FScaffold).first)).invalidate(banksProvider);
+      await settle(tester);
+      expect(find.text('Where in the book'), findsNothing);
+      expect(find.text('Earthing and bonding'), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('a bank first loaded empty opens Where once it has questions', (tester) async {
+      final h = await open(tester, bank: tagBank(const []));
+      expect(find.text('No questions in this bank.'), findsOneWidget);
+      h.banks = [whereBank()];
+      ProviderScope.containerOf(tester.element(find.byType(FScaffold).first)).invalidate(banksProvider);
+      await settle(tester);
+      expect(find.text('Part 4'), findsOneWidget);
+      await unmount(tester);
+    });
+
     testWidgets('a bank with no places starts on Topic', (tester) async {
       await open(tester);
       expect(find.text('Where in the book'), findsNothing);

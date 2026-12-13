@@ -85,7 +85,8 @@ class _PractiseTabState extends ConsumerState<PractiseTab> with AutomaticKeepAli
 
   /// Takes new [data]: the first time, a bank update, or new answers.
   void _load(PracticeData data) {
-    final first = _data == null;
+    // A bank with no questions yet starts afresh when they come.
+    final first = _data == null || _data!.bank.allQuestions.isEmpty;
     _data = data;
     final ids = {for (final q in data.bank.allQuestions) q.id};
     if (first) {
@@ -99,6 +100,7 @@ class _PractiseTabState extends ConsumerState<PractiseTab> with AutomaticKeepAli
         _narrowing = false;
       }
     }
+    if (_open == _Box.where && !_whereShown) _open = _firstBox;
     if (_open == _Box.topic && !_topicShown) _open = null;
   }
 
