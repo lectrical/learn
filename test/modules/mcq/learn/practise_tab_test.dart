@@ -546,6 +546,18 @@ void whereTests() {
       await unmount(tester);
     });
 
+    testWidgets('narrowing says which place it narrows, with a way back to all of it', (tester) async {
+      await open(tester, bank: whereBank());
+      await tapText(tester, 'Part 4');
+      await tapLabel(tester, 'Narrow to a chapter');
+      expect(find.text('‹ All of Part 4'), findsOneWidget);
+      await tapText(tester, '‹ All of Part 4');
+      expect(find.text('Chapter 41'), findsNothing);
+      expect(find.bySemanticsLabel('Remove Part 4'), findsOneWidget);
+      expect(button(5), findsOneWidget);
+      await unmount(tester);
+    });
+
     testWidgets('tapping Part 4 in the path goes back to all of Part 4', (tester) async {
       await open(tester, bank: whereBank());
       await tapText(tester, 'Part 4');

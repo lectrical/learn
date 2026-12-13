@@ -106,3 +106,30 @@ class RowCard extends StatelessWidget {
     );
   }
 }
+
+/// A row on a [RowCard] that goes somewhere: "‹ All Parts", "All 3 tests ›".
+class LinkRow extends StatelessWidget {
+  const LinkRow({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colours;
+    return FTappable(
+      behavior: HitTestBehavior.opaque,
+      onPress: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48, minWidth: double.infinity),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          child: Text(
+            label,
+            style: context.theme.typography.body.sm.copyWith(fontWeight: FontWeight.w600, color: c.text),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -102,7 +102,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
             children: [
               _MockChart(sessions: mocks.reversed.toList()),
               if (mocks.isNotEmpty)
-                _LinkRow(
+                LinkRow(
                   label: mocks.length == 1 ? '1 test ›' : 'All ${mocks.length} tests ›',
                   onTap: () =>
                       context.push(Uri(path: '/mcq/history', queryParameters: {'bank': bank.meta.id}).toString()),
@@ -145,7 +145,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
               for (final part in parts)
                 row(part, part.children.isEmpty ? () => practise(part) : () => setState(() => _part = placeIdOf(part)))
             else ...[
-              _LinkRow(label: '‹ All Parts', onTap: () => setState(() => _part = null)),
+              LinkRow(label: '‹ All Parts', onTap: () => setState(() => _part = null)),
               for (final chapter in open.children) row(chapter, () => practise(chapter)),
             ],
           ],
@@ -188,32 +188,6 @@ class _BankCard extends StatelessWidget {
 }
 
 /// A row of text that goes somewhere: "‹ All Parts", "All 4 tests ›".
-class _LinkRow extends StatelessWidget {
-  const _LinkRow({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colours;
-    return FTappable(
-      behavior: HitTestBehavior.opaque,
-      onPress: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48, minWidth: double.infinity),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          child: Text(
-            label,
-            style: context.theme.typography.body.sm.copyWith(fontWeight: FontWeight.w600, color: c.text),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Mock scores over time (one series), with the pass mark as a dashed line.
 class _MockChart extends StatelessWidget {
   const _MockChart({required this.sessions});

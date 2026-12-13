@@ -256,6 +256,9 @@ class _PractiseTabState extends ConsumerState<PractiseTab> with AutomaticKeepAli
           Text(_nothingHere, style: context.theme.typography.body.sm.copyWith(color: context.colours.mutedText))
         else
           _card([
+            // Says which place the smaller ones are in, and goes back to all of it.
+            if (_narrowing && place != null)
+              LinkRow(label: '‹ All of ${placeName(placeIdOf(place))}', onTap: () => _choosePlace(place)),
             for (final t in list)
               PlaceRow(
                 bank: bank,
