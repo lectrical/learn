@@ -16,6 +16,16 @@ void main() {
     expect(placeOf('BS 7671 Chapter 46 and Section 537'), const Place(part: '4', chapter: '46'));
   });
 
+  test('a Part on its own gives just the Part', () {
+    expect(placeOf('BS 7671 Part 2 (Definitions)'), const Place(part: '2'));
+    expect(placeOf('BS 7671 Part 2 (Definitions) and Appendix 2'), const Place(part: '2'));
+    expect(placeOf('BS 7671 Part 8'), const Place(part: '8'));
+  });
+
+  test('a chapter or section wins over its Part', () {
+    expect(placeOf('BS 7671 Part 4, Chapter 41'), const Place(part: '4', chapter: '41'));
+  });
+
   test('Part 7 sections stand in as chapters', () {
     expect(placeOf('BS 7671 Reg 701.411.3.3'), const Place(part: '7', chapter: '701'));
   });
@@ -25,7 +35,6 @@ void main() {
       null,
       '',
       'BS 7671 Appendix 4, Table 4D1A',
-      'BS 7671 Part 2 (Definitions)',
       'IET Guidance Note 3 and On-Site Guide',
     ]) {
       expect(placeOf(r), isNull, reason: r);

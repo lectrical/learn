@@ -62,6 +62,8 @@ class _AuthorShellState extends ConsumerState<AuthorShell> {
       },
       child: AppPage(
         title: 'Author',
+        // Opened from the home screen in place of it, so Back goes there.
+        up: '/',
         actions: [
           FButton(
             variant: .ghost,

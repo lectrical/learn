@@ -137,7 +137,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
     );
     return AreaBox(
       area: Area.slate,
-      title: 'Where in the book',
+      title: 'Parts',
       children: [
         RowCard(
           rows: [

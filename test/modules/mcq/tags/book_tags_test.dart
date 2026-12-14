@@ -67,6 +67,22 @@ void main() {
 
   test('placeIdOf strips the tag prefix', () => expect(placeIdOf(byId(tags, 'book-433')), '433'));
 
+  test('a question referring to Part 2 is in a Part 2 tag, first in the list', () {
+    final b = placedBank();
+    final definition = b.allQuestions.first.copyWith(id: 'q-5000009e', reference: () => 'BS 7671 Part 2 (Definitions)');
+    final more = Bank(
+      meta: b.meta,
+      sections: b.sections,
+      folder: b.folder,
+      tests: const [],
+      book: b.book,
+      questionsBySection: {'all': [...b.allQuestions, definition]},
+    );
+    final withPart2 = tagsOf(more);
+    expect(withPart2.map((t) => t.id), ['book-2', 'book-4', 'book-5']);
+    expect(withPart2.first.questionIds, {'q-5000009e'});
+  });
+
   test('questions with no place are in no book tag', () {
     final b = placedBank();
     final unplaced = b.allQuestions.first.copyWith(id: 'q-5000009f', reference: () => 'BS 7671 Appendix 4');

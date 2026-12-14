@@ -20,10 +20,30 @@ Bank guidedBank() {
   );
 }
 
-Future<Harness> openGuide(WidgetTester tester) async {
+/// The placed bank with rules written out of book order.
+Bank unorderedBank() {
+  final b = guidedBank();
+  GuideRule rule(String title, List<String> places) => GuideRule(title: title, text: title, places: places);
+  return Bank(
+    meta: b.meta,
+    sections: b.sections,
+    folder: b.folder,
+    tests: const [],
+    book: b.book,
+    guide: [
+      rule('About Part 7', ['7', '411']),
+      rule('About Part 5', ['53']),
+      rule('About Part 2', ['2']),
+      rule('About Part 4', ['4', '5']),
+    ],
+    questionsBySection: b.questionsBySection,
+  );
+}
+
+Future<Harness> openGuide(WidgetTester tester, {Bank? bank, String query = ''}) async {
   useTallPhone(tester);
-  final h = (await tester.runAsync(() => Harness.create(banks: [guidedBank()])))!;
-  await tester.pumpWidget(h.app('/mcq/bank/placed/guide'));
+  final h = (await tester.runAsync(() => Harness.create(banks: [bank ?? guidedBank()])))!;
+  await tester.pumpWidget(h.app('/mcq/bank/placed/guide$query'));
   await settle(tester);
   return h;
 }
@@ -37,6 +57,24 @@ void main() {
     expect(find.text('Chapter 43 · Protection against overcurrent'), findsOneWidget);
     expect(find.text('Chapter 53 · Switchgear'), findsOneWidget);
     expect(find.text('Inspection'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('rules come in book order, by the first place each is about', (tester) async {
+    await openGuide(tester, bank: unorderedBank());
+    final titles = ['About Part 2', 'About Part 4', 'About Part 5', 'About Part 7'];
+    final tops = [for (final t in titles) tester.getTopLeft(find.text(t).first).dy];
+    expect([...tops]..sort(), tops);
+    await unmount(tester);
+  });
+
+  testWidgets('with a Part chosen, only the rules about that Part show', (tester) async {
+    await openGuide(tester, bank: unorderedBank(), query: '?part=4');
+    expect(find.text('How Part 4 is laid out'), findsOneWidget);
+    expect(find.text('About Part 4'), findsWidgets);
+    expect(find.text('About Part 7'), findsWidgets);
+    expect(find.text('About Part 2'), findsNothing);
+    expect(find.text('About Part 5'), findsNothing);
     await unmount(tester);
   });
 
