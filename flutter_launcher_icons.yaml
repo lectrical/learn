@@ -1,5 +1,6 @@
 # Makes the app icon for every platform from the pictures in assets/icon/.
 # See assets/icon/README.md. Run: dart run flutter_launcher_icons
+# Windows is made by tool/windows_icon.dart instead, with every size Windows shows.
 flutter_launcher_icons:
   image_path: assets/icon/icon.png
   android: true
@@ -8,7 +9,3 @@ flutter_launcher_icons:
   adaptive_icon_monochrome: assets/icon/monochrome.png
   ios: true
   remove_alpha_ios: true
-  windows:
-    generate: true
-    image_path: assets/icon/icon.png
-    icon_size: 256
