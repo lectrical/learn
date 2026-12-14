@@ -67,7 +67,7 @@ void main() {
 
   testWidgets('a Part opens its chapters, and a chapter opens Practise on it', (tester) async {
     await progressOf(tester, banks: [placedBank()]);
-    expect(find.text('Where in the book'), findsOneWidget);
+    expect(find.text('Parts'), findsOneWidget);
     expect(find.text('Part 5'), findsOneWidget);
     expect(find.text('Chapter 43'), findsNothing);
     await tapVisible(tester, find.text('Part 4'));
@@ -85,9 +85,9 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('a bank with no places has no Where in the book', (tester) async {
+  testWidgets('a bank with no places has no Parts box', (tester) async {
     await progressOf(tester, banks: [syntheticBank()]);
-    expect(find.text('Where in the book'), findsNothing);
+    expect(find.text('Parts'), findsNothing);
     await unmount(tester);
   });
 

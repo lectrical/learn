@@ -144,7 +144,7 @@ third-party step to a full commit with its version in a comment; Dependabot keep
   | Amber (`flag`) | flags and warnings: mock flags, bookmarks, low time, time's up |
   | Blue (`hint`) | hints |
   | `primary` | what's chosen, ticks, buttons, the selected tab, answered but unmarked in a mock |
-  | `Area.slate` | places in the book: Where in the book, Finding your way, Where you went wrong |
+  | `Area.slate` | places in the book: Parts, Finding your way, Where you went wrong |
   | `Area.coral` | topics (and skills) |
   | `Area.pink` | you: Your stats, your tests (mock tests on Progress, practice papers) |
 

@@ -110,7 +110,7 @@ FButton startButton(WidgetTester tester) => tester.widget<FButton>(find.byKey(co
 void main() {
   testWidgets('a bank with no places opens on Topic, with Your stats folded', (tester) async {
     await open(tester);
-    expect(find.text('Where in the book'), findsNothing);
+    expect(find.text('Parts'), findsNothing);
     expect(find.text('Topic'), findsOneWidget);
     expect(find.text('Earthing and bonding'), findsOneWidget);
     expect(find.bySemanticsLabel('Your stats: any'), findsOneWidget);
@@ -444,7 +444,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await open(tester, bank: whereBank(), query: '?place=41');
     expect(tester.takeException(), isNull);
-    await tapText(tester, 'Where in the book');
+    await tapText(tester, 'Parts');
     expect(tester.takeException(), isNull);
     await tester.tap(find.byKey(const Key('practice-options')));
     await settle(tester);
@@ -493,7 +493,12 @@ Bank whereBank({bool withA7 = true, bool guide = false}) {
       BookEntry(id: '5', title: 'Selection and erection'),
       BookEntry(id: '7', title: 'Special locations'),
     ],
-    guide: guide ? const [GuideRule(title: 'Part 4 or Part 5?', text: 'Part 4 says what to achieve.')] : const [],
+    guide: guide
+        ? const [
+            GuideRule(title: 'Part 4 or Part 5?', text: 'Part 4 says what to achieve.', places: ['4', '5']),
+            GuideRule(title: 'Try Part 7 first', text: 'Part 7 changes the general rules.', places: ['7']),
+          ]
+        : const [],
   );
 }
 
@@ -504,9 +509,9 @@ AnswerRing? ringOf(WidgetTester tester, String spoken) {
 
 void whereTests() {
   group('where in the book', () {
-    testWidgets('opens with Where in the book listing the Parts', (tester) async {
+    testWidgets('opens on the Parts box, listing them', (tester) async {
       await open(tester, bank: whereBank());
-      expect(find.text('Where in the book'), findsOneWidget);
+      expect(find.text('Parts'), findsOneWidget);
       for (final p in ['Part 4', 'Part 5', 'Part 7']) {
         expect(find.text(p), findsOneWidget);
       }
@@ -611,7 +616,7 @@ void whereTests() {
       await open(tester, bank: whereBank());
       await tapLabel(tester, 'Topic: any');
       await tapText(tester, 'RCD protection');
-      await tapText(tester, 'Where in the book');
+      await tapText(tester, 'Parts');
       expect(find.bySemanticsLabel(RegExp(r'^Part 4, Protection for safety, 2 questions')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp(r'^Part 5, Selection and erection, 1 question')), findsOneWidget);
       expect(find.text('Part 7'), findsNothing);
@@ -744,7 +749,7 @@ void whereTests() {
       h.banks = [practiceBank()];
       ProviderScope.containerOf(tester.element(find.byType(FScaffold).first)).invalidate(banksProvider);
       await settle(tester);
-      expect(find.text('Where in the book'), findsNothing);
+      expect(find.text('Parts'), findsNothing);
       expect(find.text('Earthing and bonding'), findsOneWidget);
       await unmount(tester);
     });
@@ -761,7 +766,7 @@ void whereTests() {
 
     testWidgets('a bank with no places starts on Topic', (tester) async {
       await open(tester);
-      expect(find.text('Where in the book'), findsNothing);
+      expect(find.text('Parts'), findsNothing);
       expect(find.text('Earthing and bonding'), findsOneWidget);
       await unmount(tester);
     });
@@ -773,6 +778,23 @@ void whereTests() {
       await open(tester, bank: whereBank(guide: true));
       await tapLabel(tester, 'How the book is laid out');
       expect(find.text('Part 4 or Part 5?'), findsOneWidget);
+      expect(find.text('Try Part 7 first'), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('the guide button is a help icon by the Parts heading', (tester) async {
+      await open(tester, bank: whereBank(guide: true));
+      final button = find.ancestor(of: find.byIcon(FLucideIcons.circleQuestionMark), matching: find.byType(FButton));
+      expect(button, findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('with a Part chosen, the guide shows only that Part', (tester) async {
+      await open(tester, bank: whereBank(guide: true));
+      await tapText(tester, 'Part 7');
+      await tapLabel(tester, 'How Part 7 is laid out');
+      expect(find.text('Try Part 7 first'), findsOneWidget);
+      expect(find.text('Part 4 or Part 5?'), findsNothing);
       await unmount(tester);
     });
   });

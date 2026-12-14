@@ -18,6 +18,7 @@ import '../tags/book_tags.dart';
 import '../tags/stats_tags.dart';
 import '../tags/tag.dart';
 import '../tags/tag_choices.dart';
+import 'guide_screen.dart';
 import 'mcq_providers.dart';
 import 'start_session.dart';
 import 'widgets/answer_ring.dart';
@@ -228,7 +229,7 @@ class _PractiseTabState extends ConsumerState<PractiseTab> with AutomaticKeepAli
 
   AnswerTally _tallyOf(Tag tag) => _data!.log.tally(_choices.idsFor(tag));
 
-  // Where in the book.
+  // Parts: where in the book.
 
   Widget _where(PracticeData data) {
     final place = _choices.place;
@@ -239,18 +240,21 @@ class _PractiseTabState extends ConsumerState<PractiseTab> with AutomaticKeepAli
             for (final p in _parts)
               if (_choices.count(p) > 0 || _choices.isOn(p)) p,
           ];
+    // With a place chosen, the guide shows only its Part.
+    final part = place == null ? null : placeIdOf(place)[0];
+    final guide = Uri(path: '/mcq/bank/${bank.meta.id}/guide', queryParameters: part == null ? null : {'part': part});
     return FoldBox(
       area: Area.slate,
-      title: 'Where in the book',
+      title: 'Parts',
       open: _open == _Box.where,
       onOpen: () => _openBox(_Box.where),
-      action: bank.guide.isEmpty
+      action: guideRules(bank, part: part).isEmpty
           ? null
           : FButton.icon(
               variant: .ghost,
-              semanticsLabel: 'How the book is laid out',
-              onPress: () => context.push('/mcq/bank/${bank.meta.id}/guide'),
-              child: const Icon(FLucideIcons.map),
+              semanticsLabel: guideTitle(part),
+              onPress: () => context.push(guide.toString()),
+              child: const Icon(FLucideIcons.circleQuestionMark),
             ),
       folded: place == null ? null : _chosenPlace(bank, place),
       children: [

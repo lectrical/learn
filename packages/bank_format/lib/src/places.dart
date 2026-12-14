@@ -33,14 +33,15 @@ final _reg = RegExp(r'(?<![\w.])(\d{3})(?:\.\d+)+(?!\w|\.\d)');
 final _table = RegExp(r'\bTable\s+(\d{2})\.\d+\b', caseSensitive: false);
 final _section = RegExp(r'\bSections?\s+(\d{3})\b', caseSensitive: false);
 final _chapter = RegExp(r'\bChapters?\s+(\d{2})\b', caseSensitive: false);
+final _part = RegExp(r'\bParts?\s+([1-8])\b', caseSensitive: false);
 // The book's name as people write it: `BS 7671`, `BS7671`, `BS 7671:2018+A2:2022`.
 final _book = RegExp(r'BS\s*7671(?::\d{4}(?:\+A\d+:\d{4})*)?', caseSensitive: false);
 final _bare = RegExp(r'^\s*(?:Regs?|Regulations?|Table|Section|Chapter)\b', caseSensitive: false);
 
 /// Where [reference] points, or null when it names no regulation, chapter
-/// table, section or chapter of the book. Parts are split by `;`; a part
+/// table, section, chapter or Part of the book. Parts are split by `;`; a part
 /// naming only another document is skipped. A regulation wins; otherwise the
-/// table, section or chapter named first.
+/// table, section or chapter named first; otherwise the Part (`Part 2`).
 Place? placeOf(String? reference) {
   if (reference == null) return null;
   for (final part in reference.split(';')) {
@@ -52,6 +53,8 @@ Place? placeOf(String? reference) {
       for (final pattern in [_table, _section, _chapter]) ?pattern.firstMatch(ours),
     ]..sort((a, b) => a.start.compareTo(b.start));
     if (others.isNotEmpty) return placeFromId(others.first.group(1)!);
+    final bookPart = _part.firstMatch(ours);
+    if (bookPart != null) return placeFromId(bookPart.group(1)!);
   }
   return null;
 }

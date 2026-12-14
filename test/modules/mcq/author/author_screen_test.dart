@@ -44,6 +44,14 @@ Future<List<Question>> part6Questions(WidgetTester tester, String repo) async {
 }
 
 void main() {
+  testWidgets('Back leaves the Author area for the home screen', (tester) async {
+    await pumpAuthor(tester);
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await settle(tester, rounds: 60);
+    expect(find.text('Lectrical Learn'), findsOneWidget);
+    expect(find.text('New bank'), findsNothing);
+  });
+
   testWidgets('the columns are shaded apart and the editor is grouped in coloured boxes', (tester) async {
     await pumpAuthor(tester);
     // Big enough for the whole editor to be built, even in the wide test font.

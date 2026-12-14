@@ -59,7 +59,8 @@ class McqModule extends LearningModule {
         ),
         GoRoute(
           path: '/mcq/bank/:bankId/guide',
-          builder: (context, state) => GuideScreen(bankId: state.pathParameters['bankId']!),
+          builder: (context, state) =>
+              GuideScreen(bankId: state.pathParameters['bankId']!, part: state.uri.queryParameters['part']),
         ),
         GoRoute(
           path: '/mcq/bank/:bankId/practice',

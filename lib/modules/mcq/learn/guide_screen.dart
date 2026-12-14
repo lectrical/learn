@@ -17,27 +17,49 @@ import 'start_session.dart';
 import 'widgets/practice_options.dart';
 
 /// "How the book is laid out": the author's rules for telling places apart,
-/// each with the places it's about and a button to practise them.
+/// each with the places it's about and a button to practise them. With a
+/// [part] (`4`), only the rules about that Part.
 class GuideScreen extends ConsumerWidget {
-  const GuideScreen({super.key, required this.bankId});
+  const GuideScreen({super.key, required this.bankId, this.part});
 
   final String bankId;
+  final String? part;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bank = ref.watch(bankByIdProvider(bankId)).value;
     if (bank == null) return const LoadingPage();
     return AppPage(
-      title: 'How the book is laid out',
+      title: guideTitle(part),
       body: ListView(
         padding: pagePadding(context, top: 12),
         children: [
-          for (final (i, rule) in bank.guide.indexed)
+          for (final (i, rule) in guideRules(bank, part: part).indexed)
             _RuleBox(bank: bank, rule: rule, area: Area.values[i % Area.values.length]),
         ],
       ),
     );
   }
+}
+
+/// The guide's title: "How the book is laid out", or "How Part 4 is laid out".
+String guideTitle(String? part) => part == null ? 'How the book is laid out' : 'How Part $part is laid out';
+
+/// The bank's guide rules in book order, by the first place each is about
+/// (rules about no place come last). With a [part] (`4`), only the rules
+/// about a place in that Part.
+List<GuideRule> guideRules(Bank bank, {String? part}) {
+  // Place ids sort into book order as text: 4, 41, 411, 42, 5, 7, 701.
+  String key(GuideRule r) => r.places.isEmpty ? '~' : r.places.first;
+  final rules = [
+    for (final (i, r) in bank.guide.indexed)
+      if (part == null || r.places.any((p) => p.startsWith(part))) (i, r),
+  ];
+  rules.sort((a, b) {
+    final byPlace = key(a.$2).compareTo(key(b.$2));
+    return byPlace != 0 ? byPlace : a.$1.compareTo(b.$1);
+  });
+  return [for (final (_, r) in rules) r];
 }
 
 /// The questions whose place is in, or holds, one of [places].
