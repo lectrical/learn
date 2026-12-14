@@ -1,10 +1,12 @@
-# Runs every check on each push and pull request, so a broken change shows
-# up on GitHub (a red cross by the commit) before it reaches a phone.
+# Runs every check on each push, so a broken change shows up on GitHub (a red
+# cross by the commit) before it reaches a phone. A pull request shows the checks
+# of its branch's latest push. There's no pull_request trigger: our pull requests
+# come from branches we push here, so it would only run everything twice. (A pull
+# request from someone else's fork would get no checks.)
 name: Tests
 
 on:
   push:
-  pull_request:
   workflow_dispatch:
 
 # Read-only: this workflow never needs to write to the repo, and uses no secrets.

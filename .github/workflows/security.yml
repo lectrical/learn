@@ -1,5 +1,6 @@
-# Security checks, on each push and pull request and once a week (a package or
-# a workflow step can become unsafe without any change here).
+# Security checks, on each push and once a week (a package or a workflow step can
+# become unsafe without any change here). No pull_request trigger, as in tests.yml:
+# a pull request shows the checks of its branch's latest push.
 #
 # - zizmor: security mistakes in the workflow files themselves.
 # - actionlint: workflow files that are broken or do something unexpected.
@@ -12,7 +13,6 @@ name: Security
 
 on:
   push:
-  pull_request:
   schedule:
     - cron: "17 6 * * 1" # Mondays, 06:17 UTC
   workflow_dispatch:
